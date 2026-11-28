@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'instalador.dart';
 import 'notificacoes.dart';
+import 'pastas.dart';
 
 abstract interface class Plataforma {
   bool get windows;
@@ -41,6 +42,23 @@ abstract interface class Plataforma {
 
   /// Põe [texto] na área de transferência.
   Future<void> copiarTexto(String texto);
+
+  // --- push dos relatórios (só Android; no Windows e na Web não faz nada)
+
+  /// Entra no tópico do relatório novo (true) ou sai dele e apaga o token
+  /// (false). Lança quando o Firebase não está disponível (APK sem
+  /// `google-services.json`, aparelho sem Play Services).
+  Future<void> inscreverRelatorios(bool inscrito);
+
+  /// Relatório da notificação que abriu o app a frio (uma vez), ou null.
+  Future<String?> relatorioDaPartida();
+
+  /// [aoRelatorioNovo]: push recebido com o app visível; [aoTocarRelatorio]:
+  /// toque na notificação com o app vivo.
+  void ouvirPush({
+    required void Function(String nome) aoRelatorioNovo,
+    required void Function(String nome) aoTocarRelatorio,
+  });
 }
 
 /// Aviso sem valor vindo da plataforma; [disparar] avisa os ouvintes.
@@ -54,6 +72,7 @@ class PlataformaReal implements Plataforma {
     AdaptadorNotificacoes? adaptador,
     this.iniciarProcesso = iniciarDestacado,
     this.sair = exit,
+    this.pastaDados = _pastaDadosDoApp,
   }) : windows = windows ?? Platform.isWindows,
        _adaptador = adaptador ?? AdaptadorNotificacoesReal();
 
@@ -74,6 +93,10 @@ class PlataformaReal implements Plataforma {
   /// Trocáveis nos testes do instalador.
   final IniciarProcesso iniciarProcesso;
   final void Function(int codigo) sair;
+
+  /// Pasta de dados mandada ao Kotlin, que lê nela o índice dos relatórios
+  /// (trocável nos testes).
+  final Future<String> Function() pastaDados;
 
   @override
   Future<bool> abrirUrl(Uri url) async {
@@ -112,4 +135,39 @@ class PlataformaReal implements Plataforma {
   @override
   Future<void> copiarTexto(String texto) =>
       Clipboard.setData(ClipboardData(text: texto));
+
+  @override
+  Future<void> inscreverRelatorios(bool inscrito) async {
+    if (windows) return;
+    await canalPlataforma.invokeMethod<void>('inscreverRelatorios', {
+      'inscrito': inscrito,
+      'pastaDados': await pastaDados(),
+    });
+  }
+
+  @override
+  Future<String?> relatorioDaPartida() async {
+    if (windows) return null;
+    return canalPlataforma.invokeMethod<String>('relatorioDaPartida');
+  }
+
+  @override
+  void ouvirPush({
+    required void Function(String nome) aoRelatorioNovo,
+    required void Function(String nome) aoTocarRelatorio,
+  }) {
+    if (windows) return;
+    canalPlataforma.setMethodCallHandler((chamada) async {
+      final nome = chamada.arguments;
+      if (nome is! String) return;
+      switch (chamada.method) {
+        case 'relatorioNovo':
+          aoRelatorioNovo(nome);
+        case 'tocouRelatorio':
+          aoTocarRelatorio(nome);
+      }
+    });
+  }
 }
+
+Future<String> _pastaDadosDoApp() async => (await pastasDoApp()).dados;

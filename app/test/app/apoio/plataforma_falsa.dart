@@ -98,4 +98,48 @@ class PlataformaFalsa implements Plataforma {
 
   @override
   Future<void> copiarTexto(String texto) async => copias.add(texto);
+
+  // --- push dos relatórios
+
+  /// Pedidos de `inscreverRelatorios`, na ordem (true = entrar no tópico).
+  final List<bool> inscricoes = [];
+
+  /// Quando preenchido, `inscreverRelatorios` e `relatorioDaPartida` lançam
+  /// isto (sem `google-services.json`, sem Play Services).
+  Object? falhaPush;
+
+  /// Relatório da notificação que abriu o app a frio; entregue uma vez.
+  String? relatorioPartida;
+
+  void Function(String nome)? _aoRelatorioNovo;
+  void Function(String nome)? _aoTocarRelatorio;
+
+  /// Simula um push de relatório com o app visível.
+  void pushRelatorioNovo(String nome) => _aoRelatorioNovo?.call(nome);
+
+  /// Simula o toque na notificação de relatório com o app vivo.
+  void tocarRelatorio(String nome) => _aoTocarRelatorio?.call(nome);
+
+  @override
+  Future<void> inscreverRelatorios(bool inscrito) async {
+    inscricoes.add(inscrito);
+    if (falhaPush != null) throw falhaPush!;
+  }
+
+  @override
+  Future<String?> relatorioDaPartida() async {
+    if (falhaPush != null) throw falhaPush!;
+    final nome = relatorioPartida;
+    relatorioPartida = null;
+    return nome;
+  }
+
+  @override
+  void ouvirPush({
+    required void Function(String nome) aoRelatorioNovo,
+    required void Function(String nome) aoTocarRelatorio,
+  }) {
+    _aoRelatorioNovo = aoRelatorioNovo;
+    _aoTocarRelatorio = aoTocarRelatorio;
+  }
 }

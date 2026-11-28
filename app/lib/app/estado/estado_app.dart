@@ -2,6 +2,7 @@
 // avisos. Fala só com `ServicosApp` e `Plataforma`; sem IO nem plugins.
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
@@ -151,6 +152,7 @@ class EstadoApp extends ChangeNotifier {
       _atualizarNaoLidas(),
       _atualizarMetas(),
       _iniciarNotificacoes(),
+      _iniciarPush(),
     ]);
     // sem login não há pasta; e a partida não espera o Drive
     if (conferirRelatoriosAoIniciar && _comSessao(conta)) {
@@ -274,7 +276,7 @@ class EstadoApp extends ChangeNotifier {
     final geracao = ++_geracaoRelatorios;
     try {
       final visao = await _servicos.atualizarRelatorios();
-      if (geracao == _geracaoRelatorios) aplicarRelatoriosNovos(visao.novos);
+      if (geracao == _geracaoRelatorios) aplicarVisaoRelatorios(visao);
     } catch (_) {
       // o controle da aba lista de novo ao abrir
     }
@@ -284,7 +286,22 @@ class EstadoApp extends ChangeNotifier {
   /// voo não os traz de volta.
   final _avisados = <String>{};
 
-  /// A visão de relatórios chegou (daqui ou da aba).
+  /// A visão de relatórios chegou (daqui ou da aba): decide a inscrição no
+  /// push e atualiza os novos.
+  void aplicarVisaoRelatorios(VisaoRelatorios visao) {
+    switch (visao.situacao) {
+      case SituacaoRelatorios.semConexao:
+        break;
+      // a consulta é `in parents`: sem acesso à pasta a lista vem vazia
+      case SituacaoRelatorios.ok:
+        _inscreverPush(visao.itens.isNotEmpty);
+      case SituacaoRelatorios.semConta || SituacaoRelatorios.novoLogin:
+        _inscreverPush(false);
+    }
+    aplicarRelatoriosNovos(visao.novos);
+  }
+
+  /// Os novos de uma visão de relatórios.
   void aplicarRelatoriosNovos(List<ResumoRelatorio> recebidos) {
     final novos = [
       for (final r in recebidos)
@@ -563,6 +580,8 @@ class EstadoApp extends ChangeNotifier {
       case EventoConta():
         final caiu = _comSessao(conta) && !_comSessao(e.conta);
         final outroEmail = conta.email != e.conta.email;
+        // a próxima listagem decide de novo
+        if (caiu || (outroEmail && _comSessao(conta))) _inscreverPush(false);
         conta = e.conta;
         if (outroEmail) {
           // o aviso da outra conta não vale; o serviço já zerou o avisado
@@ -716,5 +735,67 @@ class EstadoApp extends ChangeNotifier {
     if (_avisouNotificacao) return;
     _avisouNotificacao = true;
     avisar('Notificações indisponíveis', textoErro(e));
+  }
+
+  // --- push dos relatórios (falhas só no log: o push é um extra)
+
+  /// Último pedido ao canal (null = nenhum, ou o último falhou).
+  bool? _inscritoPush;
+  bool _permissaoPushPedida = false;
+
+  /// Os pedidos ao canal saem um de cada vez, na ordem.
+  Future<void> _filaPush = Future.value();
+
+  /// Relatório tocado na notificação que a aba Relatórios ainda não abriu.
+  String? relatorioPedido;
+
+  void _inscreverPush(bool inscrito) {
+    if (_inscritoPush == inscrito) return;
+    _inscritoPush = inscrito;
+    _filaPush = _filaPush.then((_) => _enviarInscricao(inscrito));
+  }
+
+  Future<void> _enviarInscricao(bool inscrito) async {
+    if (inscrito &&
+        !_permissaoPushPedida &&
+        !_plataforma.windows &&
+        !_plataforma.web) {
+      _permissaoPushPedida = true;
+      await _pedirPermissao();
+    }
+    try {
+      await _plataforma.inscreverRelatorios(inscrito);
+    } catch (e) {
+      developer.log('inscrição no push falhou: $e', name: 'push');
+      // a próxima listagem tenta de novo
+      if (_inscritoPush == inscrito) _inscritoPush = null;
+    }
+  }
+
+  Future<void> _iniciarPush() async {
+    _plataforma.ouvirPush(
+      aoRelatorioNovo: (_) => unawaited(_conferirRelatoriosNovos()),
+      aoTocarRelatorio: abrirRelatorioDaNotificacao,
+    );
+    try {
+      final nome = await _plataforma.relatorioDaPartida();
+      if (nome != null) abrirRelatorioDaNotificacao(nome);
+    } catch (e) {
+      developer.log('relatório da partida falhou: $e', name: 'push');
+    }
+  }
+
+  /// Toque na notificação de relatório: a aba Relatórios abre [nome].
+  void abrirRelatorioDaNotificacao(String nome) {
+    relatorioPedido = nome;
+    aba = Aba.relatorios;
+    notifyListeners();
+  }
+
+  /// O relatório pedido pela notificação, uma só vez.
+  String? tomarRelatorioPedido() {
+    final nome = relatorioPedido;
+    relatorioPedido = null;
+    return nome;
   }
 }
