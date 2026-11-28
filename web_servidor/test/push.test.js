@@ -183,3 +183,43 @@ test('limite por IP -> 429 e respostas sem cache', async () => {
   assert.equal(ultimo.status, 429);
   assert.equal(ultimo.headers.get('cache-control'), 'no-store');
 });
+
+test('401 no envio: descarta o token, troca de novo e reenvia uma vez', async () => {
+  const chamadas = [];
+  let enviosFeitos = 0;
+  const f = async (url, opcoes = {}) => {
+    chamadas.push({ url: String(url), ...opcoes });
+    const cab = { 'content-type': 'application/json' };
+    if (String(url).includes('oauth2')) {
+      return new Response(JSON.stringify({ access_token: 'tk' + chamadas.length, expires_in: 3600 }), { status: 200, headers: cab });
+    }
+    enviosFeitos += 1;
+    return new Response('{}', { status: enviosFeitos === 1 ? 401 : 200, headers: cab });
+  };
+  const rota = relatorio.criar({ fetch: f, env: envOk, agora: () => 1_000_000 });
+  const r = await enviar(rota);
+  assert.equal(r.status, 204);
+  assert.equal(chamadas.filter((c) => c.url.includes('oauth2')).length, 2);
+  const envios = chamadas.filter((c) => c.url.includes('messages:send'));
+  assert.equal(envios.length, 2);
+  assert.equal(autorizacao(envios[0]), 'Bearer tk1');
+  assert.equal(autorizacao(envios[1]), 'Bearer tk3');
+});
+
+test('401 persistente: só uma nova tentativa, depois 502', async () => {
+  const { rota, f } = montar({ f: fetchFcm({ envio: 403 }) });
+  const r = await enviar(rota);
+  assert.equal(r.status, 502);
+  assert.equal(f.chamadas.filter((c) => c.url.includes('messages:send')).length, 2);
+});
+
+test('trocar a private_key invalida o token em cache', async () => {
+  const f = fetchFcm();
+  const dep = { fetch: f, env: envOk, agora: () => 1_000_000 };
+  const rota = relatorio.criar(dep);
+  await enviar(rota, { ip: '3.3.3.3' });
+  const outra = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  dep.env = { ...envOk, FIREBASE_CONTA_SERVICO_B64: Buffer.from(JSON.stringify({ ...conta, private_key: outra.privateKey })).toString('base64') };
+  await enviar(rota, { ip: '3.3.3.3' });
+  assert.equal(f.chamadas.filter((c) => c.url.includes('oauth2')).length, 2);
+});

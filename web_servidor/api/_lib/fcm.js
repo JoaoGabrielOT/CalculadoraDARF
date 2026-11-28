@@ -49,7 +49,7 @@ export async function tokenAcesso(dep) {
   const conta = lerContaServico(dep.env);
   const agora = dep.agora();
   const guardado = caches.get(dep);
-  if (guardado && guardado.email === conta.clientEmail && agora < guardado.expira - FOLGA_MS) {
+  if (guardado && guardado.email === conta.clientEmail && guardado.chave === conta.chave && agora < guardado.expira - FOLGA_MS) {
     return guardado.token;
   }
   const corpo = new URLSearchParams({
@@ -61,29 +61,42 @@ export async function tokenAcesso(dep) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: corpo,
   });
-  if (!r.ok) throw new ErroFcm(`token ${r.status}`);
+  if (!r.ok) {
+    r.body?.cancel().catch(() => {});
+    throw new ErroFcm(`token ${r.status}`);
+  }
   const { access_token: token, expires_in: expiraEm } = await r.json();
   if (typeof token !== 'string' || !token) throw new ErroFcm('token vazio');
   const duracao = Number(expiraEm) > 0 ? Number(expiraEm) : 3600;
-  caches.set(dep, { token, email: conta.clientEmail, expira: agora + duracao * 1000 });
+  caches.set(dep, { token, email: conta.clientEmail, chave: conta.chave, expira: agora + duracao * 1000 });
   return token;
 }
 
 /** Envia uma mensagem só de dados (HIGH, TTL 24 h) ao tópico; lança ErroFcm se falhar. */
 export async function enviarTopico(dep, topico, data) {
   const conta = lerContaServico(dep.env);
-  const token = await tokenAcesso(dep);
-  const r = await dep.fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(conta.projectId)}/messages:send`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      message: {
-        topic: topico,
-        data,
-        android: { priority: 'HIGH', ttl: '86400s', collapse_key: topico },
-      },
-    }),
+  const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(conta.projectId)}/messages:send`;
+  const corpo = JSON.stringify({
+    message: {
+      topic: topico,
+      data,
+      android: { priority: 'HIGH', ttl: '86400s', collapse_key: topico },
+    },
   });
-  r.body?.cancel().catch(() => {});
-  if (!r.ok) throw new ErroFcm(`envio ${r.status}`);
+  for (let tentativa = 0; ; tentativa++) {
+    const token = await tokenAcesso(dep);
+    const r = await dep.fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: corpo,
+    });
+    r.body?.cancel().catch(() => {});
+    if (r.ok) return;
+    // Token recusado: descarta o cache e tenta uma vez com token novo.
+    if ((r.status === 401 || r.status === 403) && tentativa === 0) {
+      caches.delete(dep);
+      continue;
+    }
+    throw new ErroFcm(`envio ${r.status}`);
+  }
 }
