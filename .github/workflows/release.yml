@@ -120,6 +120,7 @@ jobs:
         shell: pwsh
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref_type }}" -eq "tag") {
             Set-Content -Path app/lib/versao.dart -Encoding utf8 -Value @(
@@ -132,6 +133,22 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path app/assets/google | Out-Null
           Set-Content -Path app/assets/google/credentials.json -Encoding utf8 -Value $env:GOOGLE_CREDENTIALS
+          # push dos relatórios: sem o google-services.json o APK sairia sem push
+          if (-not $env:GOOGLE_SERVICES_JSON -or $env:GOOGLE_SERVICES_JSON -notmatch '"package_name":\s*"io\.github\.joaogabrielot\.calculadoradarf"') {
+            Write-Output "::error::Segredo GOOGLE_SERVICES_JSON ausente ou de outro pacote"
+            exit 1
+          }
+          $servicos = 'app/android/app/google-services.json'
+          Set-Content -Path $servicos -Encoding utf8NoBOM -Value $env:GOOGLE_SERVICES_JSON
+          $bytes = [IO.File]::ReadAllBytes($servicos)
+          if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            Write-Output "::error::google-services.json gravado com BOM"
+            exit 1
+          }
+          try { Get-Content $servicos -Raw | ConvertFrom-Json | Out-Null } catch {
+            Write-Output "::error::Segredo GOOGLE_SERVICES_JSON não é um JSON válido"
+            exit 1
+          }
 
       - uses: actions/cache@v4
         with:
