@@ -1131,4 +1131,105 @@ void main() {
       });
     }
   });
+
+  group('Ver no Radar no ativo aberto', () {
+    /// Abre o relatório do ativo [tk] pela grade e toca em "Ver no Radar".
+    Future<EstadoApp> verNoRadar(
+      WidgetTester t,
+      ServicosFalsos s,
+      Size tamanho,
+      String tk,
+    ) async {
+      await montarApp(t, servicos: s, tamanho: tamanho);
+      await t.pumpAndSettle();
+      final estado = Provider.of<EstadoApp>(
+        t.element(find.byType(Casca)),
+        listen: false,
+      )..irPara(Aba.relatorios);
+      await t.pumpAndSettle();
+      final card = find.byKey(Key('grade-$tk'));
+      for (var i = 0; i < 60 && card.evaluate().isEmpty; i++) {
+        await t.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -300),
+        );
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(card);
+      await t.pumpAndSettle();
+      await t.tap(card);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('relatorio-ativo')), findsOneWidget);
+      await t.tap(find.byKey(const Key('ativo-radar')));
+      await t.pumpAndSettle();
+      return estado;
+    }
+
+    /// A página do ativo do Radar (diálogo no PC, tela cheia no celular).
+    void conferirPagina(Size tamanho, String tk) {
+      if (tamanho == _pc) {
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('grafico-dialogo')),
+            matching: find.text(tk),
+          ),
+          findsWidgets,
+        );
+      } else {
+        expect(find.byKey(const Key('grafico-tela')), findsOneWidget);
+        expect(find.text('$tk · gráfico'), findsOneWidget);
+      }
+    }
+
+    /// [f] dentro da página do ativo do Radar (a lista fica por baixo).
+    Finder naPagina(Finder f) => find.descendant(
+      of: find.byWidgetPredicate(
+        (w) =>
+            w.key == const Key('grafico-dialogo') ||
+            w.key == const Key('grafico-tela'),
+      ),
+      matching: f,
+    );
+
+    for (final (rotulo, tamanho) in [('PC', _pc), ('celular', _celular)]) {
+      testWidgets('$rotulo: ativo do meu radar abre como na lista do Radar', (
+        t,
+      ) async {
+        final s = _servicos()
+          ..visaoRadar = VisaoRadar(
+            itens: [
+              ItemRadar(ticker: 'PETR4', nome: 'Petrobras PN', desde: 'x'),
+              ItemRadar(ticker: 'TAEE11', nome: 'Taesa', desde: 'x'),
+            ],
+            custodia: {'TAEE11'},
+            meus: {'PETR4', 'TAEE11'},
+          );
+        final estado = await verNoRadar(t, s, tamanho, 'TAEE11');
+        expect(find.byKey(const Key('relatorio-ativo')), findsNothing);
+        expect(estado.aba, Aba.radar);
+        conferirPagina(tamanho, 'TAEE11');
+        expect(naPagina(find.text('Comprar')), findsOneWidget);
+        expect(naPagina(find.text('Vender')), findsOneWidget);
+        expect(naPagina(find.text('Ver notícias')), findsOneWidget);
+        expect(naPagina(find.text('Meu radar')), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+
+      testWidgets('$rotulo: ativo fora do radar oferece pôr no meu radar', (
+        t,
+      ) async {
+        final s = _servicos();
+        final estado = await verNoRadar(t, s, tamanho, 'RENT3');
+        expect(find.byKey(const Key('relatorio-ativo')), findsNothing);
+        expect(estado.aba, Aba.radar);
+        conferirPagina(tamanho, 'RENT3');
+        expect(naPagina(find.text('Comprar')), findsOneWidget);
+        expect(naPagina(find.text('Vender')), findsNothing);
+        await t.tap(naPagina(find.text('Meu radar')));
+        await t.pumpAndSettle();
+        expect(s.chamadas, contains('importarRadar(RENT3)'));
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
 }

@@ -298,4 +298,8 @@ class ControleRelatorios extends ChangeNotifier {
   }
 
   void abrirLink(Uri uri) => unawaited(_estado.abrirLink(uri));
+
+  /// "Ver no Radar" do ativo aberto: a aba Radar abre a página dele.
+  void verNoRadar(AtivoRelatorio a) =>
+      _estado.abrirNoRadar(a.ticker, nome: a.empresa);
 }

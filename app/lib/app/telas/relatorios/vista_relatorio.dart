@@ -26,10 +26,14 @@ class VistaRelatorio extends StatefulWidget {
     required this.aoAbrirLink,
     this.topo = const [],
     this.carteira,
+    this.aoVerNoRadar,
   });
 
   final Relatorio relatorio;
   final void Function(Uri) aoAbrirLink;
+
+  /// "Ver no Radar" no ativo aberto; null = sem o botão.
+  final void Function(AtivoRelatorio)? aoVerNoRadar;
 
   /// Mensagens da aba acima do relatório.
   final List<Widget> topo;
@@ -151,6 +155,7 @@ class _EstadoVista extends State<VistaRelatorio> {
                 ativos: filtrados,
                 indice: i,
                 aoAbrirLink: aoAbrirLink,
+                aoVerNoRadar: widget.aoVerNoRadar,
               ),
             ),
           ),

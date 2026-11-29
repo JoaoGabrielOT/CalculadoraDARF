@@ -205,6 +205,7 @@ class _Principal extends StatelessWidget {
       key: ValueKey(controle.nomeAberto),
       relatorio: aberto,
       aoAbrirLink: controle.abrirLink,
+      aoVerNoRadar: controle.verNoRadar,
       topo: topo,
       carteira: controle.carteira,
     );

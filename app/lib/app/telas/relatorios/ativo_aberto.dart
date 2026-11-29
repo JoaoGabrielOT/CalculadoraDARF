@@ -1,13 +1,15 @@
 // Relatório completo de um ativo, aberto pela grade: no celular em tela cheia
-// com "voltar"; no PC numa janela grande (Esc fecha, ← → navegam). ‹ › passam
-// pelos ativos na ordem e com os filtros da grade.
+// com "voltar"; no PC numa janela grande (Esc fecha, ← → navegam). ‹ › e o
+// gesto de deslizar passam pelos ativos na ordem e com os filtros da grade;
+// "Ver no Radar" fecha o relatório e abre o ativo na aba Radar.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../../nucleo/relatorios/relatorio.dart';
-import '../../componentes/controles.dart' show BotaoIcone;
+import '../../componentes/controles.dart' show BotaoIcone, BotaoSecundario;
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
 import 'cartao_ativo.dart';
@@ -18,12 +20,14 @@ Future<void> abrirAtivo(
   required List<AtivoRelatorio> ativos,
   required int indice,
   required void Function(Uri) aoAbrirLink,
+  void Function(AtivoRelatorio)? aoVerNoRadar,
 }) {
   final pc = expandido(context);
   Widget pagina(BuildContext _) => AtivoAberto(
     ativos: ativos,
     indice: indice,
     aoAbrirLink: aoAbrirLink,
+    aoVerNoRadar: aoVerNoRadar,
     janela: pc,
   );
   if (pc) return showDialog<void>(context: context, builder: pagina);
@@ -37,11 +41,16 @@ class AtivoAberto extends StatefulWidget {
     required this.indice,
     required this.aoAbrirLink,
     required this.janela,
+    this.aoVerNoRadar,
   });
 
   final List<AtivoRelatorio> ativos;
   final int indice;
   final void Function(Uri) aoAbrirLink;
+
+  /// Pede o ativo à aba Radar, depois de fechar o relatório; null = sem o
+  /// botão.
+  final void Function(AtivoRelatorio)? aoVerNoRadar;
 
   /// PC: janela sobre a tela; senão, tela cheia com a barra e o "voltar".
   final bool janela;
@@ -53,19 +62,38 @@ class AtivoAberto extends StatefulWidget {
 class _EstadoAtivoAberto extends State<AtivoAberto> {
   late int _i = widget.indice;
 
+  /// Uma página por ativo: o gesto de deslizar e ‹ › andam pelas mesmas.
+  late final _paginas = PageController(initialPage: widget.indice);
+
   /// Foco do corpo da janela, onde ← → valem.
   final _foco = FocusNode(debugLabel: 'relatorio-ativo');
 
   @override
   void dispose() {
+    _paginas.dispose();
     _foco.dispose();
     super.dispose();
   }
 
-  /// O foco volta ao corpo: o botão da ponta pode ter ficado desabilitado.
+  /// O título acompanha na hora; a página desliza até lá. O foco volta ao
+  /// corpo: o botão da ponta pode ter ficado desabilitado.
   void _ir(int delta) {
-    setState(() => _i += delta);
+    final destino = (_i + delta).clamp(0, widget.ativos.length - 1);
+    setState(() => _i = destino);
+    unawaited(
+      _paginas.animateToPage(
+        destino,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
     if (widget.janela) _foco.requestFocus();
+  }
+
+  /// Nada fica por cima da aba Radar: fecha o relatório antes do pedido.
+  void _verNoRadar(AtivoRelatorio a) {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    widget.aoVerNoRadar!(a);
   }
 
   @override
@@ -108,24 +136,48 @@ class _EstadoAtivoAberto extends State<AtivoAberto> {
           ),
       ],
     );
-    // Com a chave do ativo, a rolagem volta ao topo ao trocar de ativo; o
-    // cartão novo começa na aba Relatório (os gráficos só ao tocar).
-    final corpo = SingleChildScrollView(
-      key: ObjectKey(a),
-      padding: EdgeInsets.all(widget.janela ? 16 : 12),
-      child: CartaoAtivo(
-        a,
-        aoAbrirLink: widget.aoAbrirLink,
-        mostrarTicker: false,
+    // Cada página tem a própria rolagem, que começa no topo (sem o controle
+    // primário, que as duas páginas do gesto dividiriam); só a página na tela
+    // (e a vizinha durante o gesto) é construída, e o cartão começa na aba
+    // Relatório (os gráficos só ao tocar).
+    final corpo = PageView.builder(
+      key: const Key('ativo-paginas'),
+      controller: _paginas,
+      itemCount: widget.ativos.length,
+      onPageChanged: (i) => setState(() => _i = i),
+      itemBuilder: (_, i) => SingleChildScrollView(
+        primary: false,
+        padding: EdgeInsets.all(widget.janela ? 16 : 12),
+        child: CartaoAtivo(
+          widget.ativos[i],
+          aoAbrirLink: widget.aoAbrirLink,
+          mostrarTicker: false,
+        ),
       ),
     );
+    final radar = widget.aoVerNoRadar == null
+        ? null
+        : widget.janela
+        ? BotaoSecundario(
+            key: const Key('ativo-radar'),
+            icone: Icons.show_chart,
+            rotulo: 'Ver no Radar',
+            compacto: true,
+            onPressed: () => _verNoRadar(a),
+          )
+        : BotaoIcone(
+            key: const Key('ativo-radar'),
+            icone: Icons.show_chart,
+            tooltip: 'Ver no Radar',
+            onPressed: () => _verNoRadar(a),
+          );
     if (!widget.janela) {
       return Scaffold(
         key: const Key('relatorio-ativo'),
         appBar: AppBar(
           title: titulo,
           titleSpacing: 0,
-          actions: [...setas, const SizedBox(width: 4)],
+          actions: [?radar, ...setas, const SizedBox(width: 4)],
         ),
         body: corpo,
       );
@@ -161,6 +213,7 @@ class _EstadoAtivoAberto extends State<AtivoAberto> {
                   child: Row(
                     children: [
                       Expanded(child: titulo),
+                      if (radar != null) ...[radar, const SizedBox(width: 8)],
                       ...setas,
                       const SizedBox(width: 4),
                       BotaoIcone(

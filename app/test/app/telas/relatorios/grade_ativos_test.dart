@@ -19,7 +19,12 @@ const _pc = Size(1366, 900);
 Relatorio _fixture() => Relatorio.deJson(fixtureRelatorio());
 Relatorio _guia() => Relatorio.deJson(fixtureRelatorioGuia());
 
-Widget _vista(Relatorio r) => VistaRelatorio(relatorio: r, aoAbrirLink: (_) {});
+Widget _vista(Relatorio r, {void Function(AtivoRelatorio)? aoVerNoRadar}) =>
+    VistaRelatorio(
+      relatorio: r,
+      aoAbrirLink: (_) {},
+      aoVerNoRadar: aoVerNoRadar,
+    );
 
 Finder _vertical() => find.byWidgetPredicate(
   (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
@@ -52,6 +57,18 @@ List<String> _ordem(WidgetTester t) {
 Finder _em(String tk, Finder f) => find.descendant(of: _card(tk), matching: f);
 
 final _aberto = find.byKey(const Key('relatorio-ativo'));
+final _paginas = find.byKey(const Key('ativo-paginas'));
+final _verNoRadar = find.byKey(const Key('ativo-radar'));
+
+/// Desliza o relatório aberto: para a esquerda (dx < 0) vem o próximo.
+Future<void> _deslizar(WidgetTester t, double dx) async {
+  await t.fling(_paginas, Offset(dx, 0), 1500);
+  await t.pumpAndSettle();
+}
+
+/// O ticker no título do relatório aberto (o cartão não repete o ticker).
+Finder _titulo(String tk) =>
+    find.descendant(of: _aberto, matching: find.text(tk));
 
 Future<void> _abrir(WidgetTester t, String tk) async {
   final card = _card(tk);
@@ -408,6 +425,108 @@ void main() {
     });
   });
 
+  group('deslizar', () {
+    for (final tamanho in [_celular, _pc]) {
+      final px = tamanho.width.toInt();
+      testWidgets('para a esquerda vem o próximo; na ponta não dá a volta '
+          '($px px)', (t) async {
+        final r = _fixture();
+        final ordem = [for (final a in ordenarParaExibicao(r.ativos)) a.ticker];
+        await montarComponente(t, _vista(r), tamanho: tamanho);
+        await _abrir(t, ordem.first);
+        // o primeiro não tem anterior: deslizar para a direita não muda nada
+        await _deslizar(t, 200);
+        expect(find.byKey(Key('cartao-${ordem.first}')), findsOneWidget);
+        expect(_titulo(ordem.first), findsOneWidget);
+        await _deslizar(t, -200);
+        expect(find.byKey(Key('cartao-${ordem[1]}')), findsOneWidget);
+        expect(find.byKey(Key('cartao-${ordem.first}')), findsNothing);
+        expect(_titulo(ordem[1]), findsOneWidget);
+        expect(_botao(t, 'Ativo anterior').onPressed, isNotNull);
+        // ‹ › seguem a página em que o gesto parou
+        await t.tap(find.byTooltip('Ativo anterior'));
+        await t.pumpAndSettle();
+        expect(find.byKey(Key('cartao-${ordem.first}')), findsOneWidget);
+        expect(_titulo(ordem.first), findsOneWidget);
+        expect(_botao(t, 'Ativo anterior').onPressed, isNull);
+        await t.tap(find.byTooltip('Próximo ativo'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Próximo ativo'));
+        await t.pumpAndSettle();
+        expect(find.byKey(Key('cartao-${ordem[2]}')), findsOneWidget);
+        await _deslizar(t, 200);
+        expect(find.byKey(Key('cartao-${ordem[1]}')), findsOneWidget);
+        expect(_titulo(ordem[1]), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+
+      testWidgets('no último, deslizar para a esquerda não dá a volta '
+          '($px px)', (t) async {
+        final r = _fixture();
+        final ordem = [for (final a in ordenarParaExibicao(r.ativos)) a.ticker];
+        await montarComponente(t, _vista(r), tamanho: tamanho);
+        await _abrir(t, ordem.last);
+        await _deslizar(t, -200);
+        expect(find.byKey(Key('cartao-${ordem.last}')), findsOneWidget);
+        expect(_botao(t, 'Próximo ativo').onPressed, isNull);
+      });
+    }
+
+    testWidgets('a rolagem vertical do relatório continua', (t) async {
+      await montarComponente(t, _vista(_guia()), tamanho: _celular);
+      await _abrir(t, 'BPAC11');
+      final vertical = find.descendant(
+        of: _paginas,
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      expect(vertical, findsOneWidget);
+      final posicao = t.state<ScrollableState>(vertical).position;
+      expect(posicao.pixels, 0);
+      await t.drag(vertical, const Offset(0, -300));
+      await t.pumpAndSettle();
+      expect(posicao.pixels, greaterThan(0));
+      expect(find.byKey(const Key('cartao-BPAC11')), findsOneWidget);
+    });
+  });
+
+  group('Ver no Radar', () {
+    testWidgets('sem quem receba o pedido, o botão não aparece', (t) async {
+      await montarComponente(t, _vista(_fixture()), tamanho: _pc);
+      await _abrir(t, 'TAEE11');
+      expect(_verNoRadar, findsNothing);
+    });
+
+    for (final tamanho in [_celular, _pc]) {
+      testWidgets('fecha o relatório e pede o ativo da página '
+          '(${tamanho.width.toInt()} px)', (t) async {
+        final r = _fixture();
+        final ordem = [for (final a in ordenarParaExibicao(r.ativos)) a.ticker];
+        final pedidos = <String>[];
+        await montarComponente(
+          t,
+          _vista(r, aoVerNoRadar: (a) => pedidos.add(a.ticker)),
+          tamanho: tamanho,
+        );
+        await _abrir(t, ordem.first);
+        // no celular só o ícone (com a dica); no PC, o botão com o texto
+        expect(
+          tamanho == _pc
+              ? find.text('Ver no Radar')
+              : find.byTooltip('Ver no Radar'),
+          findsOneWidget,
+        );
+        await _deslizar(t, -200);
+        await t.tap(_verNoRadar);
+        await t.pumpAndSettle();
+        expect(pedidos, [ordem[1]]);
+        expect(_aberto, findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
+
   group('sem overflow', () {
     for (final largura in [360.0, 840.0, 1366.0]) {
       for (final tema in [TemaVisual.claro, TemaVisual.terminal]) {
@@ -424,12 +543,13 @@ void main() {
           // e o relatório aberto
           await montarComponente(
             t,
-            _vista(_guia()),
+            _vista(_guia(), aoVerNoRadar: (_) {}),
             tamanho: Size(largura, 800),
             tema: tema,
           );
           await _abrir(t, 'BPAC11');
           expect(_aberto, findsOneWidget);
+          expect(_verNoRadar, findsOneWidget);
           expect(t.takeException(), isNull);
         });
       }

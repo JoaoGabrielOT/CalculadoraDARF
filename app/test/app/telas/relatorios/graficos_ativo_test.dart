@@ -352,6 +352,37 @@ void main() {
       expect(find.byKey(Key('abas-$segundo')), findsOneWidget);
     });
 
+    testWidgets('deslizar de ativo não busca os gráficos do vizinho', (
+      t,
+    ) async {
+      final primeiro = ordem[0], segundo = ordem[1];
+      await monta(t, tamanho: const Size(360, 700));
+      await abrir(t, primeiro);
+      final paginas = find.byKey(const Key('ativo-paginas'));
+      await t.fling(paginas, const Offset(-200, 0), 1500);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('abas-$segundo')), findsOneWidget);
+      expect(_pedidos(s), 0);
+      await t.fling(paginas, const Offset(200, 0), 1500);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('abas-$primeiro')), findsOneWidget);
+      expect(_pedidos(s), 0);
+      // a aba Gráficos de um ativo busca só os dele
+      await t.tap(
+        find.descendant(
+          of: find.byKey(Key('abas-$primeiro')),
+          matching: find.text('Gráficos'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(_pedidos(s), 1);
+      expect(s.chamadas, contains('barrasDiarias($primeiro, null)'));
+      await t.fling(paginas, const Offset(-200, 0), 1500);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('graficos-$segundo')), findsNothing);
+      expect(_pedidos(s), 1);
+    });
+
     testWidgets('GraficosAtivo recarrega quando o ativo muda', (t) async {
       final a = relatorio.ativos[0], b = relatorio.ativos[1];
       final ativo = ValueNotifier(a);
