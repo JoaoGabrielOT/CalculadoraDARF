@@ -60,6 +60,13 @@ class _TravaLenta implements Trava {
   }
 }
 
+/// Outro escritor nunca solta a trava.
+class _TravaSempreOcupada implements Trava {
+  @override
+  Future<T> com<T>(T Function() secao) async =>
+      throw TravaOcupada('noticias.trava');
+}
+
 Future<Object?> _capturar(Future<Object?> Function() f) async {
   try {
     await f();
@@ -573,6 +580,36 @@ void main() {
       await Future.wait([rodada, lidas]);
       expect(lerEstado(arm).lidasAte, agora + 10);
       expect(lerEstado(arm).vistos, hasLength(1));
+    });
+
+    test('trava ocupada: a rodada não vira erro e devolve o que está gravado, '
+        'sem novas', () async {
+      final arm = ArmazenamentoMemoria();
+      gravarEstado(arm, EstadoNoticias(conhecidos: ['PETR4']));
+      await ServicoNoticias(
+        cliente: falso(),
+        armazenamento: arm,
+        executar: executarDireto,
+      ).atualizar(radar, agora: agora);
+      final gravados = lerEstado(arm).itens;
+      expect(gravados, isNotEmpty);
+      final s = ServicoNoticias(
+        cliente: ClienteFalso(
+          (_) => RespostaFalsa(
+            200,
+            texto: _rss([_item('Outra notícia', pub: _pubNova)]),
+          ),
+        ),
+        armazenamento: arm,
+        executar: executarDireto,
+        trava: _TravaSempreOcupada(),
+      );
+      final (itens, novas) = await s.atualizar(radar, agora: agora + 60);
+      expect(novas, isEmpty);
+      expect(
+        [for (final n in itens) n.titulo],
+        [for (final n in gravados) n.titulo],
+      );
     });
 
     test('sem trava informada usa a TravaNula', () {

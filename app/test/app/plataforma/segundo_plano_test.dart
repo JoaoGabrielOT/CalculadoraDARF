@@ -56,9 +56,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('agendarNoticias', () {
-    // o initialize é um por processo: um falso só para o grupo
-    final falso = _WorkmanagerFalso();
-    setUpAll(() => WorkmanagerPlatform.instance = falso);
+    // cada teste começa sem initialize feito, com um falso novo
+    late _WorkmanagerFalso falso;
+    setUp(() {
+      esquecerInicioSegundoPlano();
+      WorkmanagerPlatform.instance = falso = _WorkmanagerFalso();
+    });
 
     test('ligado: tarefa periódica de 15 min, só com rede, que atualiza a '
         'existente e leva a pasta de dados', () async {
@@ -78,10 +81,17 @@ void main() {
       await agendarNoticias(true, pastaDados: 'x');
       expect(falso.chamadas, [
         'initialize',
-        'registrar',
         'cancelar noticias_radar',
         'registrar',
       ]);
+    });
+
+    test('duas chamadas juntas fazem um initialize só', () async {
+      await Future.wait([
+        agendarNoticias(false, pastaDados: 'x'),
+        agendarNoticias(false, pastaDados: 'x'),
+      ]);
+      expect(falso.chamadas.where((c) => c == 'initialize'), hasLength(1));
     });
   });
 

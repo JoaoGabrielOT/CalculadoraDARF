@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:calculadoradarf/nucleo/armazenamento_arquivos.dart';
 import 'package:calculadoradarf/nucleo/trava_arquivo.dart';
@@ -85,6 +86,46 @@ void main() {
     );
     expect(arquivoTrava.existsSync(), isFalse);
     expect(await trava.com(() => 2), 2, reason: 'a trava ficou livre');
+  });
+
+  test('pasta inexistente: o erro de disco chega logo, sem esperar o limite',
+      () async {
+    final trava = TravaArquivo('${pasta.path}${Platform.pathSeparator}nao_ha');
+    final relogio = Stopwatch()..start();
+    await expectLater(
+      trava.com(() => 1),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(relogio.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
+  test('a órfã removida não deixa outro arquivo na pasta', () async {
+    arquivoTrava.writeAsStringSync('engine morto');
+    arquivoTrava.setLastModifiedSync(
+      DateTime.now().subtract(const Duration(seconds: 31)),
+    );
+    await TravaArquivo(pasta.path).com(() => 0);
+    expect(pasta.listSync(), isEmpty);
+  });
+
+  test('dois isolates disputando a trava não perdem incremento', () async {
+    final caminho = pasta.path;
+    final contador = File('$caminho${Platform.pathSeparator}contador');
+    contador.writeAsStringSync('0');
+    Future<void> incrementar() => Isolate.run(() async {
+      final trava = TravaArquivo(caminho, espera: Duration(milliseconds: 1));
+      final arquivo = File('$caminho${Platform.pathSeparator}contador');
+      for (var i = 0; i < 40; i++) {
+        await trava.com(() {
+          final n = int.parse(arquivo.readAsStringSync());
+          sleep(const Duration(milliseconds: 1)); // abre a janela da corrida
+          arquivo.writeAsStringSync('${n + 1}');
+        });
+      }
+    });
+    await Future.wait([incrementar(), incrementar()]);
+    expect(contador.readAsStringSync(), '80');
+    expect(arquivoTrava.existsSync(), isFalse);
   });
 
   test('TravaNula só roda a seção', () async {

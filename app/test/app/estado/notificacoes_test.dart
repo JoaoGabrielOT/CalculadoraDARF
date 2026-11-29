@@ -131,6 +131,20 @@ void main() {
       expect(p.agendamentosNoticias, [true, false, true]);
     });
 
+    test('alternar rápido: um agendamento por vez, e cada um segue a opção '
+        'da hora em que roda', () async {
+      final (e, _, p) = await _criar(windows: false);
+      p.esperaAgendamento =
+          () => Future<void>.delayed(const Duration(milliseconds: 5));
+      await Future.wait([
+        e.definirNotificar(false),
+        e.definirNotificar(true),
+        e.definirNotificar(false),
+      ]);
+      expect(p.agendamentosSimultaneos, 1);
+      expect(p.agendamentosNoticias.skip(1), everyElement(isFalse));
+    });
+
     test('no Windows e na Web não agenda', () async {
       final (e, _, p) = await _criar();
       await e.definirNotificar(false);

@@ -5,6 +5,7 @@
 import 'dart:developer' as developer;
 import 'dart:ui' show DartPluginRegistrant;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:workmanager/workmanager.dart';
 
@@ -64,14 +65,20 @@ Future<Textos> _verificar(String pasta, http.Client cliente) =>
       trava: TravaArquivo(pasta),
     );
 
-bool _iniciado = false;
+/// O `initialize` é um por processo; chamadas juntas esperam o mesmo.
+Future<void>? _inicio;
+
+@visibleForTesting
+void esquecerInicioSegundoPlano() => _inicio = null;
 
 /// Liga ([ligado]) ou cancela a tarefa. Sem [pastaDados], usa a pasta do app.
 Future<void> agendarNoticias(bool ligado, {String? pastaDados}) async {
   final wm = Workmanager();
-  if (!_iniciado) {
-    await wm.initialize(despacharSegundoPlano);
-    _iniciado = true;
+  try {
+    await (_inicio ??= wm.initialize(despacharSegundoPlano));
+  } catch (_) {
+    _inicio = null; // a próxima chamada tenta de novo
+    rethrow;
   }
   if (!ligado) {
     await wm.cancelByUniqueName(tarefaNoticias);

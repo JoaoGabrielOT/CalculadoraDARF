@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 
@@ -134,12 +135,20 @@ class ServicoNoticias {
     }
     // Dentro da trava e sem `await` até a gravação: ninguém muda o estado no
     // meio, nem outro isolate.
-    final (d, novas) = await trava.com(() {
-      final d = lerEstado(_armazenamento);
-      final novas = aplicarBusca(d, radar, listas, erros, instante);
-      gravarEstado(_armazenamento, d);
-      return (d, novas);
-    });
+    final EstadoNoticias d;
+    final List<Noticia> novas;
+    try {
+      (d, novas) = await trava.com(() {
+        final d = lerEstado(_armazenamento);
+        final novas = aplicarBusca(d, radar, listas, erros, instante);
+        gravarEstado(_armazenamento, d);
+        return (d, novas);
+      });
+    } on TravaOcupada catch (e) {
+      // outro escritor preso: rodada sem novidade, a próxima tenta de novo
+      developer.log('rodada de notícias pulada', name: 'noticias', error: e);
+      return (lerEstado(_armazenamento).itens, const <Noticia>[]);
+    }
     if (detalhes) {
       try {
         await enriquecer(d.itens);

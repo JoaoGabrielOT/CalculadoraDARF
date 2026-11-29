@@ -714,9 +714,16 @@ class EstadoApp extends ChangeNotifier {
     }
   }
 
-  /// Tarefa de notícias com o app fechado, só no Android, com a opção atual.
-  /// Falha do plugin vai só para o log, sem aviso.
-  Future<void> _agendarNoticias() async {
+  /// Pedidos ao plugin um de cada vez: alternar rápido não cruza um
+  /// `registrar` com um `cancelar`.
+  Future<void> _filaAgendamento = Future.value();
+
+  /// Tarefa de notícias com o app fechado, só no Android, com a opção da hora
+  /// em que o pedido sai da fila. Falha do plugin vai só para o log, sem aviso.
+  Future<void> _agendarNoticias() =>
+      _filaAgendamento = _filaAgendamento.then((_) => _agendarAgora());
+
+  Future<void> _agendarAgora() async {
     if (_plataforma.windows || _plataforma.web) return;
     try {
       await _plataforma.agendarNoticiasSegundoPlano(
