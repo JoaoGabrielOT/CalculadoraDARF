@@ -115,6 +115,14 @@ Image _branco(Image img) {
   return img;
 }
 
+// Frente e monocromático ocupam 72 dos 108 dp (zona segura da máscara), centrados e transparentes.
+Image _naZonaSegura(Image img, int lado) {
+  final tela = Image(width: lado, height: lado, numChannels: 4);
+  final t = (lado * 2 / 3).round();
+  final off = (lado - t) ~/ 2;
+  return compositeImage(tela, _redim(img, t), dstX: off, dstY: off);
+}
+
 // Ícone adaptativo (Android 8+): fundo, frente e monocromático a 108 dp por densidade.
 void _gerarAdaptativo() {
   final frente = _carregar('icone_frente.png');
@@ -123,11 +131,11 @@ void _gerarAdaptativo() {
   for (final e in camadas.entries) {
     final dir = 'android/app/src/main/res/mipmap-${e.key}';
     File('$dir/ic_launcher_foreground.png')
-        .writeAsBytesSync(encodePng(_redim(frente, e.value)));
+        .writeAsBytesSync(encodePng(_naZonaSegura(frente, e.value)));
     File('$dir/ic_launcher_background.png')
         .writeAsBytesSync(encodePng(_redim(fundo, e.value)));
     File('$dir/ic_launcher_monochrome.png')
-        .writeAsBytesSync(encodePng(_branco(_redim(mono, e.value))));
+        .writeAsBytesSync(encodePng(_branco(_naZonaSegura(mono, e.value))));
   }
   final anydpi = Directory('android/app/src/main/res/mipmap-anydpi-v26')
     ..createSync(recursive: true);

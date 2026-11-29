@@ -151,4 +151,24 @@ void main() {
       );
     }
   }
+  for (final nome in ['foreground', 'monochrome']) {
+    test('ic_launcher_$nome.png xxxhdpi tem margem transparente e centro', () {
+      final img = decodePng(
+        File(
+          'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_$nome.png',
+        ).readAsBytesSync(),
+      )!;
+      final m = (img.width * 0.2).floor();
+      var alfaBorda = 0;
+      for (final p in img) {
+        final borda = p.x < m ||
+            p.y < m ||
+            p.x >= img.width - m ||
+            p.y >= img.height - m;
+        if (borda && p.a > alfaBorda) alfaBorda = p.a.toInt();
+      }
+      expect(alfaBorda, 0);
+      expect(img.getPixel(img.width ~/ 2, img.height ~/ 2).a, greaterThan(0));
+    });
+  }
 }
