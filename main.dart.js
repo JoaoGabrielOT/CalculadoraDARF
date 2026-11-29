@@ -9555,13 +9555,13 @@ bin(a){return B.b.YI(a.grA().gwT(),new A.bio())},
 c1R(a1,a2){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a=$.Jc(),a0=A.fk(A.n(a1)+A.n(a)+"backup")
 if(a0.kT()){l=A.a([],t.s)
 for(k=B.b.gN(a0.YQ()),j=new A.ib(k,t.hB),i=t.Db;j.n();){h=i.a(k.gH())
-if(B.d.bf(A.bin(h),"pre-2.14.0-"))l.push(h.a)}if(l.length!==0)return B.b.gY(A.cE(l,new A.blk(),!1,t.N))}l=A.a([],t.MS)
+if(B.d.bf(A.bin(h),"pre-2.15.0-"))l.push(h.a)}if(l.length!==0)return B.b.gY(A.cE(l,new A.blk(),!1,t.N))}l=A.a([],t.MS)
 for(k=B.b.gN(A.fk(a1).YQ()),j=t.JJ,i=new A.ib(k,j),h=t.rq;i.n();){g=h.a(k.gH())
 if(B.d.eY(g.a.toLowerCase(),".json"))l.push(g)}s=l
 f=""+A.aS(a2)+B.d.cm(B.c.j(A.b9(a2)),2,"0")+B.d.cm(B.c.j(A.bR(a2)),2,"0")+"-"+B.d.cm(B.c.j(A.fo(a2)),2,"0")+B.d.cm(B.c.j(A.my(a2)),2,"0")+B.d.cm(B.c.j(A.Fq(a2)),2,"0")
 l=a0.a
-r=l+A.n(a)+"pre-2.14.0-"+f
-q=A.fk(l+A.n(a)+".pre-2.14.0-"+f+".tmp")
+r=l+A.n(a)+"pre-2.15.0-"+f
+q=A.fk(l+A.n(a)+".pre-2.15.0-"+f+".tmp")
 if(q.kT())q.qb(!0)
 q.zu(!0)
 try{for(l=s,k=l.length,e=0;e<l.length;l.length===k||(0,A.i)(l),++e){p=l[e]
@@ -11389,7 +11389,7 @@ Z8(a,b){var s=0,r=A.u(t.H),q,p,o
 var $async$Z8=A.p(function(c,d){if(c===1)return A.q(d,r)
 for(;;)switch(s){case 0:A.bw(a,!1,t.jo).gky()
 p=A.c3E(b.b,500)
-o="A vers\xe3o "+b.a+" est\xe1 dispon\xedvel. Voc\xea est\xe1 usando a 2.14.0."
+o="A vers\xe3o "+b.a+" est\xe1 dispon\xedvel. Voc\xea est\xe1 usando a 2.15.0."
 s=3
 return A.j(A.k3(a,"Nova vers\xe3o dispon\xedvel",p.length!==0?o+("\n\nNovidades:\n"+p):o,"Depois",!1,"Atualizar"),$async$Z8)
 case 3:if(!d||a.e==null){s=1
@@ -11525,7 +11525,7 @@ switch(a.a){case 0:s="Apura\xe7\xe3o"
 break
 case 1:s="Caixa"
 break
-case 2:s="Radar"
+case 2:s="Meu radar"
 break
 case 3:s="Not\xedcias"
 break
@@ -13580,13 +13580,13 @@ return s.c>p.c},
 bog(a,b){var s=0,r=A.u(t.iU),q,p,o,n
 var $async$bog=A.p(function(c,d){if(c===1)return A.q(d,r)
 for(;;)switch(s){case 0:s=3
-return A.j(A.asQ(a,b,"2.14.0",A.ati()),$async$bog)
+return A.j(A.asQ(a,b,"2.15.0",A.ati()),$async$bog)
 case 3:p=d
 o=p.a
 n=p.b
 if(o){q=n
 s=1
-break}q=A.asO(a,b,"2.14.0",A.ati())
+break}q=A.asO(a,b,"2.15.0",A.ati())
 s=1
 break
 case 1:return A.r(q,r)}})
@@ -67260,7 +67260,7 @@ q=q==null?null:q.e
 if(q==null)q=B.aY
 q=A.bGL(A.c4F(this.a,q))
 s=this.b
-r=A.byp(new A.aYs(),!1,null,B.Fo,B.adF,new A.aYt(s),A.Y(["/",new A.aYu(s)],t.N,t.y_),B.abq,q,B.Y,"Calculadora DARF")
+r=A.byp(new A.aYs(),!1,null,B.Fo,B.adF,new A.aYt(s),A.Y(["/",new A.aYu(s)],t.N,t.y_),B.abq,q,B.Y,"Radar B3")
 q=this.c
 if(q==null)return r
 return new A.pO(q,new A.aYv(),r,null,t.Nj)},
@@ -67284,7 +67284,7 @@ $3(a,b,c){return A.pa(c,A.c0K(A.aT(a,null,t.m).w,b))},
 $S:597}
 A.ZY.prototype={
 q(a){var s=null
-return A.byp(s,!1,new A.KT(this.c,this.d,s),s,s,s,B.aoD,B.B4,A.bGL(B.tX),B.C,"Calculadora DARF")}}
+return A.byp(s,!1,new A.KT(this.c,this.d,s),s,s,s,B.aoD,B.B4,A.bGL(B.tX),B.C,"Radar B3")}}
 A.CC.prototype={
 ai(){return new A.T1(A.no(!0,null,!0,!0,null,null,!1))},
 mT(a){return this.r.$1(a)}}
@@ -68116,7 +68116,7 @@ f=e.a.e
 if(g===f)g=0
 else g=g<f?-1:1
 r.push(new A.agG(s,n,l+"-"+j===h,i,g>0,new A.bdC(e,a,o),d))}b=A.aa(A.a([A.cz(B.a_,r,B.aQ,8,8),B.tD,A.B("Verde: meses com opera\xe7\xf5es",d,d,d,d,A.X(d,d,b.w,d,d,d,d,d,d,d,d,11,d,d,d,d,d,!0,d,d,d,d,d,d,d,d),d,d,d)],p),B.o,d,B.f,B.L,0)
-return A.Jm(A.a([A.iA(B.aDj,d,d,d,new A.bdD(e,a),d,d),A.iA(B.kw,d,d,d,new A.bdE(a),d,d)],p),new A.aw(300,d,b,d),q)}}
+return A.Jm(A.a([A.iA(B.aDi,d,d,d,new A.bdD(e,a),d,d),A.iA(B.kw,d,d,d,new A.bdE(a),d,d)],p),new A.aw(300,d,b,d),q)}}
 A.bdA.prototype={
 $0(){var s=this.a
 return s.X(new A.bdz(s))},
@@ -74242,7 +74242,7 @@ n=A.aa(p,B.o,k,B.f,B.h,12)
 p=l.d.length
 if(p!==0)m=new A.i7(B.fm,A.abv(new A.b0m(l,q),p,new A.b0n()),k)
 else{j=j.w
-if(l.e){j=A.a([A.dq(B.a34,j,k,40),B.aD4,A.B("Cadastre a primeira compra para come\xe7ar.",k,k,k,k,A.X(k,k,j,k,k,k,k,k,k,k,k,12,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k)],r)
+if(l.e){j=A.a([A.dq(B.a34,j,k,40),B.aD3,A.B("Cadastre a primeira compra para come\xe7ar.",k,k,k,k,A.X(k,k,j,k,k,k,k,k,k,k,k,12,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k)],r)
 if(q)j.push(new A.hQ(B.e4,"Nova compra",s.k4?k:new A.b0e(l,a),k))
 m=new A.fJ(new A.a9(B.fm,A.aa(j,B.m,k,B.f,B.h,10),k),k)}else m=new A.fJ(new A.a9(B.fm,A.e4(A.B("Nenhum ativo para esse filtro.",k,k,k,k,A.X(k,k,j,k,k,k,k,k,k,k,k,k,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k),k,k),k),k)}return new A.An(A.a([new A.fJ(n,k),m],r),k)}}
 A.b0l.prototype={
@@ -74983,7 +74983,7 @@ m.toString
 if(!o.y){s=o.z
 if(s)o.gJS().gky()}else s=!0
 if(s)r=A.iA(B.kw,n,n,n,new A.b25(a),n,n)
-else r=o.z?n:A.iA(B.QO,n,n,n,o.gavZ(),n,n)
+else r=o.z?n:A.iA(B.QP,n,n,n,o.gavZ(),n,n)
 s=A.B("Atualizando para a vers\xe3o "+o.a.c.a,n,n,n,n,n,n,n,n)
 q=o.r
 p=t.p
@@ -75257,7 +75257,7 @@ s=this.c.b
 r=A.db(s,0,A.em(8,"count",t.S),A.a2(s).c).f0(0)
 p=p.w
 s=t.p
-s=A.a([A.cz(B.a_,A.a([B.aD3,A.B("o dinheiro entra ou sai da conta 2 dias \xfateis depois da opera\xe7\xe3o (D+2)",q,q,q,q,A.X(q,q,p,q,q,q,q,q,q,q,q,12,q,q,q,q,q,!0,q,q,q,q,q,q,q,q),q,q,q)],s),B.aX,0,12),B.b0],s)
+s=A.a([A.cz(B.a_,A.a([B.aD2,A.B("o dinheiro entra ou sai da conta 2 dias \xfateis depois da opera\xe7\xe3o (D+2)",q,q,q,q,A.X(q,q,p,q,q,q,q,q,q,q,q,12,q,q,q,q,q,!0,q,q,q,q,q,q,q,q),q,q,q)],s),B.aX,0,12),B.b0],s)
 if(r.length===0)s.push(new A.a9(B.a07,A.e4(A.B("Nada a liquidar nos pr\xf3ximos dias. Compras e vendas aparecem aqui com a data em que o dinheiro entra ou sai da conta.",q,q,q,q,A.X(q,q,p,q,q,q,q,q,q,q,q,13,q,q,q,q,q,!0,q,q,q,q,q,q,q,q),q,q,q),q,q),q))
 else s.push(A.fZ(new A.bbp(this,r)))
 return new A.ct(A.aa(s,B.o,q,B.f,B.h,0),B.a0K,q)}}
@@ -75521,7 +75521,7 @@ if(s){r=A.a([new A.agr(b,c)],p)
 B.b.E(r,d.a5H(b))
 r.push(A.bc(j,1))
 e=A.lD(c,f,A.aJ(A.a([new A.ag0(b,c),A.bc(A.aa(r,B.m,c,B.f,B.h,0),1)],p),B.m,B.f,B.h,0),c,c,c)}else{r=b.r
-r=A.JG(A.a([B.auQ,A.lj(c,c,c,A.dq(A.bYR(r.d),c,c,c),c,c,new A.b_Q(b),c,c,c,A.btZ(r))],p),f,B.QP,c)
+r=A.JG(A.a([B.auQ,A.lj(c,c,c,A.dq(A.bYR(r.d),c,c,c),c,c,new A.b_Q(b),c,c,c,A.btZ(r))],p),f,B.QN,c)
 o=b.ch
 p=A.a([],p)
 for(m=0;m<6;++m){l=B.hQ[m]
@@ -75724,7 +75724,7 @@ o=A.B(o,q,q,q,q,q,q,q,q)
 s=this.b.a
 s=A.B(s.charCodeAt(0)==0?s:s,q,q,q,q,q,q,q,q)
 r=A.iA(B.aDd,q,q,q,new A.bkk(a),q,A.ac4(q,q,q,q,q,q,q,q,q,t.o.a(A.A(a).c.h(0,A.a0(t.l))).y,q,q,q,q,q,q,q,q,q,q))
-return A.Jm(A.a([r,A.aL_(B.aDg,p.r==null?q:new A.bkl(a),q),A.nn(B.aDf,q,new A.bkm(a),q)],t.p),s,o)},
+return A.Jm(A.a([r,A.aL_(B.aDf,p.r==null?q:new A.bkl(a),q),A.nn(B.aDe,q,new A.bkm(a),q)],t.p),s,o)},
 $S:132}
 A.bkk.prototype={
 $0(){A.cX(this.a,!1).jR("sair")
@@ -75883,7 +75883,7 @@ p=4
 s=7
 return A.j(n.a.akQ(),$async$GX)
 case 7:m=c
-if(m==null)l="Voc\xea j\xe1 est\xe1 na vers\xe3o mais recente (2.14.0)."
+if(m==null)l="Voc\xea j\xe1 est\xe1 na vers\xe3o mais recente (2.15.0)."
 p=2
 s=6
 break
@@ -76157,7 +76157,7 @@ n.toString
 s=A.bw(a,!0,t.gV)
 r=A.bw(a,!1,t.jo).gH_()
 n=n.w
-q=A.a([B.QP,A.B("Vers\xe3o 2.14.0",o,o,o,o,A.X(o,o,n,o,o,o,o,o,o,o,o,o,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],t.p)
+q=A.a([B.QN,A.B("Vers\xe3o 2.15.0",o,o,o,o,A.X(o,o,n,o,o,o,o,o,o,o,o,o,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],t.p)
 p=!r
 if(p)q.push(new A.di(B.bR,o,o,new A.fq(B.a2Z,"Verificar atualiza\xe7\xe3o",s.w?o:new A.aZm(s,a),!1,o),o))
 if(p&&s.x.length!==0)q.push(A.B(s.x,o,o,o,o,A.X(o,o,n,o,o,o,o,o,o,o,o,12,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o))
@@ -76168,7 +76168,7 @@ return null},
 $S:0}
 A.KT.prototype={
 q(a){var s=null
-return A.lD(s,s,A.e4(new A.a9(B.hs,A.aa(A.a([A.B("N\xe3o foi poss\xedvel iniciar a Calculadora DARF.\n"+this.c,s,s,s,s,s,B.bl,s,s),B.fR,A.nn(B.QK,s,this.d,s)],t.p),B.m,s,B.f,B.L,0),s),s,s),s,s,s)}}
+return A.lD(s,s,A.e4(new A.a9(B.hs,A.aa(A.a([A.B("N\xe3o foi poss\xedvel iniciar o Radar B3.\n"+this.c,s,s,s,s,s,B.bl,s,s),B.fR,A.nn(B.QK,s,this.d,s)],t.p),B.m,s,B.f,B.L,0),s),s,s),s,s,s)}}
 A.bje.prototype={
 $1(a){var s=null
 return A.Ll(s,s,new A.aw(420,s,this.a.$1(!0),s),s,s,s,s,s,B.il,s,s,s)},
@@ -76189,7 +76189,7 @@ n=i.f
 if(n.length!==0)o.push(new A.a9(B.je,A.b1(h,h,A.B(n,h,h,h,h,A.X(h,h,g.y,h,h,h,h,h,h,h,h,h,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h,h),!1,h,h,h,!1,h,!1,h,h,h,h,h,h,h,h,h,h,h,h,!0,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,B.q,h),h))
 g=r.$1(88)
 n=i.r
-g=A.iA(B.QO,h,h,h,n?h:new A.aMT(a),h,g)
+g=A.iA(B.QP,h,h,h,n?h:new A.aMT(a),h,g)
 r=r.$1(110)
 m=!n
 l=!m||!i.x?h:i.w
@@ -77638,7 +77638,7 @@ A.afc.prototype={
 IE(a,b){return new A.aXS(a,b)},
 q(a){var s,r=this,q=null,p=t.p,o=A.a([],p)
 if(r.c)o.push(A.nn(B.QM,q,r.IE(a,r.f),q))
-if(r.d)o.push(A.aL_(B.aD6,r.IE(a,r.r),q))
+if(r.d)o.push(A.aL_(B.aD5,r.IE(a,r.r),q))
 if(r.e)o.push(A.nn(B.aD1,q,r.IE(a,r.w),q))
 o=A.cz(B.a_,o,B.aQ,8,8)
 s=A.a([],p)
@@ -77716,7 +77716,7 @@ s=t.o.a(A.A(a).c.h(0,A.a0(t.l)))
 r=s.b
 q=r==null
 p=q?i:B.E
-o=A.a([B.aD2,B.aDo,B.aDe],t.p)
+o=A.a([B.aDj,B.aDo,B.aD7],t.p)
 for(n=j.f,m=n.length,l=0;l<n.length;n.length===m||(0,A.i)(n),++l)o.push(new A.amr(n[l],i))
 o.push(new A.lp(new A.beY(j,h),i,j.gCk(),i))
 o.push(A.B('Por enquanto, s\xf3 entram contas autorizadas. Se o Google mostrar "Acesso bloqueado", pe\xe7a para cadastrarem o seu e-mail e tente de novo. Se aparecer "O Google n\xe3o verificou este app", toque em "Avan\xe7ado" e continue.',i,i,i,i,A.X(i,i,s.w,i,i,i,i,i,i,i,i,12,i,i,i,i,i,!0,i,i,i,i,i,i,i,i),i,i,i))
@@ -78921,7 +78921,7 @@ $0(){return A.cX(this.a,!1).es()},
 $S:0}
 A.agI.prototype={
 q(a){var s=null
-return new A.Lf(3,A.lD(A.JG(s,s,B.aDi,s),s,A.py(!0,A.aa(A.a([B.aqK,B.aqH,B.a1t],t.p),B.m,s,B.f,B.h,0),!0,!1,B.a3,!0,!0),s,s,s),s)}}
+return new A.Lf(3,A.lD(A.JG(s,s,B.aDh,s),s,A.py(!0,A.aa(A.a([B.aqK,B.aqH,B.a1t],t.p),B.m,s,B.f,B.h,0),!0,!1,B.a3,!0,!0),s,s,s),s)}}
 A.aos.prototype={
 q(a){var s=A.bwu(a)
 s.toString
@@ -79365,7 +79365,7 @@ return null},
 $S:0}
 A.Vi.prototype={
 q(a){var s=null,r=t.p
-return new A.re(A.aJ(A.a([A.bc(A.aa(A.a([B.QN,A.B(this.d,s,s,s,s,A.X(s,s,t.o.a(A.A(a).c.h(0,A.a0(t.l))).w,s,s,s,s,s,s,s,s,11,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],r),B.o,s,B.f,B.h,0),1),A.bA9(B.aGw,new A.ba1(this),this.c.b.f.b)],r),B.m,B.f,B.h,0),s)}}
+return new A.re(A.aJ(A.a([A.bc(A.aa(A.a([B.QO,A.B(this.d,s,s,s,s,A.X(s,s,t.o.a(A.A(a).c.h(0,A.a0(t.l))).w,s,s,s,s,s,s,s,s,11,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],r),B.o,s,B.f,B.h,0),1),A.bA9(B.aGw,new A.ba1(this),this.c.b.f.b)],r),B.m,B.f,B.h,0),s)}}
 A.ba1.prototype={
 $1(a){this.a.c.b.w9(a)
 return null},
@@ -81298,7 +81298,7 @@ $0(){return this.a.f=this.b},
 $S:0}
 A.B4.prototype={
 q(a){var s=null,r=this.c,q=t.o.a(A.A(a).c.h(0,A.a0(t.l))).w,p=t.p,o=A.a([A.B(r,s,s,s,s,A.X(s,s,q,s,s,s,s,s,s,s,s,12,s,s,B.t,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],p),n=this.d
-if(n==null)o.push(B.aD7)
+if(n==null)o.push(B.aD6)
 else B.b.E(o,A.a([A.b1(s,s,this.e,!1,s,s,s,!0,s,!1,s,s,s,s,s,s,s,s,s,s,r+". "+n,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,B.q,s),A.B(n,s,s,s,s,A.X(s,s,q,s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],p))
 return A.aa(o,B.o,s,B.f,B.h,4)}}
 A.iv.prototype={
@@ -81767,7 +81767,7 @@ A.bl9.prototype={
 $2(a,b){return this.a.bE().c.push(new A.D(a,b))},
 $S:82}
 A.a3c.prototype={
-j(a){return'A Calculadora DARF j\xe1 est\xe1 aberta em outra aba ou janela deste navegador. Feche a outra e toque em "Tentar de novo".'},
+j(a){return'O Radar B3 j\xe1 est\xe1 aberto em outra aba ou janela deste navegador. Feche a outra e toque em "Tentar de novo".'},
 $ibh:1}
 A.LK.prototype={}
 A.a3a.prototype={}
@@ -82427,7 +82427,7 @@ aSR(a,b){var s=0,r=A.u(t.H),q=this,p,o,n
 var $async$LI=A.p(function(c,d){if(c===1)return A.q(d,r)
 for(;;)switch(s){case 0:p=q.a
 o=t.N
-n=A.Y(["sendNotificationEmail","true","emailMessage",A.n(p.f)+" compartilhou as opera\xe7\xf5es da Calculadora DARF com voc\xea."],o,t.K)
+n=A.Y(["sendNotificationEmail","true","emailMessage",A.n(p.f)+" compartilhou as opera\xe7\xf5es do Radar B3 com voc\xea."],o,t.K)
 s=2
 return A.j(p.ny("POST",u.f+a+"/permissions",A.Y(["role","reader","type","user","emailAddress",b],o,o),n),$async$LI)
 case 2:return A.r(null,r)}})
@@ -166625,8 +166625,8 @@ B.QI=new A.cC("Relat\xf3rios anteriores",null,B.de,null,null,null,null,null,null
 B.a1o=new A.eh(1,B.aG,B.QI,null)
 B.aL0=new A.Il("Saldo dispon\xedvel (D+0)",null)
 B.a1p=new A.eh(1,B.aG,B.aL0,null)
-B.QN=new A.cC("Notificar not\xedcias relevantes",null,null,null,null,null,null,null,null,null)
-B.a1q=new A.eh(1,B.aG,B.QN,null)
+B.QO=new A.cC("Notificar not\xedcias relevantes",null,null,null,null,null,null,null,null,null)
+B.a1q=new A.eh(1,B.aG,B.QO,null)
 B.ku=new A.I(!0,null,null,null,null,null,18,B.t,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 B.QQ=new A.cC("Not\xedcias do radar",null,B.ku,null,null,null,null,null,null,null)
 B.a1r=new A.eh(1,B.aG,B.QQ,null)
@@ -167998,9 +167998,9 @@ B.acf=s(["r.n.","i.n."],t.s)
 B.Bt=s(["I","F","M","A","M","I","I","A","S","O","N","D"],t.s)
 B.ach=s(["\u0698\u0627\u0646\u0648\u06cc\u0647\u0654","\u0641\u0648\u0631\u06cc\u0647\u0654","\u0645\u0627\u0631\u0633","\u0622\u0648\u0631\u06cc\u0644","\u0645\u0647\u0654","\u0698\u0648\u0626\u0646","\u0698\u0648\u0626\u06cc\u0647\u0654","\u0627\u0648\u062a","\u0633\u067e\u062a\u0627\u0645\u0628\u0631","\u0627\u06a9\u062a\u0628\u0631","\u0646\u0648\u0627\u0645\u0628\u0631","\u062f\u0633\u0627\u0645\u0628\u0631"],t.s)
 B.a0N=new A.a8(20,12,20,12)
-B.aDh=new A.cC("Nenhum relat\xf3rio neste per\xedodo",null,null,null,null,null,null,null,null,null)
+B.aDg=new A.cC("Nenhum relat\xf3rio neste per\xedodo",null,null,null,null,null,null,null,null,null)
 B.aGc=new A.a6("periodo-vazio",t.O)
-B.aqJ=new A.a9(B.a0N,B.aDh,B.aGc)
+B.aqJ=new A.a9(B.a0N,B.aDg,B.aGc)
 B.aci=s([B.aqJ],t.p)
 B.acj=s(["\u0635","\u0645"],t.s)
 B.ack=s(["para Krishtit","mbas Krishtit"],t.s)
@@ -170498,8 +170498,8 @@ B.aDa=new A.cC("Registrar venda",null,null,null,null,null,null,null,null,null)
 B.arL=new A.h3("vender",null,!0,48,B.aDa,null,t.wI)
 B.aDq=new A.cC("Editar venda",null,null,null,null,null,null,null,null,null)
 B.arM=new A.h3("editar",null,!0,48,B.aDq,null,t.wI)
-B.aD5=new A.cC("Editar compra",null,null,null,null,null,null,null,null,null)
-B.arO=new A.h3("editar",null,!0,48,B.aD5,null,t.wI)
+B.aD4=new A.cC("Editar compra",null,null,null,null,null,null,null,null,null)
+B.arO=new A.h3("editar",null,!0,48,B.aD4,null,t.wI)
 B.arP=new A.zO(null,null,null,null,null,null,null,null,null,null,null,null,null)
 B.arQ=new A.a8F(null)
 B.arR=new A.ON(B.nP,!0,"manual")
@@ -171364,24 +171364,25 @@ B.kw=new A.cC("Fechar",null,null,null,null,null,null,null,null,null)
 B.aD_=new A.cC("Tema",null,B.cq,null,null,null,null,null,null,null)
 B.aD0=new A.cC("Agenda financeira",null,B.u2,null,null,null,null,null,null,null)
 B.aD1=new A.cC("Meu radar",null,null,null,null,null,null,null,null,null)
-B.aD2=new A.cC("Calculadora DARF",null,B.u3,B.bl,null,null,null,null,null,null)
 B.QJ=new A.cC("OK",null,null,null,null,null,null,null,null,null)
 B.QK=new A.cC("Tentar de novo",null,null,null,null,null,null,null,null,null)
-B.aD3=new A.cC("Pr\xf3ximas liquida\xe7\xf5es",null,B.de,null,null,null,null,null,null,null)
-B.aD4=new A.cC("Nenhuma compra neste m\xeas",null,B.cD,null,null,null,null,null,null,null)
-B.aD6=new A.cC("Vender",null,null,null,null,null,null,null,null,null)
-B.aD7=new A.cC("Dados insuficientes para o gr\xe1fico",null,B.cU,null,null,null,null,null,null,null)
+B.aD2=new A.cC("Pr\xf3ximas liquida\xe7\xf5es",null,B.de,null,null,null,null,null,null,null)
+B.aD3=new A.cC("Nenhuma compra neste m\xeas",null,B.cD,null,null,null,null,null,null,null)
+B.aD5=new A.cC("Vender",null,null,null,null,null,null,null,null,null)
+B.aD6=new A.cC("Dados insuficientes para o gr\xe1fico",null,B.cU,null,null,null,null,null,null,null)
 B.QM=new A.cC("Comprar",null,null,null,null,null,null,null,null,null)
+B.aD7=new A.cC("O Radar B3 guarda os seus dados na sua planilha do Google, a mesma usada pelo app do PC e do Android.",null,null,null,null,null,null,null,null,null)
 B.aD9=new A.cC("Dispensar",null,null,null,null,null,null,null,null,null)
 B.aDb=new A.cC("\u2713  No meu radar",null,null,null,null,null,null,null,null,null)
 B.aDc=new A.cC("Abrir",null,null,null,null,null,null,null,null,null)
 B.aDd=new A.cC("Sair da conta",null,null,null,null,null,null,null,null,null)
-B.aDe=new A.cC("A Calculadora DARF guarda os seus dados na sua planilha do Google, a mesma usada pelo app do PC e do Android.",null,null,null,null,null,null,null,null,null)
-B.aDf=new A.cC("Sincronizar agora",null,null,null,null,null,null,null,null,null)
-B.aDg=new A.cC("Abrir planilha",null,null,null,null,null,null,null,null,null)
-B.aDi=new A.cC("Meta de lucro / Pre\xe7o-alvo",null,null,null,null,null,null,null,null,null)
-B.aDj=new A.cC("M\xeas atual",null,null,null,null,null,null,null,null,null)
+B.aDe=new A.cC("Sincronizar agora",null,null,null,null,null,null,null,null,null)
+B.aDf=new A.cC("Abrir planilha",null,null,null,null,null,null,null,null,null)
+B.aDh=new A.cC("Meta de lucro / Pre\xe7o-alvo",null,null,null,null,null,null,null,null,null)
+B.aDi=new A.cC("M\xeas atual",null,null,null,null,null,null,null,null,null)
+B.aDj=new A.cC("Radar B3",null,B.u3,B.bl,null,null,null,null,null,null)
 B.aDk=new A.cC("Lan\xe7amentos",null,B.de,null,null,null,null,null,null,null)
+B.QN=new A.cC("Radar B3",null,B.cq,null,null,null,null,null,null,null)
 B.aDl=new A.cC("Amigos",null,null,null,null,null,null,null,null,null)
 B.aDm=new A.cC("+  Meu radar",null,null,null,null,null,null,null,null,null)
 B.aDn=new A.cC("Para compartilhar a pasta de relat\xf3rios automaticamente com seus amigos, entre de novo com o Google e permita o acesso ao Drive.",null,null,null,null,null,null,null,null,null)
@@ -171389,9 +171390,8 @@ B.aDo=new A.cC("Entre com a sua conta Google",null,B.ku,null,null,null,null,null
 B.aDp=new A.cC("Ver not\xedcias",null,null,null,null,null,null,null,null,null)
 B.aDr=new A.cC("Nenhum lan\xe7amento",null,B.cD,null,null,null,null,null,null,null)
 B.aDs=new A.cC("Entrar de novo com o Google",null,null,null,null,null,null,null,null,null)
-B.aDt=new A.cC("Calculadora DARF",null,B.u3,null,null,B.ab,null,1,null,null)
-B.QO=new A.cC("Cancelar",null,null,null,null,null,null,null,null,null)
-B.QP=new A.cC("Calculadora DARF",null,B.cq,null,null,null,null,null,null,null)
+B.QP=new A.cC("Cancelar",null,null,null,null,null,null,null,null,null)
+B.aDt=new A.cC("Radar B3",null,B.u3,null,null,B.ab,null,1,null,null)
 B.aM2=new A.aVv(0,"system")
 B.aq8=new A.v(0.056,0.024)
 B.aqp=new A.v(0.108,0.3085)

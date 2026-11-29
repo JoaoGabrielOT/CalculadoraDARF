@@ -4,8 +4,8 @@ import { cifrar, decifrar } from '../_lib/cifra.js';
 import { COOKIE, NONCE, URL_TOKEN, config, origensDeVolta, postarGoogle } from '../_lib/oauth.js';
 
 const PAGINA_ERRO =
-  '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Calculadora DARF</title></head>' +
-  '<body><p>Login não concluído. Volte para a Calculadora DARF e tente de novo.</p></body></html>';
+  '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Radar B3</title></head>' +
+  '<body><p>Login não concluído. Volte para o Radar B3 e tente de novo.</p></body></html>';
 
 const COMUNS = {
   'set-cookie': `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`,
