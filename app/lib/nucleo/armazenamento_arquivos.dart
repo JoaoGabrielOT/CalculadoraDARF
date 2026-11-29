@@ -62,8 +62,8 @@ class ArmazenamentoArquivos implements Armazenamento {
 /// `<pasta>/<nome>` criado com `exclusive: true` (conteúdo: a hora) enquanto a
 /// seção roda, e apagado no `finally`. Ocupada: tenta de novo a cada [espera]
 /// por até [limite], e depois lança [TravaOcupada]. Uma trava mais velha que
-/// [orfa] é de um engine que morreu no meio e é removida. Erro de disco com a
-/// trava livre (pasta sumiu, sem permissão) chega a quem chamou na hora.
+/// [orfa] é de um engine que morreu no meio e é removida. Se a pasta não
+/// existe, o erro de disco chega a quem chamou na hora.
 class TravaArquivo implements Trava {
   TravaArquivo(
     String pasta, {
@@ -101,14 +101,10 @@ class TravaArquivo implements Trava {
     try {
       _arquivo.createSync(exclusive: true);
     } on FileSystemException {
-      if (_arquivo.existsSync()) return false;
-      // o dono pode ter soltado entre as duas chamadas: mais uma tentativa
-      try {
-        _arquivo.createSync(exclusive: true);
-      } on FileSystemException {
-        if (_arquivo.existsSync()) return false;
-        rethrow;
-      }
+      // Só a pasta sumida é erro de verdade. O resto (outro dono, arquivo em
+      // exclusão pendente no Windows, antivírus) espera como trava ocupada.
+      if (!_arquivo.parent.existsSync()) rethrow;
+      return false;
     }
     try {
       _arquivo.writeAsStringSync(DateTime.now().toIso8601String());
@@ -121,8 +117,8 @@ class TravaArquivo implements Trava {
   bool _orfa(File arquivo) =>
       DateTime.now().difference(arquivo.lastModifiedSync()) > orfa;
 
-  /// `true` só se a trava sumiu ou foi removida agora: aí tenta criar de novo
-  /// sem esperar. Qualquer outro erro espera, para não girar sem ceder.
+  /// `true` só se a órfã foi removida agora: aí tenta criar de novo sem
+  /// esperar. Em qualquer outro caso espera, para não girar sem ceder.
   bool _removerOrfa() {
     try {
       if (!_orfa(_arquivo)) return false;
@@ -142,7 +138,7 @@ class TravaArquivo implements Trava {
       if (retirada.existsSync()) retirada.deleteSync();
       return false;
     } on FileSystemException {
-      return !_arquivo.existsSync();
+      return false;
     }
   }
 }

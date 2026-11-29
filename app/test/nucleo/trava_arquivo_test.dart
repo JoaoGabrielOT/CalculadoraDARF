@@ -99,6 +99,34 @@ void main() {
     expect(relogio.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
+  test('pasta existe e o create falha (o nome está ocupado por uma pasta, '
+      'como um arquivo em exclusão pendente no Windows): espera, sem lançar o '
+      'erro de disco, e roda quando o nome libera', () async {
+    final ocupante = Directory(arquivoTrava.path)..createSync();
+    final trava = TravaArquivo(pasta.path, espera: Duration(milliseconds: 10));
+    var rodou = false;
+    final f = trava.com(() => rodou = true);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(rodou, isFalse);
+    ocupante.deleteSync();
+    await f;
+    expect(rodou, isTrue);
+    expect(arquivoTrava.existsSync(), isFalse);
+  });
+
+  test('create falhando sempre com a pasta existente: espera até o limite e '
+      'lança TravaOcupada', () async {
+    Directory(arquivoTrava.path).createSync();
+    final trava = TravaArquivo(
+      pasta.path,
+      espera: Duration(milliseconds: 10),
+      limite: Duration(milliseconds: 150),
+    );
+    final relogio = Stopwatch()..start();
+    await expectLater(trava.com(() => 1), throwsA(isA<TravaOcupada>()));
+    expect(relogio.elapsed, greaterThanOrEqualTo(Duration(milliseconds: 150)));
+  });
+
   test('a órfã removida não deixa outro arquivo na pasta', () async {
     arquivoTrava.writeAsStringSync('engine morto');
     arquivoTrava.setLastModifiedSync(
