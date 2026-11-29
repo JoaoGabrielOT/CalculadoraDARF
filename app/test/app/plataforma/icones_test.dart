@@ -12,6 +12,20 @@ const hashPadraoAnotado =
 const hashWebPadraoAnotado =
     'baccb205ae45f0b421be1657259b4943ac40c95094ab877f3bcbe12cd544dcbe';
 
+// sha256 dos ic_launcher.png xxxhdpi e do assets/icone.ico anteriores ao ícone Radar B3.
+const hashLauncherAntigo =
+    '2d3157212aaec68455d1f8e333a8dc7555498ae101e7ee4d8c0481c21b693c03';
+const hashIcoAntigo =
+    '29691c53afd7a38041db211b1dde7a848e581dc06e06efc31cbc746aee5ad649';
+
+const camadas = {
+  'mdpi': 108,
+  'hdpi': 162,
+  'xhdpi': 216,
+  'xxhdpi': 324,
+  'xxxhdpi': 432,
+};
+
 const tamanhos = {
   'mdpi': 48,
   'hdpi': 72,
@@ -30,9 +44,8 @@ void main() {
   for (final e in tamanhos.entries) {
     test('mipmap-${e.key}/ic_launcher.png tem ${e.value}x${e.value}', () {
       final img = decodePng(
-        File(
-          'android/app/src/main/res/mipmap-${e.key}/ic_launcher.png',
-        ).readAsBytesSync(),
+        File('android/app/src/main/res/mipmap-${e.key}/ic_launcher.png')
+            .readAsBytesSync(),
       )!;
       expect((img.width, img.height), (e.value, e.value));
     });
@@ -41,9 +54,8 @@ void main() {
     expect(
       sha256
           .convert(
-            File(
-              'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-            ).readAsBytesSync(),
+            File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
+                .readAsBytesSync(),
           )
           .toString(),
       isNot(hashPadraoAnotado),
@@ -81,4 +93,62 @@ void main() {
       isNot(hashWebPadraoAnotado),
     );
   });
+  test('ic_launcher.png xxxhdpi não é o ícone anterior ao Radar B3', () {
+    expect(
+      sha256
+          .convert(
+            File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
+                .readAsBytesSync(),
+          )
+          .toString(),
+      isNot(hashLauncherAntigo),
+    );
+  });
+  test('assets/icone.ico não é o ícone anterior ao Radar B3', () {
+    expect(
+      sha256.convert(File('../assets/icone.ico').readAsBytesSync()).toString(),
+      isNot(hashIcoAntigo),
+    );
+  });
+  test(
+    'mipmap-anydpi-v26/ic_launcher.xml tem fundo, frente e monocromático',
+    () {
+      final xml = File(
+        'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+      ).readAsStringSync();
+      expect(
+        xml,
+        contains(
+          '<background android:drawable="@mipmap/ic_launcher_background"/>',
+        ),
+      );
+      expect(
+        xml,
+        contains(
+          '<foreground android:drawable="@mipmap/ic_launcher_foreground"/>',
+        ),
+      );
+      expect(
+        xml,
+        contains(
+          '<monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>',
+        ),
+      );
+    },
+  );
+  for (final d in camadas.entries) {
+    for (final nome in ['foreground', 'background', 'monochrome']) {
+      test(
+        'mipmap-${d.key}/ic_launcher_$nome.png tem ${d.value}x${d.value}',
+        () {
+          final img = decodePng(
+            File(
+              'android/app/src/main/res/mipmap-${d.key}/ic_launcher_$nome.png',
+            ).readAsBytesSync(),
+          )!;
+          expect((img.width, img.height), (d.value, d.value));
+        },
+      );
+    }
+  }
 }
