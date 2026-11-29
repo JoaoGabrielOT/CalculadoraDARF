@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g id="fundo"></g>
+<g id="frente">
+<path d="M316 196 L342.3 169.7" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" fill="none"/>
+<path d="M375.5 187 A138 138 0 1 1 325 136.5" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+<g transform="translate(256 256) scale(0.8) translate(-256 -256)" stroke="#FFFFFF" stroke-linecap="round" fill="none"><path d="M256 164V360" stroke-width="24"/><path d="M298 226 C298 206 280 197 256 197 C230 197 213 209 213 229 C213 250 233 256 256 262 C281 268 299 275 299 297 C299 317 282 327 256 327 C230 327 213 317 213 295" stroke-width="25"/></g>
+<circle cx="352.2" cy="159.8" r="26" fill="#FFFFFF"/>
+</g></svg>
