@@ -27,12 +27,32 @@ const camadas = {
 Image _carregar(String caminho) =>
     decodePng(File('../assets/$caminho').readAsBytesSync())!;
 
-Image _redim(Image img, int lado) => copyResize(
-  img,
-  width: lado,
-  height: lado,
-  interpolation: Interpolation.average,
-);
+// Redimensiona com alfa pré-multiplicado, para os pixels transparentes não escurecerem as bordas.
+Image _redim(Image img, int lado) {
+  final pre = img.clone();
+  for (final p in pre) {
+    final a = p.a / 255;
+    p
+      ..r = (p.r * a).round()
+      ..g = (p.g * a).round()
+      ..b = (p.b * a).round();
+  }
+  final r = copyResize(
+    pre,
+    width: lado,
+    height: lado,
+    interpolation: Interpolation.average,
+  );
+  for (final p in r) {
+    final a = p.a / 255;
+    if (a == 0) continue;
+    p
+      ..r = (p.r / a).round().clamp(0, 255)
+      ..g = (p.g / a).round().clamp(0, 255)
+      ..b = (p.b / a).round().clamp(0, 255);
+  }
+  return r;
+}
 
 Future<void> main() async {
   _gerarIco();
@@ -45,12 +65,7 @@ Future<void> main() async {
   }
 
   for (final e in tamanhos.entries) {
-    final redim = copyResize(
-      fonte,
-      width: e.value,
-      height: e.value,
-      interpolation: Interpolation.average,
-    );
+    final redim = _redim(fonte, e.value);
     File('android/app/src/main/res/mipmap-${e.key}/ic_launcher.png')
         .writeAsBytesSync(encodePng(redim));
   }
@@ -129,12 +144,7 @@ void _gerarAdaptativo() {
 // Ícones da PWA a partir de ../assets/logo.png (1024x1024).
 void _gerarWeb() {
   final logo = decodePng(File('../assets/logo.png').readAsBytesSync())!;
-  Image redim(int t) => copyResize(
-    logo,
-    width: t,
-    height: t,
-    interpolation: Interpolation.average,
-  );
+  Image redim(int t) => _redim(logo, t);
   void salvar(String caminho, Image img) =>
       File('web/$caminho').writeAsBytesSync(encodePng(img));
 
