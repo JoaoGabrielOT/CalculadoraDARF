@@ -1044,9 +1044,29 @@ void main() {
   });
 
   group('pedido do relatório (Ver no Radar)', () {
+    Finder noDialogo(Finder f) => find.descendant(
+      of: find.byKey(const Key('grafico-dialogo')),
+      matching: f,
+    );
+
+    /// Radar real (sem o gancho), no PC, com o radar da Ana aberto.
+    Future<(EstadoApp, ServicosFalsos)> comAmigo(WidgetTester t) async {
+      final s = ServicosFalsos()..visaoRadarAmigo = _radarAmigo();
+      await montarApp(t, servicos: s, tamanho: _pc, tela: const TelaRadar());
+      await t.pumpAndSettle();
+      final estado = Provider.of<EstadoApp>(
+        t.element(find.byType(TelaRadar)),
+        listen: false,
+      )..irPara(Aba.radar);
+      await estado.trocarVisao('ana@exemplo.com');
+      await t.pumpAndSettle();
+      expect(find.text('Radar de ana@exemplo.com'), findsOneWidget);
+      return (estado, s);
+    }
+
     testWidgets('ativo da lista abre como o toque na linha', (t) async {
       final cena = await _montar(t);
-      _estado(t).abrirNoRadar('PETR4', nome: 'Petróleo Brasileiro');
+      await _estado(t).abrirNoRadar('PETR4', nome: 'Petróleo Brasileiro');
       await t.pumpAndSettle();
       expect(cena.abertos, hasLength(1));
       expect(cena.abertos.single.ticker, 'PETR4');
@@ -1058,77 +1078,78 @@ void main() {
       expect(cena.abertos, hasLength(1));
     });
 
-    testWidgets('fora da aba Radar, espera a aba abrir', (t) async {
-      final cena = await _montar(t, naAba: false);
-      _estado(t)
-        ..abrirNoRadar('WEGE3')
-        ..irPara(Aba.caixa);
-      await t.pumpAndSettle();
-      expect(cena.abertos, isEmpty);
-      _estado(t).irPara(Aba.radar);
-      await t.pumpAndSettle();
-      expect([for (final a in cena.abertos) a.ticker], ['WEGE3']);
-    });
-
     testWidgets('espera o radar carregar', (t) async {
       final radar = Completer<VisaoRadar>();
-      final s = ServicosFalsos();
-      final cena = await _montar(t, servicos: s);
-      s.radarFn = (_) => radar.future;
-      // a troca de visão recarrega e deixa o radar pendente
-      unawaited(_estado(t).trocarVisao('ana@exemplo.com'));
+      final s = ServicosFalsos()..radarFn = (_) => radar.future;
+      // o radar pendente deixa o progresso girando: sem assentar
+      final cena = await _montar(t, servicos: s, naAba: false, assentar: false);
       await t.pump();
-      _estado(t).abrirNoRadar('MXRF11');
+      await _estado(t).abrirNoRadar('MXRF11');
       await t.pump();
       await t.pump();
       expect(cena.abertos, isEmpty);
-      radar.complete(_radarAmigo());
+      radar.complete(s.visaoRadar);
       await t.pumpAndSettle();
       expect([for (final a in cena.abertos) a.ticker], ['MXRF11']);
     });
 
-    testWidgets('radar do amigo, ativo fora dele: sem Comprar, com Meu radar', (
+    testWidgets('trocar de aba antes de carregar descarta o pedido', (t) async {
+      final radar = Completer<VisaoRadar>();
+      final s = ServicosFalsos()..radarFn = (_) => radar.future;
+      // o radar pendente deixa o progresso girando: sem assentar
+      final cena = await _montar(t, servicos: s, naAba: false, assentar: false);
+      await t.pump();
+      await _estado(t).abrirNoRadar('WEGE3');
+      await t.pump();
+      _estado(t).irPara(Aba.caixa);
+      await t.pump();
+      radar.complete(s.visaoRadar);
+      await t.pumpAndSettle();
+      // o usuário volta ao Radar por conta própria: nada abre sozinho
+      _estado(t).irPara(Aba.radar);
+      await t.pumpAndSettle();
+      expect(cena.abertos, isEmpty);
+      expect(_estado(t).radarPedido, isNull);
+    });
+
+    testWidgets('radar que não carregou: descarta o pedido sem abrir', (
       t,
     ) async {
-      final s = ServicosFalsos()..visaoRadarAmigo = _radarAmigo();
-      await montarApp(t, servicos: s, tamanho: _pc, tela: const TelaRadar());
+      final s = ServicosFalsos()..erros['radar'] = Exception('sem rede');
+      // o radar pendente deixa o progresso girando: sem assentar
+      final cena = await _montar(t, servicos: s, naAba: false, assentar: false);
+      await t.pump();
+      await _estado(t).abrirNoRadar('PETR4');
       await t.pumpAndSettle();
-      final estado = Provider.of<EstadoApp>(
-        t.element(find.byType(TelaRadar)),
-        listen: false,
-      )..irPara(Aba.radar);
-      await estado.trocarVisao('ana@exemplo.com');
+      expect(cena.abertos, isEmpty);
+      expect(_estado(t).radarPedido, isNull);
+    });
+
+    testWidgets('com o radar do amigo aberto, volta aos meus dados: ativo fora '
+        'do radar com Comprar e Meu radar', (t) async {
+      final (estado, s) = await comAmigo(t);
+      await estado.abrirNoRadar('RENT3', nome: 'Localiza');
       await t.pumpAndSettle();
-      estado.abrirNoRadar('RENT3', nome: 'Localiza');
-      await t.pumpAndSettle();
-      final dialogo = find.byKey(const Key('grafico-dialogo'));
-      expect(dialogo, findsOneWidget);
-      expect(
-        find.descendant(of: dialogo, matching: find.text('RENT3')),
-        findsWidgets,
-      );
-      expect(find.text('Comprar'), findsNothing);
-      await t.tap(find.text('Meu radar'));
+      expect(estado.amigo, isNull);
+      expect(find.text('Radar de Ações'), findsOneWidget);
+      expect(noDialogo(find.text('RENT3')), findsWidgets);
+      expect(noDialogo(find.text('Comprar')), findsOneWidget);
+      expect(noDialogo(find.text('Vender')), findsNothing);
+      await t.tap(noDialogo(find.text('Meu radar')));
       await t.pumpAndSettle();
       expect(s.chamadas, contains('importarRadar(RENT3)'));
       expect(s.ultimaImportacao!.single.nome, 'Localiza');
     });
 
-    testWidgets('radar do amigo, ativo que já tenho: sem Meu radar', (t) async {
-      final s = ServicosFalsos()..visaoRadarAmigo = _radarAmigo();
-      await montarApp(t, servicos: s, tamanho: _pc, tela: const TelaRadar());
+    testWidgets('com o radar do amigo aberto, ativo do meu radar abre com os '
+        'meus callbacks', (t) async {
+      final (estado, _) = await comAmigo(t);
+      await estado.abrirNoRadar('PETR4');
       await t.pumpAndSettle();
-      final estado = Provider.of<EstadoApp>(
-        t.element(find.byType(TelaRadar)),
-        listen: false,
-      )..irPara(Aba.radar);
-      await estado.trocarVisao('ana@exemplo.com');
-      await t.pumpAndSettle();
-      estado.abrirNoRadar('WEGE3');
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('grafico-dialogo')), findsOneWidget);
-      expect(find.text('Meu radar'), findsNothing);
-      expect(find.text('Comprar'), findsNothing);
+      expect(estado.amigo, isNull);
+      expect(noDialogo(find.text('Comprar')), findsOneWidget);
+      expect(noDialogo(find.text('Vender')), findsOneWidget);
+      expect(noDialogo(find.text('Meu radar')), findsNothing);
     });
   });
 }

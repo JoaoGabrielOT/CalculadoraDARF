@@ -472,6 +472,25 @@ void main() {
       });
     }
 
+    testWidgets('PC: ← → continuam navegando depois do gesto', (t) async {
+      final r = _fixture();
+      final ordem = [for (final a in ordenarParaExibicao(r.ativos)) a.ticker];
+      await montarComponente(t, _vista(r), tamanho: _pc);
+      await _abrir(t, ordem.first);
+      await _deslizar(t, -200);
+      expect(find.byKey(Key('cartao-${ordem[1]}')), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('cartao-${ordem[2]}')), findsOneWidget);
+      expect(_titulo(ordem[2]), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('cartao-${ordem.first}')), findsOneWidget);
+      expect(_titulo(ordem.first), findsOneWidget);
+    });
+
     testWidgets('a rolagem vertical do relatório continua', (t) async {
       await montarComponente(t, _vista(_guia()), tamanho: _celular);
       await _abrir(t, 'BPAC11');
@@ -554,6 +573,31 @@ void main() {
         });
       }
     }
+
+    testWidgets('320 px: relatório aberto com título, Ver no Radar e ‹ ›', (
+      t,
+    ) async {
+      for (final tema in [TemaVisual.claro, TemaVisual.terminal]) {
+        await montarComponente(
+          t,
+          _vista(_guia(), aoVerNoRadar: (_) {}),
+          tamanho: const Size(320, 640),
+          tema: tema,
+        );
+        await _abrir(t, 'BPAC11');
+        expect(_aberto, findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
+        expect(_verNoRadar, findsOneWidget);
+        expect(find.byTooltip('Próximo ativo'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        // o título não some atrás dos botões
+        final titulo = t.getRect(_titulo('BPAC11'));
+        expect(titulo.width, greaterThan(40));
+        expect(titulo.right, lessThanOrEqualTo(t.getRect(_verNoRadar).left));
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+      }
+    });
 
     testWidgets('textos longos no card de 360 px', (t) async {
       await montarComponente(

@@ -4,6 +4,7 @@
 // linha mostra o que já chegou, "—" ou o erro dela.
 
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -71,8 +72,9 @@ class _Corpo extends StatelessWidget {
 
 /// "Ver no Radar" do relatório: a página do ativo abre como o toque na lista,
 /// com a aba na tela, o radar carregado e nada por cima (o relatório fecha o
-/// que estava aberto). Ativo fora da lista abre como um do radar do amigo que
-/// não tenho: com "Meu radar".
+/// que estava aberto); se o radar não carregou, o pedido é descartado. Ativo
+/// fora da lista abre como um do radar do amigo que não tenho: com "Meu
+/// radar".
 void _abrirPedido(
   BuildContext context,
   ControleRadar controle,
@@ -81,14 +83,20 @@ void _abrirPedido(
   final pedido = context.select<EstadoApp, Object?>(
     (e) => e.aba == Aba.radar ? e.radarPedido : null,
   );
-  if (pedido == null) return;
-  final carregado =
-      !controle.carregando && (controle.visao != null || controle.erro != null);
-  if (!carregado || !(ModalRoute.isCurrentOf(context) ?? true)) return;
+  if (pedido == null || controle.carregando) return;
+  if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!context.mounted) return;
     final p = context.read<EstadoApp>().tomarRadarPedido();
     if (p == null) return;
+    if (controle.visao == null) {
+      // sem o radar não dá para saber se o ativo já está nele
+      developer.log(
+        'pedido de ${p.ticker} descartado: ${controle.erro}',
+        name: 'radar',
+      );
+      return;
+    }
     final item =
         controle.itens.where((i) => i.ticker == p.ticker).firstOrNull ??
         ItemRadar(ticker: p.ticker, nome: p.nome ?? '', desde: '');

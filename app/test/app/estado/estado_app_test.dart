@@ -761,6 +761,59 @@ void main() {
     });
   });
 
+  group('pedido ao Radar (Ver no Radar)', () {
+    test('abre a aba Radar com o pedido', () async {
+      final (e, _, _) = await _criar();
+      await e.abrirNoRadar('PETR4', nome: 'Petrobras');
+      expect(e.aba, Aba.radar);
+      expect(e.radarPedido, (ticker: 'PETR4', nome: 'Petrobras'));
+      expect(e.tomarRadarPedido()?.ticker, 'PETR4');
+      expect(e.radarPedido, isNull);
+    });
+
+    test('ir para outra aba descarta o pedido', () async {
+      final (e, _, _) = await _criar();
+      await e.abrirNoRadar('PETR4');
+      e.irPara(Aba.radar);
+      expect(e.radarPedido, isNotNull);
+      e.irPara(Aba.caixa);
+      expect(e.radarPedido, isNull);
+    });
+
+    test('trocar de visão descarta o pedido', () async {
+      final s = ServicosFalsos()
+        ..estadoConta = const EstadoConta(email: 'ana@gmail.com');
+      final (e, _, _) = await _criar(servicos: s);
+      await e.abrirNoRadar('PETR4');
+      await e.trocarVisao('bia@gmail.com');
+      expect(e.radarPedido, isNull);
+    });
+
+    test('sair da conta descarta o pedido', () async {
+      final s = ServicosFalsos()
+        ..estadoConta = const EstadoConta(email: 'ana@gmail.com');
+      final (e, _, _) = await _criar(servicos: s);
+      await e.abrirNoRadar('PETR4');
+      s.estadoConta = const EstadoConta();
+      s.eventosFalsos.add(const EventoConta(EstadoConta()));
+      await _soltar();
+      expect(e.radarPedido, isNull);
+    });
+
+    test('com o amigo aberto, volta aos meus dados antes do pedido', () async {
+      final s = ServicosFalsos()
+        ..estadoConta = const EstadoConta(email: 'ana@gmail.com');
+      final (e, _, _) = await _criar(servicos: s);
+      await e.trocarVisao('bia@gmail.com');
+      expect(e.amigo, 'bia@gmail.com');
+      await e.abrirNoRadar('PETR4');
+      expect(e.amigo, isNull);
+      expect(s.chamadas, contains('esquecerAmigo()'));
+      expect(e.aba, Aba.radar);
+      expect(e.radarPedido?.ticker, 'PETR4');
+    });
+  });
+
   group('textos', () {
     test('textoStatusSync para os 7 estados', () {
       String t(StatusSync s) => textoStatusSync(EstadoConta(status: s));

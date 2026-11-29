@@ -193,6 +193,8 @@ class EstadoApp extends ChangeNotifier {
   void irPara(Aba nova) {
     if (nova == aba) return;
     aba = nova;
+    // o pedido "Ver no Radar" que o Radar não abriu não volta depois
+    if (nova != Aba.radar) radarPedido = null;
     notifyListeners();
   }
 
@@ -217,10 +219,16 @@ class EstadoApp extends ChangeNotifier {
   /// não abriu; [nome] é o do relatório, para quando o radar não o tem.
   ({String ticker, String? nome})? radarPedido;
 
-  /// Abre a aba Radar, e nela a página de [ticker] como o toque na lista.
-  void abrirNoRadar(String ticker, {String? nome}) {
+  /// Abre a aba Radar, e nela a página de [ticker] como o toque na lista. O
+  /// relatório é meu: com um amigo aberto, volta antes aos meus dados (se não
+  /// voltar, o aviso de erro já saiu e o pedido não vale).
+  Future<void> abrirNoRadar(String ticker, {String? nome}) async {
+    irPara(Aba.radar);
+    if (amigo != null || carregandoAmigo) {
+      await trocarVisao(null);
+      if (amigo != null || aba != Aba.radar) return;
+    }
     radarPedido = (ticker: ticker, nome: nome);
-    aba = Aba.radar;
     notifyListeners();
   }
 
@@ -413,6 +421,7 @@ class EstadoApp extends ChangeNotifier {
   /// `null` volta para "Meus dados". Vale o último pedido; o erro de um
   /// pedido superado ("... foi cancelado.") não aparece (py:3001-3009).
   Future<void> trocarVisao(String? email) async {
+    radarPedido = null; // pedido feito sobre a outra visão
     if (email == null && amigo == null && !carregandoAmigo) return;
     final geracao = ++_geracaoVisao;
     if (email == null) {
@@ -603,6 +612,7 @@ class EstadoApp extends ChangeNotifier {
         // do token e não é troca de conta
         if (caiu || (outroEmail && conta.email != null)) _inscreverPush(false);
         conta = e.conta;
+        if (caiu || outroEmail) radarPedido = null;
         if (outroEmail) {
           // o aviso da outra conta não vale; o serviço já zerou o avisado
           relatoriosNovos = const [];
