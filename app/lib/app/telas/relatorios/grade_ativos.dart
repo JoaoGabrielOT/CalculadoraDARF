@@ -123,6 +123,18 @@ class _CardAtivo extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: estilo,
     );
+    // O leitor de tela ouve um rótulo só, sem a "estrela" nem as setas.
+    final rotulo = [
+      a.ticker,
+      rotuloLeitura(a.leitura),
+      if (destaque) 'em destaque',
+      if (variacao != null) 'variação $variacao',
+      if (detalhado) ...[
+        ?empresa,
+        preco?.texto ?? '—',
+        textoConsenso(consensoDe(a.especialistas)),
+      ],
+    ].join(', ');
     return Cartao(
       key: Key('grade-${a.ticker}'),
       padding: EdgeInsets.zero,
@@ -130,82 +142,91 @@ class _CardAtivo extends StatelessWidget {
         borderRadius: BorderRadius.circular(c.raioCartao),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(
+          child: Semantics(
+            button: true,
+            label: rotulo,
+            excludeSemantics: true,
             onTap: aoTocar,
-            // A mesma marcação do cartão completo: faixa na cor da leitura e,
-            // no destaque, a borda verde.
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: destaque
-                    ? Border(
-                        left: BorderSide(color: corFaixa, width: 5),
-                        top: BorderSide(color: verde, width: 2),
-                        right: BorderSide(color: verde, width: 2),
-                        bottom: BorderSide(color: verde, width: 2),
-                      )
-                    : Border(left: BorderSide(color: corFaixa, width: 5)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  8,
-                  detalhado ? 10 : 8,
-                  detalhado ? 10 : 6,
-                  detalhado ? 10 : 8,
+            child: InkWell(
+              onTap: aoTocar,
+              // A mesma marcação do cartão completo: faixa na cor da leitura e,
+              // no destaque, a borda verde.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: destaque
+                      ? Border(
+                          left: BorderSide(color: corFaixa, width: 5),
+                          top: BorderSide(color: verde, width: 2),
+                          right: BorderSide(color: verde, width: 2),
+                          bottom: BorderSide(color: verde, width: 2),
+                        )
+                      : Border(left: BorderSide(color: corFaixa, width: 5)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Row(
-                      children: [
-                        if (destaque)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 3),
-                            child: Text(
-                              '★',
-                              key: Key('estrela-grade-${a.ticker}'),
-                              style: TextStyle(
-                                color: verde,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    8,
+                    detalhado ? 10 : 8,
+                    detalhado ? 10 : 6,
+                    detalhado ? 10 : 8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Row(
+                        children: [
+                          if (destaque)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 3),
+                              child: Text(
+                                '★',
+                                key: Key('estrela-grade-${a.ticker}'),
+                                style: TextStyle(
+                                  color: verde,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          Flexible(
+                            child: linha(
+                              a.ticker,
+                              const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                        Flexible(
-                          child: linha(
-                            a.ticker,
-                            const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        ],
+                      ),
+                      if (detalhado && empresa != null)
+                        linha(
+                          empresa,
+                          TextStyle(color: c.textoSuave, fontSize: 12),
+                        ),
+                      if (detalhado)
+                        linha(
+                          preco?.texto ?? '—',
+                          const TextStyle(fontSize: 13),
+                        ),
+                      if (variacao != null)
+                        linha(
+                          textoVariacao(variacao, preco!.direcao),
+                          TextStyle(
+                            color: corDirecao(context, preco.direcao),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-                    if (detalhado && empresa != null)
-                      linha(
-                        empresa,
-                        TextStyle(color: c.textoSuave, fontSize: 12),
-                      ),
-                    if (detalhado)
-                      linha(preco?.texto ?? '—', const TextStyle(fontSize: 13)),
-                    if (variacao != null)
-                      linha(
-                        textoVariacao(variacao, preco!.direcao),
-                        TextStyle(
-                          color: corDirecao(context, preco.direcao),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                      const Spacer(),
+                      if (detalhado)
+                        linha(
+                          textoConsenso(consensoDe(a.especialistas)),
+                          TextStyle(color: c.textoSuave, fontSize: 12),
                         ),
-                      ),
-                    const Spacer(),
-                    if (detalhado)
-                      linha(
-                        textoConsenso(consensoDe(a.especialistas)),
-                        TextStyle(color: c.textoSuave, fontSize: 12),
-                      ),
-                    SeloLeitura(a.leitura),
-                  ],
+                      SeloLeitura(a.leitura),
+                    ],
+                  ),
                 ),
               ),
             ),

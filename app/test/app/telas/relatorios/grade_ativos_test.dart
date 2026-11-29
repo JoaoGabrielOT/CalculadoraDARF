@@ -1,4 +1,5 @@
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
+import 'package:calculadoradarf/app/telas/relatorios/cartao_ativo.dart';
 import 'package:calculadoradarf/app/telas/relatorios/paleta_relatorio.dart';
 import 'package:calculadoradarf/app/telas/relatorios/vista_relatorio.dart';
 import 'package:calculadoradarf/nucleo/relatorios/destaques.dart';
@@ -456,6 +457,121 @@ void main() {
         tamanho: _celularAlto,
       );
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('leitor de tela e foco', () {
+    testWidgets('celular: o card é um botão com ticker, leitura, destaque e '
+        'variação', (t) async {
+      final semantica = t.ensureSemantics();
+      await montarComponente(t, _vista(_fixture()), tamanho: _celularAlto);
+      expect(
+        find.bySemanticsLabel('RENT3, Positiva, em destaque'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('EMBJ3, Mista, variação -4,00%'),
+        findsOneWidget,
+      );
+      final no = t.getSemantics(
+        find.bySemanticsLabel('RENT3, Positiva, em destaque'),
+      );
+      expect(no.flagsCollection.isButton, isTrue);
+      // a ★ e os textos do card não são lidos à parte
+      expect(no.childrenCount, 0);
+      semantica.dispose();
+    });
+
+    testWidgets('PC: o rótulo inclui empresa, preço e consenso', (t) async {
+      final semantica = t.ensureSemantics();
+      await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
+      expect(
+        find.bySemanticsLabel(
+          'RENT3, Positiva, em destaque, Localiza Rent a Car S.A., '
+          'R\$ 29,58, Maioria compra',
+        ),
+        findsOneWidget,
+      );
+      semantica.dispose();
+    });
+
+    testWidgets('tocar pelo leitor de tela abre o ativo', (t) async {
+      final semantica = t.ensureSemantics();
+      await montarComponente(t, _vista(_fixture()), tamanho: _celularAlto);
+      t.semantics.tap(find.semantics.byLabel('RENT3, Positiva, em destaque'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('cartao-RENT3')), findsOneWidget);
+      semantica.dispose();
+    });
+
+    testWidgets('PC: com o foco no › da penúltima posição, ← volta depois de '
+        'chegar à ponta', (t) async {
+      final r = _fixture();
+      final ordem = [for (final a in ordenarParaExibicao(r.ativos)) a.ticker];
+      final n = ordem.length;
+      await montarComponente(t, _vista(r), tamanho: _pc);
+      await _abrir(t, ordem.first);
+      for (var i = 0; i < n - 2; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await t.pumpAndSettle();
+      }
+      expect(find.byKey(Key('cartao-${ordem[n - 2]}')), findsOneWidget);
+      // foco no botão › e Enter: chega ao último, e o botão se desabilita
+      Focus.of(
+        t.element(
+          find.descendant(
+            of: find.byTooltip('Próximo ativo'),
+            matching: find.byType(Icon),
+          ),
+        ),
+      ).requestFocus();
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('cartao-${ordem.last}')), findsOneWidget);
+      expect(_botao(t, 'Próximo ativo').onPressed, isNull);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await t.pumpAndSettle();
+      expect(find.byKey(Key('cartao-${ordem[n - 2]}')), findsOneWidget);
+    });
+
+    testWidgets('fora do relatório aberto, o cartão mantém o ticker', (
+      t,
+    ) async {
+      final a = _fixture().ativos.firstWhere((a) => a.ticker == 'TAEE11');
+      await montarComponente(
+        t,
+        SingleChildScrollView(child: CartaoAtivo(a, aoAbrirLink: (_) {})),
+        tamanho: _celular,
+      );
+      expect(find.text('TAEE11'), findsOneWidget);
+    });
+
+    testWidgets('relatório aberto: o ticker aparece só no título', (t) async {
+      await montarComponente(t, _vista(_fixture()), tamanho: _celular);
+      await _abrir(t, 'TAEE11');
+      expect(
+        find.descendant(of: _aberto, matching: find.text('TAEE11')),
+        findsOneWidget,
+      );
+      // o selo da leitura e a descrição continuam no cartão
+      final cartao = find.byKey(const Key('cartao-TAEE11'));
+      expect(
+        find.descendant(
+          of: cartao,
+          matching: find.byWidgetPredicate(
+            (w) => w is SeloLeitura && w.texto == null,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: cartao,
+          matching: find.text('Taesa · transmissão de energia'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

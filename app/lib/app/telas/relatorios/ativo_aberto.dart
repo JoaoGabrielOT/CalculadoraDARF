@@ -53,7 +53,20 @@ class AtivoAberto extends StatefulWidget {
 class _EstadoAtivoAberto extends State<AtivoAberto> {
   late int _i = widget.indice;
 
-  void _ir(int delta) => setState(() => _i += delta);
+  /// Foco do corpo da janela, onde ← → valem.
+  final _foco = FocusNode(debugLabel: 'relatorio-ativo');
+
+  @override
+  void dispose() {
+    _foco.dispose();
+    super.dispose();
+  }
+
+  /// O foco volta ao corpo: o botão da ponta pode ter ficado desabilitado.
+  void _ir(int delta) {
+    setState(() => _i += delta);
+    if (widget.janela) _foco.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +113,11 @@ class _EstadoAtivoAberto extends State<AtivoAberto> {
     final corpo = SingleChildScrollView(
       key: ObjectKey(a),
       padding: EdgeInsets.all(widget.janela ? 16 : 12),
-      child: CartaoAtivo(a, aoAbrirLink: widget.aoAbrirLink),
+      child: CartaoAtivo(
+        a,
+        aoAbrirLink: widget.aoAbrirLink,
+        mostrarTicker: false,
+      ),
     );
     if (!widget.janela) {
       return Scaffold(
@@ -130,6 +147,7 @@ class _EstadoAtivoAberto extends State<AtivoAberto> {
           ),
         },
         child: Focus(
+          focusNode: _foco,
           autofocus: true,
           child: SizedBox(
             key: const Key('relatorio-ativo'),

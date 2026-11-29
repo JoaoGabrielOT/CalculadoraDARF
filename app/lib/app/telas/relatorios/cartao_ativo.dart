@@ -14,29 +14,31 @@ import 'graficos_ativo.dart';
 import 'paleta_relatorio.dart';
 
 class CartaoAtivo extends StatefulWidget {
-  const CartaoAtivo(this.ativo, {super.key, required this.aoAbrirLink});
+  const CartaoAtivo(
+    this.ativo, {
+    super.key,
+    required this.aoAbrirLink,
+    this.mostrarTicker = true,
+  });
 
   final AtivoRelatorio ativo;
   final void Function(Uri) aoAbrirLink;
+
+  /// false quando quem abre já mostra o ticker no título (ativo_aberto.dart);
+  /// os selos e a descrição continuam.
+  final bool mostrarTicker;
 
   @override
   State<CartaoAtivo> createState() => _CartaoAtivoState();
 }
 
-class _CartaoAtivoState extends State<CartaoAtivo>
-    with AutomaticKeepAliveClientMixin {
+class _CartaoAtivoState extends State<CartaoAtivo> {
   /// "Relatório" (false) ou "Gráficos" (true). A aba Gráficos só entra na
   /// árvore, e só busca dados, depois do primeiro toque.
   bool _graficos = false;
 
-  /// Com a aba Gráficos aberta o cartão não é descartado ao rolar (perderia a
-  /// aba e refaria a busca).
-  @override
-  bool get wantKeepAlive => _graficos;
-
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final c = CoresApp.de(context);
     final a = widget.ativo;
     final aoAbrirLink = widget.aoAbrirLink;
@@ -81,13 +83,14 @@ class _CartaoAtivoState extends State<CartaoAtivo>
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      a.ticker,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    if (widget.mostrarTicker)
+                      Text(
+                        a.ticker,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
                     SeloLeitura(a.leitura),
                     if (destaque) _SeloDestaqueCartao(a.ticker),
                   ],
@@ -98,10 +101,7 @@ class _CartaoAtivoState extends State<CartaoAtivo>
                   key: Key('abas-${a.ticker}'),
                   opcoes: const [(false, 'Relatório'), (true, 'Gráficos')],
                   valor: _graficos,
-                  aoMudar: (v) => setState(() {
-                    _graficos = v;
-                    updateKeepAlive();
-                  }),
+                  aoMudar: (v) => setState(() => _graficos = v),
                 ),
                 if (_graficos)
                   GraficosAtivo(a)
