@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Sem o google-services.json (fora do git; o CI grava do segredo) o build segue, só sem push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val caminhoChave = System.getenv("ANDROID_KEYSTORE_PATH")
 val senhaChave = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val temChave = !caminhoChave.isNullOrEmpty() && !senhaChave.isNullOrEmpty()
@@ -70,6 +75,9 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // push dos relatórios (só Android: Windows e Web não veem o Firebase)
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }
 
 flutter {

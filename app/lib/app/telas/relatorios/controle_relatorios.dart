@@ -18,10 +18,10 @@ class ControleRelatorios extends ChangeNotifier {
     _naAba = _estado.aba == Aba.relatorios;
     _email = _estado.conta.email;
     _estado.addListener(_aoMudarEstado);
-    unawaited(_pedirVisao(_servicos.relatorios));
+    unawaited(_pedirVisao(_servicos.relatorios, daPasta: false));
     unawaited(_carregarCarteira());
     // fora do `build` em que o provedor cria o controle
-    if (_naAba) scheduleMicrotask(() => unawaited(atualizar()));
+    if (_naAba) scheduleMicrotask(() => unawaited(_atualizarNaAba()));
   }
 
   final ServicosApp _servicos;
@@ -44,6 +44,10 @@ class ControleRelatorios extends ChangeNotifier {
   /// Relatório tocado na lista cuja abertura ainda não terminou (ela espera
   /// na fila do serviço o `atualizar` em curso).
   String? _pedido;
+
+  /// Pedido da notificação devolvido ao estado por falta de sessão; só a
+  /// entrada na aba ou a troca de conta o tomam de novo.
+  String? _devolvido;
 
   /// null enquanto a primeira leitura não chega.
   VisaoRelatorios? visao;
@@ -118,7 +122,35 @@ class ControleRelatorios extends ChangeNotifier {
     }
     if (entrou || trocouConta) {
       unawaited(_carregarCarteira());
-      unawaited(atualizar());
+      unawaited(_atualizarNaAba());
+    } else if (naAba &&
+        _estado.relatorioPedido != null &&
+        _estado.relatorioPedido != _devolvido) {
+      // toque na notificação com a aba já aberta
+      unawaited(_atualizarNaAba());
+    }
+  }
+
+  /// Lista a pasta e, se a notificação pediu um relatório, abre aquele (e
+  /// dispensa a faixa se ele estava nela).
+  Future<void> _atualizarNaAba() async {
+    final pedido = _estado.tomarRelatorioPedido();
+    _devolvido = null;
+    await atualizar();
+    if (pedido == null || _descartado) return;
+    final v = visao;
+    if (v == null || !v.itens.any((r) => r.nome == pedido)) {
+      // partida a frio pelo toque antes da sessão: a listagem da troca de
+      // conta abre; com a pasta listada e sem ele, fica o padrão
+      if (v?.situacao != SituacaoRelatorios.ok) {
+        _devolvido = pedido;
+        _estado.devolverRelatorioPedido(pedido);
+      }
+      return;
+    }
+    final novo = _estado.relatoriosNovos.any((r) => r.nome == pedido);
+    if (await _abrir(pedido, escolha: true) && novo) {
+      await _estado.dispensarRelatoriosNovos();
     }
   }
 
@@ -130,8 +162,11 @@ class ControleRelatorios extends ChangeNotifier {
   }
 
   /// Uma leitura só é descartada se outra mais nova já foi aplicada; o erro
-  /// vale só para a última pedida.
-  Future<void> _pedirVisao(Future<VisaoRelatorios> Function() pedir) async {
+  /// vale só para a última pedida. Só a da pasta ([daPasta]) decide o push.
+  Future<void> _pedirVisao(
+    Future<VisaoRelatorios> Function() pedir, {
+    bool daPasta = true,
+  }) async {
     final geracao = ++_geracao;
     var aplicou = false;
     try {
@@ -140,7 +175,7 @@ class ControleRelatorios extends ChangeNotifier {
       _geracaoAplicada = geracao;
       aplicou = true;
       if (geracao == _geracao) erro = null;
-      _aplicar(nova);
+      _aplicar(nova, daPasta: daPasta);
     } catch (e) {
       if (geracao != _geracao) return;
       if (e is! PedidoSuperado) erro = textoErro(e);
@@ -152,9 +187,13 @@ class ControleRelatorios extends ChangeNotifier {
 
   /// O escolhido continua aberto enquanto existir na pasta; senão vale o da
   /// visão.
-  void _aplicar(VisaoRelatorios nova) {
+  void _aplicar(VisaoRelatorios nova, {required bool daPasta}) {
     visao = nova;
-    _estado.aplicarRelatoriosNovos(nova.novos);
+    if (daPasta) {
+      _estado.aplicarVisaoRelatorios(nova);
+    } else {
+      _estado.aplicarRelatoriosNovos(nova.novos);
+    }
     final padrao =
         nova.nomeAtual ??
         escolherRelatorio(nova.itens, nova.hoje).escolhido?.nome;

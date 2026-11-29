@@ -102,6 +102,20 @@ class PlataformaWeb implements Plataforma {
   Future<void> copiarTexto(String texto) =>
       Clipboard.setData(ClipboardData(text: texto));
 
+  // sem push na Web
+
+  @override
+  Future<void> inscreverRelatorios(bool inscrito) async {}
+
+  @override
+  Future<String?> relatorioDaPartida() async => null;
+
+  @override
+  void ouvirPush({
+    required void Function(String nome) aoRelatorioNovo,
+    required void Function(String nome) aoTocarRelatorio,
+  }) {}
+
   /// Trava de aba única (Web Locks): true se esta página a tem. Uma vez
   /// obtida, fica com a página até ela fechar. Sem a API, true. Chamadas
   /// simultâneas recebem o mesmo futuro; só um false permite pedir de novo

@@ -51,6 +51,12 @@ if grep -q "drawable/ic_notificacao" <<< "$recursos"; then
 else
   erro "drawable/ic_notificacao" "ausente"
 fi
+# o google-services.json entrou no build (sem ele o APK sai sem push)
+if grep -q "string/google_app_id" <<< "$recursos"; then
+  ok "string/google_app_id presente (push)"
+else
+  erro "string/google_app_id" "ausente: APK sem o google-services.json"
+fi
 
 # 4. mesmo pacote do publicado e versionCode maior (ou igual fora de tag)
 pacote_ant="$(pacote_de "$badging_ant")"
