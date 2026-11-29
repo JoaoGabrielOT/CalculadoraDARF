@@ -8,25 +8,28 @@ import os, subprocess, tempfile, base64, shutil
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MARCA = os.path.join(RAIZ, 'docs', 'marca')
 ASSETS = os.path.join(RAIZ, 'assets')
-CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+CHROME = (os.environ.get('CHROME') or shutil.which('chrome')
+          or r'C:\Program Files\Google\Chrome\Application\chrome.exe')
 
 
 def renderizar(svg, saida, lado, arredondar=False, esconder=None):
-    uri = 'data:image/svg+xml;base64,' + base64.b64encode(open(svg, 'rb').read()).decode()
     css = 'html,body{margin:0;background:transparent}'
     if arredondar:
         css += 'img{border-radius:22%}'
-    texto = open(svg, encoding='utf-8').read()
+    with open(svg, 'rb') as f:
+        dados = f.read()
     if esconder:
-        # esconder uma camada: remove o grupo do SVG embutido via CSS dentro do próprio SVG
-        texto = texto.replace('<svg ', '<svg ', 1).replace(
-            '</svg>', f'<style>#{esconder}{{display:none}}</style></svg>')
-        uri = 'data:image/svg+xml;base64,' + base64.b64encode(texto.encode('utf-8')).decode()
+        # esconder uma camada: o <style> dentro do próprio SVG embutido apaga o grupo
+        dados = dados.decode('utf-8').replace(
+            '</svg>', f'<style>#{esconder}{{display:none}}</style></svg>').encode('utf-8')
+    uri = 'data:image/svg+xml;base64,' + base64.b64encode(dados).decode()
     pagina = f'<!doctype html><meta charset="utf-8"><style>{css}</style><img src="{uri}" width="{lado}" height="{lado}" style="display:block">'
     with tempfile.TemporaryDirectory() as d:
         h = os.path.join(d, 'p.html')
-        open(h, 'w', encoding='utf-8').write(pagina)
+        with open(h, 'w', encoding='utf-8') as f:
+            f.write(pagina)
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars',
+                        '--force-device-scale-factor=1',
                         '--default-background-color=00000000', f'--screenshot={saida}',
                         f'--window-size={lado},{lado}', 'file:///' + h.replace(chr(92), '/')],
                        check=True, capture_output=True, timeout=120)
