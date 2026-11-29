@@ -3,6 +3,7 @@
 // (Android) e os ícones da Web (web/). Rodar dentro de app/:
 // dart run tool/gerar_icones.dart
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:image/image.dart';
 
