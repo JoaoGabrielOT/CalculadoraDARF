@@ -90,6 +90,21 @@ class PlataformaFalsa implements Plataforma {
     notificacoes.add(NotificacaoGravada(id, titulo, corpo, link));
   }
 
+  /// `ligado` de cada `agendarNoticiasSegundoPlano`, em ordem.
+  final List<bool> agendamentosNoticias = [];
+
+  /// Quando preenchido, `agendarNoticiasSegundoPlano` lança isto.
+  Object? falhaAgendamento;
+
+  @override
+  Future<void> agendarNoticiasSegundoPlano(
+    bool ligado, {
+    String? pastaDados,
+  }) async {
+    agendamentosNoticias.add(ligado);
+    if (falhaAgendamento != null) throw falhaAgendamento!;
+  }
+
   @override
   Future<void> instalarAtualizacao(String caminho) async {
     if (falhaPlugin != null) throw falhaPlugin!;

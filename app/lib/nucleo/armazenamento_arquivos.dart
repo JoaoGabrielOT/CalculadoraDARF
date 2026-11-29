@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'armazenamento.dart';
+import 'trava_arquivo.dart';
 
 /// Arquivos numa pasta do disco, em UTF-8 sem BOM. A gravação vai para um
 /// `.tmp` e é renomeada, para nunca deixar um arquivo pela metade.
@@ -52,5 +53,71 @@ class ArmazenamentoArquivos implements Armazenamento {
   void apagar(String nome) {
     final arquivo = _arquivo(nome);
     if (arquivo.existsSync()) arquivo.deleteSync();
+  }
+}
+
+// `File.lock()` usa `fcntl`, que é por processo e não separa dois isolates;
+// por isso a trava é a criação exclusiva de um arquivo.
+/// `<pasta>/<nome>` criado com `exclusive: true` (conteúdo: a hora) enquanto a
+/// seção roda, e apagado no `finally`. Ocupada: tenta de novo a cada [espera]
+/// por até [limite], e depois lança [TravaOcupada]. Uma trava mais velha que
+/// [orfa] é de um engine que morreu no meio e é removida.
+class TravaArquivo implements Trava {
+  TravaArquivo(
+    String pasta, {
+    String nome = 'noticias.trava',
+    this.espera = const Duration(milliseconds: 50),
+    this.limite = const Duration(seconds: 10),
+    this.orfa = const Duration(seconds: 30),
+  }) : _arquivo = File('$pasta${Platform.pathSeparator}$nome');
+
+  final File _arquivo;
+  final Duration espera;
+  final Duration limite;
+  final Duration orfa;
+
+  @override
+  Future<T> com<T>(T Function() secao) async {
+    final relogio = Stopwatch()..start();
+    while (!_criar()) {
+      if (relogio.elapsed >= limite) throw TravaOcupada(_arquivo.path);
+      if (_removerOrfa()) continue;
+      await Future<void>.delayed(espera);
+    }
+    try {
+      return secao();
+    } finally {
+      try {
+        _arquivo.deleteSync();
+      } on FileSystemException {
+        // já removida como órfã por outro escritor
+      }
+    }
+  }
+
+  bool _criar() {
+    try {
+      _arquivo.createSync(exclusive: true);
+    } on FileSystemException {
+      return false;
+    }
+    try {
+      _arquivo.writeAsStringSync(DateTime.now().toIso8601String());
+    } on FileSystemException {
+      // a hora é só informativa: a idade vem da data de modificação
+    }
+    return true;
+  }
+
+  bool _removerOrfa() {
+    try {
+      final idade = DateTime.now().difference(_arquivo.lastModifiedSync());
+      if (idade <= orfa) return false;
+      _arquivo.deleteSync();
+      return true;
+    } on FileSystemException {
+      // sumiu entre a tentativa e a leitura: tenta criar de novo
+      return true;
+    }
   }
 }

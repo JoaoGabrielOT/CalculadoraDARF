@@ -1,6 +1,7 @@
 // Notícias, logos e imagens sobre o repositório local. Roda no isolate de
-// serviços: o `ServicoNoticias`, as `Logos` e os clientes são os desse isolate,
-// e nada mais grava `noticias.json`/`noticias_detalhes.json`.
+// serviços: o `ServicoNoticias`, as `Logos` e os clientes são os desse isolate.
+// Só ele grava `noticias_detalhes.json`; `noticias.json` também é escrito pela
+// tarefa de segundo plano do Android, sempre dentro da trava do serviço.
 
 import 'dart:typed_data';
 
@@ -96,7 +97,7 @@ class NoticiasLocal {
   }
 
   Future<void> marcarNoticiasLidas() async {
-    marcarLidas(_disco);
+    await servico.trava.com(() => marcarLidas(_disco));
   }
 
   Future<ImagemBytes?> logo(String ticker) async {

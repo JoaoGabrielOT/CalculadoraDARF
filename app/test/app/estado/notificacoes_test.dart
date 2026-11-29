@@ -58,7 +58,8 @@ void main() {
       expect(p.notificacoes[1].link, 'https://exemplo.com/2');
     });
 
-    test('os ids das notificações são sequenciais e não se repetem', () async {
+    test('os ids são os de idNotificacao (os mesmos da tarefa de segundo '
+        'plano): a mesma notícia substitui em vez de duplicar', () async {
       final (_, s, p) = await _criar();
       s.eventosFalsos.add(
         EventoNoticias(_visao(), const [('A', 'a', 'l1'), ('B', 'b', 'l2')]),
@@ -66,10 +67,18 @@ void main() {
       await _soltar();
       s.eventosFalsos.add(EventoNoticias(_visao(), const [('C', 'c', 'l1')]));
       await _soltar();
+      s.eventosFalsos.add(
+        EventoNoticias(_visao(), const [('3 notícias', 'x', '')]),
+      );
+      await _soltar();
       final ids = [for (final n in p.notificacoes) n.id];
-      expect(ids, hasLength(3));
-      expect(ids[1], ids[0] + 1);
-      expect(ids[2], ids[1] + 1);
+      expect(ids, [
+        idNotificacao('A', 'l1'),
+        idNotificacao('B', 'l2'),
+        idNotificacao('C', 'l1'),
+        idNotificacao('3 notícias', ''),
+      ]);
+      expect(ids[2], ids[0]);
     });
 
     test('com a chave desligada não chama notificar', () async {
@@ -104,6 +113,56 @@ void main() {
       expect(p.pedidosPermissao, 1);
       await e.definirNotificar(false);
       expect(p.pedidosPermissao, 1);
+    });
+  });
+
+  group('tarefa de notícias com o app fechado', () {
+    test('ao abrir no Android agenda com a opção gravada', () async {
+      final (_, _, p) = await _criar(windows: false);
+      expect(p.agendamentosNoticias, [true]);
+      final (_, _, pd) = await _criar(windows: false, notificar: false);
+      expect(pd.agendamentosNoticias, [false]);
+    });
+
+    test('definirNotificar agenda e cancela a tarefa', () async {
+      final (e, _, p) = await _criar(windows: false);
+      await e.definirNotificar(false);
+      await e.definirNotificar(true);
+      expect(p.agendamentosNoticias, [true, false, true]);
+    });
+
+    test('no Windows e na Web não agenda', () async {
+      final (e, _, p) = await _criar();
+      await e.definirNotificar(false);
+      expect(p.agendamentosNoticias, isEmpty);
+      final s = ServicosFalsos()
+        ..estadoInicial = EstadoInicial(
+          mesInicial: '2026-10',
+          mesesComDados: const ['2026-10'],
+          preferencias: Preferencias(),
+        );
+      final pw = PlataformaFalsa(windows: false, web: true);
+      final ew = EstadoApp(s, pw);
+      addTearDown(ew.dispose);
+      await ew.iniciar();
+      await ew.definirNotificar(false);
+      expect(pw.agendamentosNoticias, isEmpty);
+    });
+
+    test('falha ao agendar não vira aviso (só o log)', () async {
+      final s = ServicosFalsos()
+        ..estadoInicial = EstadoInicial(
+          mesInicial: '2026-10',
+          mesesComDados: const ['2026-10'],
+          preferencias: Preferencias(),
+        );
+      final p = PlataformaFalsa(windows: false)
+        ..falhaAgendamento = StateError('sem workmanager');
+      final e = EstadoApp(s, p);
+      addTearDown(e.dispose);
+      await e.iniciar();
+      await e.definirNotificar(false);
+      expect(e.proximoAviso(), isNull);
     });
   });
 

@@ -88,6 +88,13 @@ class PlataformaWeb implements Plataforma {
     } catch (_) {}
   }
 
+  /// O navegador não roda tarefas com o app fechado.
+  @override
+  Future<void> agendarNoticiasSegundoPlano(
+    bool ligado, {
+    String? pastaDados,
+  }) async {}
+
   @override
   Future<void> instalarAtualizacao(String caminho) async {}
 

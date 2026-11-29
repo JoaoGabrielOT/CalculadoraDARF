@@ -61,7 +61,12 @@ ServicosApp criarServicosLocais(
     abrirUrl: abrirUrl,
     noticias: (emitirLocal) => NoticiasLocal(
       repo: repo,
-      servico: ServicoNoticias(cliente: c, armazenamento: disco),
+      // a tarefa de segundo plano do Android também grava noticias.json
+      servico: ServicoNoticias(
+        cliente: c,
+        armazenamento: disco,
+        trava: TravaArquivo(p.pastaDados),
+      ),
       logos: Logos(http: Logos.clientePadrao(c), cache: cache),
       cache: cache,
       navegador: Logos.clienteNavegador(c),

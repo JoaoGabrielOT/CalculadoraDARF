@@ -1,6 +1,8 @@
 // Notícias: mesclagem, estado local e textos de notificação
 // (noticias.py:17-30, 144-160, 178-195, 209-314).
 
+import 'dart:convert';
+
 import '../ambiente.dart';
 import '../armazenamento.dart';
 import '../compat/json_python.dart';
@@ -277,4 +279,19 @@ List<(String, String, String)> textosNotificacao(List<Noticia> novas) {
       '',
     ),
   ];
+}
+
+/// Id da notificação de uma notícia: FNV-1a de 32 bits (UTF-8) do [link], ou
+/// do [titulo] no resumo, sem o bit de sinal e nunca 0. O app aberto e a
+/// tarefa de segundo plano usam o mesmo id: um aviso repetido substitui o
+/// outro em vez de duplicar (o Python usava `abs(hash(link or titulo))`).
+int idNotificacao(String titulo, String link) {
+  var h = 0x811c9dc5;
+  for (final b in utf8.encode(link.isNotEmpty ? link : titulo)) {
+    h ^= b;
+    // h * 16777619 (2^24 + 403) mod 2^32, sem passar de 2^53 na Web
+    h = (((h & 0xff) << 24) + h * 403) & 0xffffffff;
+  }
+  final id = h & 0x7fffffff;
+  return id == 0 ? 1 : id;
 }

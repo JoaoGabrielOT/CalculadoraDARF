@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:calculadoradarf/integracoes/integracoes.dart';
 import 'package:calculadoradarf/nucleo/nucleo.dart';
+import 'package:calculadoradarf/nucleo/trava_arquivo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../apoio/cliente_falso.dart';
@@ -39,6 +41,24 @@ String _html(String id) =>
 
 ServicoNoticias _servico(ClienteFalso falso, Armazenamento a) =>
     ServicoNoticias(cliente: falso, armazenamento: a, executar: executarDireto);
+
+/// Exclusão mútua com uma espera antes da seção: imita a trava ocupada por
+/// outro escritor (outro isolate) enquanto este já buscou na rede.
+class _TravaLenta implements Trava {
+  Future<void> _fila = Future.value();
+  int entradas = 0;
+
+  @override
+  Future<T> com<T>(T Function() secao) {
+    final r = _fila.then((_) async {
+      entradas++;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      return secao();
+    });
+    _fila = r.then((_) {}, onError: (Object _) {});
+    return r;
+  }
+}
 
 Future<Object?> _capturar(Future<Object?> Function() f) async {
   try {
@@ -481,6 +501,86 @@ void main() {
         manter: {'b'},
       );
       expect(lerDetalhes(arm).keys, ['b']);
+    });
+  });
+
+  group('atualizar com trava', () {
+    final agora = lerDataRfc2822(_pubNova)! + 3600;
+    const radar = [('PETR4', '')];
+    ClienteFalso falso() => ClienteFalso(
+      (_) => RespostaFalsa(200, texto: _rss([_item(_tituloA, pub: _pubNova)])),
+    );
+
+    test('a leitura, a busca aplicada e a gravação ficam dentro da trava: '
+        'duas rodadas concorrentes não avisam a mesma notícia', () async {
+      final arm = ArmazenamentoMemoria();
+      gravarEstado(arm, EstadoNoticias(conhecidos: ['PETR4']));
+      final trava = _TravaLenta();
+      ServicoNoticias novo() => ServicoNoticias(
+        cliente: falso(),
+        armazenamento: arm,
+        executar: executarDireto,
+        trava: trava,
+      );
+      final r = await Future.wait([
+        novo().atualizar(radar, agora: agora),
+        novo().atualizar(radar, agora: agora + 1),
+      ]);
+      expect(trava.entradas, 2);
+      final quantas = [for (final (_, novas) in r) novas.length]..sort();
+      expect(quantas, [0, 1]);
+      expect(lerEstado(arm).vistos, hasLength(1));
+    });
+
+    test('com TravaArquivo no disco: uma rodada avisa, a outra não, e a '
+        'trava some', () async {
+      final pasta = Directory.systemTemp.createTempSync('noticias_trava_');
+      addTearDown(() => pasta.deleteSync(recursive: true));
+      final arm = ArmazenamentoArquivos(pasta.path);
+      gravarEstado(arm, EstadoNoticias(conhecidos: ['PETR4']));
+      ServicoNoticias novo() => ServicoNoticias(
+        cliente: falso(),
+        armazenamento: ArmazenamentoArquivos(pasta.path),
+        executar: executarDireto,
+        trava: TravaArquivo(pasta.path),
+      );
+      final r = await Future.wait([
+        novo().atualizar(radar, agora: agora),
+        novo().atualizar(radar, agora: agora + 1),
+      ]);
+      final quantas = [for (final (_, novas) in r) novas.length]..sort();
+      expect(quantas, [0, 1]);
+      expect(
+        File('${pasta.path}${Platform.pathSeparator}noticias.trava')
+            .existsSync(),
+        isFalse,
+      );
+    });
+
+    test('marcarLidas pela mesma trava, no meio de uma rodada, não perde '
+        'lidasAte', () async {
+      final arm = ArmazenamentoMemoria();
+      gravarEstado(arm, EstadoNoticias(conhecidos: ['PETR4'], lidasAte: 5));
+      final trava = _TravaLenta();
+      final s = ServicoNoticias(
+        cliente: falso(),
+        armazenamento: arm,
+        executar: executarDireto,
+        trava: trava,
+      );
+      final rodada = s.atualizar(radar, agora: agora);
+      final lidas = s.trava.com(() => marcarLidas(arm, agora: agora + 10));
+      await Future.wait([rodada, lidas]);
+      expect(lerEstado(arm).lidasAte, agora + 10);
+      expect(lerEstado(arm).vistos, hasLength(1));
+    });
+
+    test('sem trava informada usa a TravaNula', () {
+      final s = ServicoNoticias(
+        cliente: falso(),
+        armazenamento: ArmazenamentoMemoria(),
+      );
+      expect(s.trava, isA<TravaNula>());
     });
   });
 }
