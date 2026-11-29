@@ -5,6 +5,7 @@ import 'package:calculadoradarf/app/servicos/locais/noticias_local.dart';
 import 'package:calculadoradarf/app/servicos/servicos_locais.dart';
 import 'package:calculadoradarf/integracoes/integracoes.dart';
 import 'package:calculadoradarf/nucleo/nucleo.dart';
+import 'package:calculadoradarf/nucleo/trava_arquivo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../integracoes/apoio/cliente_falso.dart';
@@ -67,12 +68,27 @@ Noticia materia(String id, {String fonteUrl = ''}) => Noticia(
   temas: [],
 );
 
-NoticiasLocal montar(void Function(EventoServico) emitir) => NoticiasLocal(
+/// Conta quantas vezes a seção passou pela trava.
+class TravaContada implements Trava {
+  int entradas = 0;
+
+  @override
+  Future<T> com<T>(T Function() secao) async {
+    entradas++;
+    return secao();
+  }
+}
+
+NoticiasLocal montar(
+  void Function(EventoServico) emitir, {
+  Trava trava = const TravaNula(),
+}) => NoticiasLocal(
   repo: repo,
   servico: ServicoNoticias(
     cliente: falso,
     armazenamento: disco,
     executar: executarDireto,
+    trava: trava,
   ),
   logos: Logos(http: ClienteHttp(falso), cache: cache),
   cache: cache,
@@ -282,6 +298,16 @@ void main() {
       expect((await noticias.noticias()).naoLidas, 1);
       await noticias.marcarNoticiasLidas();
       expect((await noticias.noticias()).naoLidas, 0);
+    });
+
+    test('marcarNoticiasLidas grava dentro da trava do serviço (a tarefa de '
+        'segundo plano também escreve noticias.json)', () async {
+      final trava = TravaContada();
+      final n = montar(eventos.add, trava: trava);
+      gravarEstado(disco, EstadoNoticias(lidasAte: 1));
+      await n.marcarNoticiasLidas();
+      expect(trava.entradas, 1);
+      expect(lerEstado(disco).lidasAte, ambiente.agora());
     });
   });
 

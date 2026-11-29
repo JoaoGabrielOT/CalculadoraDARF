@@ -11,6 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'instalador.dart';
 import 'notificacoes.dart';
+import 'segundo_plano.dart'
+    if (dart.library.js_interop) 'segundo_plano_web.dart';
 
 abstract interface class Plataforma {
   bool get windows;
@@ -36,6 +38,10 @@ abstract interface class Plataforma {
   Future<bool> pedirPermissaoNotificacoes();
 
   Future<void> notificar(int id, String titulo, String corpo, String link);
+
+  /// Android: liga ou cancela a tarefa de notícias com o app fechado
+  /// (`workmanager`, 15 min, só com rede). Windows e Web: nada.
+  Future<void> agendarNoticiasSegundoPlano(bool ligado, {String? pastaDados});
 
   Future<void> instalarAtualizacao(String caminho);
 
@@ -100,6 +106,15 @@ class PlataformaReal implements Plataforma {
   @override
   Future<void> notificar(int id, String titulo, String corpo, String link) =>
       _adaptador.mostrar(id, titulo, corpo, link);
+
+  @override
+  Future<void> agendarNoticiasSegundoPlano(
+    bool ligado, {
+    String? pastaDados,
+  }) async {
+    if (windows) return;
+    await agendarNoticias(ligado, pastaDados: pastaDados);
+  }
 
   @override
   Future<void> instalarAtualizacao(String caminho) => executarInstalador(

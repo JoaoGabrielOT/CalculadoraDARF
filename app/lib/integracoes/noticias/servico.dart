@@ -3,12 +3,14 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 
 import '../../nucleo/ambiente.dart';
 import '../../nucleo/armazenamento.dart';
 import '../../nucleo/noticias/estado.dart';
+import '../../nucleo/trava_arquivo.dart';
 import '../executor.dart';
 import '../http/cliente.dart';
 import '../http/erros.dart';
@@ -64,6 +66,7 @@ class ServicoNoticias {
     required http.Client cliente,
     required Armazenamento armazenamento,
     Executar executar = executarEmIsolate,
+    this.trava = const TravaNula(),
   }) : // Parâmetro nomeado não pode ser privado.
        // ignore: prefer_initializing_formals
        _armazenamento = armazenamento,
@@ -84,6 +87,10 @@ class ServicoNoticias {
 
   final Armazenamento _armazenamento;
   final Executar _executar;
+
+  /// Guarda o `ler → aplicar → gravar` de `noticias.json`, que também é
+  /// escrito pela tarefa de segundo plano (e pelo `marcarLidas` do app).
+  final Trava trava;
   final ClienteHttp _rss;
   final ClienteHttp _paginas;
 
@@ -126,10 +133,22 @@ class ServicoNoticias {
         listas.add(lista!);
       }
     }
-    // Sem `await` daqui até a gravação: ninguém muda o estado no meio.
-    final d = lerEstado(_armazenamento);
-    final novas = aplicarBusca(d, radar, listas, erros, instante);
-    gravarEstado(_armazenamento, d);
+    // Dentro da trava e sem `await` até a gravação: ninguém muda o estado no
+    // meio, nem outro isolate.
+    final EstadoNoticias d;
+    final List<Noticia> novas;
+    try {
+      (d, novas) = await trava.com(() {
+        final d = lerEstado(_armazenamento);
+        final novas = aplicarBusca(d, radar, listas, erros, instante);
+        gravarEstado(_armazenamento, d);
+        return (d, novas);
+      });
+    } on TravaOcupada catch (e) {
+      // outro escritor preso: rodada sem novidade, a próxima tenta de novo
+      developer.log('rodada de notícias pulada', name: 'noticias', error: e);
+      return (lerEstado(_armazenamento).itens, const <Noticia>[]);
+    }
     if (detalhes) {
       try {
         await enriquecer(d.itens);

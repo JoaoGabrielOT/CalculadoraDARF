@@ -2,6 +2,7 @@
 // avisos. Fala só com `ServicosApp` e `Plataforma`; sem IO nem plugins.
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
@@ -151,6 +152,7 @@ class EstadoApp extends ChangeNotifier {
       _atualizarNaoLidas(),
       _atualizarMetas(),
       _iniciarNotificacoes(),
+      _agendarNoticias(),
     ]);
     // sem login não há pasta; e a partida não espera o Drive
     if (conferirRelatoriosAoIniciar && _comSessao(conta)) {
@@ -220,7 +222,6 @@ class EstadoApp extends ChangeNotifier {
   String? erroNoticias;
 
   int _buscasNoticias = 0;
-  int _proximaNotificacao = 1;
 
   bool get buscandoNoticias => _buscasNoticias > 0;
 
@@ -353,6 +354,7 @@ class EstadoApp extends ChangeNotifier {
     if (await _gravarPreferencias() && v && !_plataforma.windows) {
       await _pedirPermissao();
     }
+    await _agendarNoticias();
   }
 
   Future<void> definirOrdemRadar(String chave) async {
@@ -702,11 +704,38 @@ class EstadoApp extends ChangeNotifier {
     if (!preferencias.notificarNoticias) return;
     for (final (titulo, corpo, link) in novas) {
       try {
-        await _plataforma.notificar(_proximaNotificacao++, titulo, corpo, link);
+        // o mesmo id da tarefa de segundo plano: repetida substitui
+        final id = idNotificacao(titulo, link);
+        await _plataforma.notificar(id, titulo, corpo, link);
       } catch (e) {
         _avisarNotificacao(e);
         return;
       }
+    }
+  }
+
+  /// Pedidos ao plugin um de cada vez: alternar rápido não cruza um
+  /// `registrar` com um `cancelar`.
+  Future<void> _filaAgendamento = Future.value();
+
+  /// Tarefa de notícias com o app fechado, só no Android, com a opção da hora
+  /// em que o pedido sai da fila. Falha do plugin vai só para o log, sem aviso.
+  Future<void> _agendarNoticias() =>
+      _filaAgendamento = _filaAgendamento.then((_) => _agendarAgora());
+
+  Future<void> _agendarAgora() async {
+    if (_plataforma.windows || _plataforma.web) return;
+    try {
+      await _plataforma.agendarNoticiasSegundoPlano(
+        preferencias.notificarNoticias,
+      );
+    } catch (e, pilha) {
+      developer.log(
+        'falha ao agendar a tarefa de notícias',
+        name: 'segundo_plano',
+        error: e,
+        stackTrace: pilha,
+      );
     }
   }
 

@@ -445,6 +445,9 @@ class _BlocoConfiguracoes extends StatelessWidget {
   Widget build(BuildContext context) {
     final estado = context.watch<EstadoApp>();
     final prefs = estado.preferencias;
+    final plataforma = context.read<Plataforma>();
+    // só o Android tem a tarefa de notícias com o app fechado
+    final android = !plataforma.windows && !plataforma.web;
     return Cartao(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,6 +468,14 @@ class _BlocoConfiguracoes extends StatelessWidget {
               ),
             ],
           ),
+          if (android)
+            Text(
+              'Também com o app fechado; pode atrasar em economia de bateria',
+              style: TextStyle(
+                color: CoresApp.de(context).textoSuave,
+                fontSize: 11,
+              ),
+            ),
           const _PrejuizoInicial(),
         ],
       ),

@@ -22,6 +22,7 @@ import '../../nucleo/apoio/fixture_relatorio.dart';
 import '../apoio/dados_exemplo.dart';
 import '../apoio/fontes.dart';
 import '../apoio/montar.dart';
+import '../apoio/plataforma_falsa.dart';
 import '../apoio/servicos_falsos.dart';
 
 const _agora = 1761000000.123;
@@ -650,6 +651,13 @@ void main() {
               await montarApp(
                 t,
                 servicos: _servicos(),
+                // celular é Android: Conta e Notícias mostram o texto da
+                // tarefa com o app fechado
+                plataforma:
+                    tamanho.key == 'celular' &&
+                        (aba == Aba.conta || aba == Aba.noticias)
+                    ? PlataformaFalsa(windows: false)
+                    : null,
                 tema: tema.value,
                 tamanho: tamanho.value,
               );

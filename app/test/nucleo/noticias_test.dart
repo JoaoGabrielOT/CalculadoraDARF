@@ -176,6 +176,38 @@ void main() {
     }
   });
 
+  group('idNotificacao', () {
+    test('FNV-1a de 32 bits do link, sem o bit de sinal', () {
+      // valores conhecidos do FNV-1a: 'a' = 0xe40c292c, 'foobar' = 0xbf9cf968
+      expect(idNotificacao('qualquer', 'a'), 0x640c292c);
+      expect(idNotificacao('qualquer', 'foobar'), 0x3f9cf968);
+    });
+
+    test('estável e independente do título quando há link', () {
+      const link = 'https://exemplo.com/materia?id=1';
+      expect(idNotificacao('A', link), idNotificacao('B', link));
+      expect(idNotificacao('A', link), idNotificacao('A', link));
+      expect(idNotificacao('A', link), isNot(idNotificacao('A', '${link}2')));
+    });
+
+    test('link vazio (resumo) usa o título', () {
+      expect(idNotificacao('a', ''), 0x640c292c);
+      expect(
+        idNotificacao('4 notícias relevantes', ''),
+        isNot(idNotificacao('5 notícias relevantes', '')),
+      );
+    });
+
+    test('positivo, nunca 0 e cabe em 31 bits (também com acentos)', () {
+      for (var i = 0; i < 2000; i++) {
+        final id = idNotificacao('Notícia $i · ação', i.isEven ? '' : 'l$i');
+        expect(id, greaterThan(0));
+        expect(id, lessThanOrEqualTo(0x7fffffff));
+      }
+      expect(idNotificacao('', ''), 0x011c9dc5);
+    });
+  });
+
   group('lerEstado', () {
     for (final c in da('ler_estado')) {
       test(c.nome, () {

@@ -15,6 +15,7 @@ import '../../componentes/carregando.dart';
 import '../../componentes/controles.dart';
 import '../../componentes/logo_ativo.dart';
 import '../../estado/estado_app.dart';
+import '../../plataforma/plataforma.dart';
 import '../../servicos/api.dart';
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
@@ -418,6 +419,9 @@ class _Compacto extends StatelessWidget {
   Widget build(BuildContext context) {
     final itens = controle.itens;
     final vazio = controle.textoVazio(expandido: false);
+    final plataforma = context.read<Plataforma>();
+    // só o Android tem a tarefa de notícias com o app fechado
+    final android = !plataforma.windows && !plataforma.web;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -447,7 +451,10 @@ class _Compacto extends StatelessWidget {
                   _FiltroAtivo(controle),
                   _Notificar(
                     controle,
-                    sub: 'Com o app aberto ou em segundo plano',
+                    sub: android
+                        ? 'Também com o app fechado; pode atrasar em economia '
+                              'de bateria'
+                        : 'Com o app aberto ou em segundo plano',
                   ),
                 ],
               ),

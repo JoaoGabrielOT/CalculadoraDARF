@@ -128,8 +128,12 @@ Future<_Cena> _montar(
   Size tamanho = _pc,
   bool naAba = true,
   TemaVisual tema = TemaVisual.claro,
+  PlataformaFalsa? plataforma,
 }) async {
-  final cena = _Cena(servicos ?? ServicosFalsos(), PlataformaFalsa());
+  final cena = _Cena(
+    servicos ?? ServicosFalsos(),
+    plataforma ?? PlataformaFalsa(),
+  );
   await montarApp(
     t,
     servicos: cena.servicos,
@@ -295,6 +299,39 @@ void main() {
       expect(selo.right, lessThanOrEqualTo(t.getTopRight(titulo).dx + .5));
     });
   }
+
+  group('texto da bateria (celular)', () {
+    const bateria =
+        'Também com o app fechado; pode atrasar em economia de bateria';
+    const antigo = 'Com o app aberto ou em segundo plano';
+
+    testWidgets('Android: avisa que funciona com o app fechado', (t) async {
+      await _montar(
+        t,
+        servicos: _servicos(),
+        tamanho: _celular,
+        plataforma: PlataformaFalsa(windows: false),
+      );
+      expect(find.text(bateria), findsOneWidget);
+      expect(find.text(antigo), findsNothing);
+    });
+
+    testWidgets('Windows: continua com o texto de hoje', (t) async {
+      await _montar(t, servicos: _servicos(), tamanho: _celular);
+      expect(find.text(antigo), findsOneWidget);
+      expect(find.text(bateria), findsNothing);
+    });
+
+    testWidgets('Web: sem o texto da bateria', (t) async {
+      await _montar(
+        t,
+        servicos: _servicos(),
+        tamanho: _celular,
+        plataforma: PlataformaFalsa(windows: false, web: true),
+      );
+      expect(find.text(bateria), findsNothing);
+    });
+  });
 
   testWidgets('360 px: título de ~200 caracteres não esconde o selo Nova', (
     t,

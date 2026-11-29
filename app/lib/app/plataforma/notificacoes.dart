@@ -3,6 +3,8 @@
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../nucleo/noticias/estado.dart' show idNotificacao;
+
 /// Canal das notícias do radar (android/main.py:43, 120).
 const canalNoticias = 'noticias_radar';
 const nomeCanalNoticias = 'Notícias do radar';
@@ -12,6 +14,45 @@ const aumid = 'JoaoGabrielOT.CalculadoraDARF';
 
 /// GUID fixo do app para o Windows (gerado uma vez; não mudar).
 const guidNotificacoes = '493A1730-6D62-4281-B97C-2C3FDEB64E9D';
+
+/// As mesmas no app e no engine da tarefa de segundo plano.
+const _configuracoes = InitializationSettings(
+  android: AndroidInitializationSettings('ic_notificacao'),
+  windows: WindowsInitializationSettings(
+    appName: 'Calculadora DARF',
+    appUserModelId: aumid,
+    guid: guidNotificacoes,
+  ),
+);
+
+NotificationDetails _detalhes(String corpo) => NotificationDetails(
+  android: AndroidNotificationDetails(
+    canalNoticias,
+    nomeCanalNoticias,
+    styleInformation: BigTextStyleInformation(corpo),
+  ),
+  windows: const WindowsNotificationDetails(),
+);
+
+/// Engine da tarefa de segundo plano (Android): mostra os [textos] (título,
+/// texto, link) com [idNotificacao], o mesmo id do app aberto. Sem `aoTocar`:
+/// o toque cai no app (`payloadDaPartida` ou o `iniciar` do engine principal).
+Future<void> notificarEmSegundoPlano(
+  List<(String, String, String)> textos,
+) async {
+  if (textos.isEmpty) return;
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(settings: _configuracoes);
+  for (final (titulo, corpo, link) in textos) {
+    await plugin.show(
+      id: idNotificacao(titulo, link),
+      title: titulo,
+      body: corpo,
+      notificationDetails: _detalhes(corpo),
+      payload: link,
+    );
+  }
+}
 
 abstract interface class AdaptadorNotificacoes {
   /// Prepara o plugin; tocar numa notificação chama [aoTocar] com o payload
@@ -36,14 +77,7 @@ class AdaptadorNotificacoesReal implements AdaptadorNotificacoes {
   @override
   Future<void> iniciar(void Function(String payload) aoTocar) async {
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('ic_notificacao'),
-        windows: WindowsInitializationSettings(
-          appName: 'Calculadora DARF',
-          appUserModelId: aumid,
-          guid: guidNotificacoes,
-        ),
-      ),
+      settings: _configuracoes,
       onDidReceiveNotificationResponse: (resposta) =>
           aoTocar(resposta.payload ?? ''),
     );
@@ -71,14 +105,7 @@ class AdaptadorNotificacoesReal implements AdaptadorNotificacoes {
       id: id,
       title: titulo,
       body: corpo,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          canalNoticias,
-          nomeCanalNoticias,
-          styleInformation: BigTextStyleInformation(corpo),
-        ),
-        windows: const WindowsNotificationDetails(),
-      ),
+      notificationDetails: _detalhes(corpo),
       payload: payload,
     );
   }

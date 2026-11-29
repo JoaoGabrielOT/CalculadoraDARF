@@ -5,6 +5,7 @@ import 'package:calculadoradarf/app/servicos/eventos.dart';
 import 'package:calculadoradarf/app/telas/amigos/tela_amigos.dart';
 import 'package:calculadoradarf/app/telas/casca.dart';
 import 'package:calculadoradarf/app/telas/conta/tela_conta.dart';
+import 'package:calculadoradarf/app/tema/cores_app.dart';
 import 'package:calculadoradarf/app/tema/temas.dart';
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
 import 'package:calculadoradarf/integracoes/integracoes.dart';
@@ -372,6 +373,58 @@ void main() {
       await t.pumpAndSettle();
       expect(t.widget<Switch>(chave).value, isFalse);
       expect(s.preferenciasSalvas!.notificarNoticias, isFalse);
+    });
+
+    const bateria =
+        'Também com o app fechado; pode atrasar em economia de bateria';
+
+    testWidgets('Android: texto da bateria abaixo da chave, fonte 11 e '
+        'textoSuave', (t) async {
+      await _abrirConta(
+        t,
+        _servicos(),
+        tamanho: _celular,
+        plataforma: PlataformaFalsa(windows: false),
+      );
+      final texto = find.text(bateria);
+      expect(texto, findsOneWidget);
+      final estilo = t.widget<Text>(texto).style!;
+      expect(estilo.fontSize, 11);
+      expect(estilo.color, CoresApp.de(t.element(texto)).textoSuave);
+      expect(
+        t.getTopLeft(texto).dy,
+        greaterThan(
+          t.getTopLeft(find.text('Notificar notícias relevantes')).dy,
+        ),
+      );
+    });
+
+    testWidgets('Windows: sem o texto da bateria', (t) async {
+      await _abrirConta(t, _servicos(), tamanho: _celular);
+      expect(find.text(bateria), findsNothing);
+    });
+
+    testWidgets('Web: sem o texto da bateria', (t) async {
+      // com sessão: sem ela a Web mostra a tela de login
+      final s = _servicos(
+        const EstadoConta(
+          temCredencial: true,
+          temToken: true,
+          email: 'eu@gmail.com',
+          status: StatusSync.ok,
+        ),
+      );
+      await montarApp(
+        t,
+        servicos: s,
+        plataforma: PlataformaFalsa(windows: false, web: true),
+        tamanho: _celular,
+      );
+      await t.pumpAndSettle();
+      _estado(t).irPara(Aba.conta);
+      await t.pumpAndSettle();
+      expect(find.text('Notificar notícias relevantes'), findsOneWidget);
+      expect(find.text(bateria), findsNothing);
     });
   });
 
