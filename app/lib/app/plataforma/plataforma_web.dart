@@ -25,6 +25,9 @@ class PlataformaWeb implements Plataforma {
   @override
   bool get web => true;
 
+  @override
+  bool get android => false;
+
   void Function(String link)? _aoTocar;
   Future<bool>? _trava;
 

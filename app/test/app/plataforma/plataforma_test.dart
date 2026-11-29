@@ -202,6 +202,14 @@ void main() {
     });
   });
 
+  test('android: nem Windows nem Web', () {
+    expect(PlataformaReal(windows: false).android, isTrue);
+    expect(PlataformaReal(windows: true).android, isFalse);
+    expect(PlataformaFalsa(windows: false).android, isTrue);
+    expect(PlataformaFalsa().android, isFalse);
+    expect(PlataformaFalsa(windows: false, web: true).android, isFalse);
+  });
+
   test('pastasDoApp: dados dentro da pasta de suporte e temporária', () async {
     final original = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _PathProviderFalso();

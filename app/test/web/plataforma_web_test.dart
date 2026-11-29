@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as html;
 
 void main() {
+  test('a Web não é o Android', () {
+    expect(PlataformaWeb().android, isFalse);
+  });
+
   test('a mesma plataforma, de novo, continua com a trava', () async {
     final p = PlataformaWeb(nomeTrava: 'teste-mesma');
     expect(await p.travarAbaUnica(), isTrue);

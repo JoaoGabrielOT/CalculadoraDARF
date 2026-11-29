@@ -70,6 +70,9 @@ class _CascaState extends State<Casca> {
   bool _mostrandoAvisos = false;
   bool _quadroAgendado = false;
 
+  /// Último `toquesRelatorio` tratado.
+  int _toquesVistos = 0;
+
   @override
   void initState() {
     super.initState();
@@ -96,7 +99,10 @@ class _CascaState extends State<Casca> {
     final fora =
         _controlador.hasClients &&
         _controlador.page?.round() != estado.aba.index;
-    if (fora || estado.avisos.isNotEmpty || estado.atualizacao != null) {
+    if (fora ||
+        estado.avisos.isNotEmpty ||
+        estado.atualizacao != null ||
+        estado.toquesRelatorio != _toquesVistos) {
       _agendarQuadro();
     }
 
@@ -204,6 +210,11 @@ class _CascaState extends State<Casca> {
 
   void _depoisDoQuadro() {
     if (!mounted) return;
+    if (_estado.toquesRelatorio != _toquesVistos) {
+      // toque na notificação de relatório: nada fica por cima da aba
+      _toquesVistos = _estado.toquesRelatorio;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
     final destino = _estado.aba.index;
     if (_controlador.hasClients && _controlador.page?.round() != destino) {
       _controlador.jumpToPage(destino);

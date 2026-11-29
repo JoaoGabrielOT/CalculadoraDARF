@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:calculadoradarf/app/plataforma/plataforma.dart';
 import 'package:calculadoradarf/app/plataforma/segundo_plano.dart';
 import 'package:calculadoradarf/nucleo/nucleo.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,15 @@ void main() {
         agendarNoticias(false, pastaDados: 'x'),
       ]);
       expect(falso.chamadas.where((c) => c == 'initialize'), hasLength(1));
+    });
+
+    test('pela PlataformaReal sem pasta, vai a mesma pasta do push', () async {
+      final p = PlataformaReal(
+        windows: false,
+        pastaDados: () async => '/dados',
+      );
+      await p.agendarNoticiasSegundoPlano(true);
+      expect(falso.periodica?['dados'], {'pastaDados': '/dados'});
     });
   });
 

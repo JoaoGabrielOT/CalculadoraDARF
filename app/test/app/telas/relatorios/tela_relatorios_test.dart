@@ -5,6 +5,7 @@ import 'package:calculadoradarf/app/estado/estado_app.dart';
 import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/servicos/eventos.dart';
 import 'package:calculadoradarf/app/servicos/locais/relatorios_local.dart';
+import 'package:calculadoradarf/app/telas/casca.dart';
 import 'package:calculadoradarf/app/telas/relatorios/tela_relatorios.dart';
 import 'package:calculadoradarf/app/telas/relatorios/vista_relatorio.dart';
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
@@ -1095,5 +1096,39 @@ void main() {
       expect(_contar(s, 'abrirRelatorio(${_nome('2026-11-25')})'), 0);
       expect(faixa, findsNothing);
     });
+  });
+  group('toque na notificação com um ativo aberto', () {
+    for (final (rotulo, tamanho) in [
+      ('PC: a janela', const Size(1366, 20000)),
+      ('celular: a tela cheia', const Size(360, 20000)),
+    ]) {
+      testWidgets('$rotulo do ativo fecha e o pedido abre', (t) async {
+        final p = PlataformaFalsa(windows: false);
+        await montarApp(
+          t,
+          servicos: _servicos(),
+          plataforma: p,
+          tamanho: tamanho,
+        );
+        await t.pumpAndSettle();
+        Provider.of<EstadoApp>(
+          t.element(find.byType(Casca)),
+          listen: false,
+        ).irPara(Aba.relatorios);
+        await t.pumpAndSettle();
+        final card = find.byKey(const Key('grade-TAEE11'));
+        await t.ensureVisible(card);
+        await t.pumpAndSettle();
+        await t.tap(card);
+        await t.pumpAndSettle();
+        final aberto = find.byKey(const Key('relatorio-ativo'));
+        expect(aberto, findsOneWidget);
+        p.tocarRelatorio(_nome('2026-11-25'));
+        await t.pumpAndSettle();
+        expect(aberto, findsNothing);
+        expect(find.text('Relatório do dia 25'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 }

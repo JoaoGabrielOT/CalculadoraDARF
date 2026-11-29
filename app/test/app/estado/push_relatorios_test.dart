@@ -1,6 +1,8 @@
 // Push dos relatórios no EstadoApp: inscrição no tópico conforme a listagem
 // da pasta, push com o app aberto e toque na notificação.
 
+import 'dart:async';
+
 import 'package:calculadoradarf/app/estado/estado_app.dart';
 import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/servicos/eventos.dart';
@@ -142,6 +144,34 @@ void main() {
     test('no Windows não pede a permissão', () async {
       final (_, _, p) = await _criar(plataforma: PlataformaFalsa());
       expect(p.pedidosPermissao, 0);
+    });
+
+    test('pedido do push com o da partida em curso: um só, sem aviso', () async {
+      final porta = Completer<void>();
+      final p = PlataformaFalsa(windows: false)
+        ..esperaPermissao = (() => porta.future);
+      final s = ServicosFalsos()
+        ..estadoConta = const EstadoConta(email: 'a@b.com')
+        ..visaoRelatorios = _visao()
+        ..estadoInicial = const EstadoInicial(
+          mesInicial: '2026-11',
+          mesesComDados: ['2026-11'],
+          preferencias: Preferencias(notificarNoticias: true),
+        );
+      final e = EstadoApp(s, p, conferirRelatoriosAoIniciar: false);
+      addTearDown(e.dispose);
+      // a partida pede a permissão e fica no diálogo do sistema
+      final iniciando = e.iniciar();
+      await _soltar();
+      // a listagem da aba Relatórios inscreve no push enquanto isso
+      e.aplicarVisaoRelatorios(_visao());
+      await _soltar();
+      porta.complete();
+      await iniciando;
+      await _soltar();
+      expect(p.pedidosPermissao, 1);
+      expect(p.inscricoes, [true]);
+      expect(e.avisos, isEmpty);
     });
 
     test('a visão aplicada também atualiza os novos', () async {

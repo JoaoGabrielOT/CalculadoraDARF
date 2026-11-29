@@ -23,6 +23,9 @@ class PlataformaFalsa implements Plataforma {
   final bool web;
 
   @override
+  bool get android => !windows && !web;
+
+  @override
   ValueNotifier<EdgeInsets>? areasSeguras;
 
   @override
@@ -72,10 +75,23 @@ class PlataformaFalsa implements Plataforma {
     if (falhaPlugin != null) throw falhaPlugin!;
   }
 
+  /// Quando preenchido, cada `pedirPermissaoNotificacoes` espera isto (o
+  /// usuário diante do diálogo do sistema).
+  Future<void> Function()? esperaPermissao;
+  bool _pedindoPermissao = false;
+
+  /// Como o plugin, um pedido com outro em curso falha.
   @override
   Future<bool> pedirPermissaoNotificacoes() async {
     pedidosPermissao++;
     if (falhaPlugin != null) throw falhaPlugin!;
+    if (_pedindoPermissao) throw Exception('PERMISSION_REQUEST_IN_PROGRESS');
+    _pedindoPermissao = true;
+    try {
+      await esperaPermissao?.call();
+    } finally {
+      _pedindoPermissao = false;
+    }
     return permissaoNotificacoes;
   }
 

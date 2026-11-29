@@ -421,7 +421,7 @@ class _Compacto extends StatelessWidget {
     final vazio = controle.textoVazio(expandido: false);
     final plataforma = context.read<Plataforma>();
     // só o Android tem a tarefa de notícias com o app fechado
-    final android = !plataforma.windows && !plataforma.web;
+    final android = plataforma.android;
     return CustomScrollView(
       slivers: [
         SliverPadding(

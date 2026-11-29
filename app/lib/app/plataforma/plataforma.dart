@@ -21,6 +21,9 @@ abstract interface class Plataforma {
   /// Rodando no navegador (sem atualizador, backup nem isolates).
   bool get web;
 
+  /// Nem Windows nem Web: tarefa de fundo, push e permissão de notificação.
+  bool get android;
+
   /// Áreas que o navegador do celular reserva (entalhe, barra de gestos),
   /// somadas ao `MediaQuery` do app; `null` fora da Web.
   ValueListenable<EdgeInsets>? get areasSeguras;
@@ -89,6 +92,9 @@ class PlataformaReal implements Plataforma {
   bool get web => false;
 
   @override
+  bool get android => !windows;
+
+  @override
   ValueListenable<EdgeInsets>? get areasSeguras => null;
 
   @override
@@ -136,7 +142,11 @@ class PlataformaReal implements Plataforma {
     String? pastaDados,
   }) async {
     if (windows) return;
-    await agendarNoticias(ligado, pastaDados: pastaDados);
+    // a mesma fonte da pasta que vai ao push
+    await agendarNoticias(
+      ligado,
+      pastaDados: pastaDados ?? await this.pastaDados(),
+    );
   }
 
   @override

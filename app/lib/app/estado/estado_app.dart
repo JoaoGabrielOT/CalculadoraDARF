@@ -691,7 +691,14 @@ class EstadoApp extends ChangeNotifier {
     }
   }
 
-  Future<void> _pedirPermissao() async {
+  /// Pedido em curso: o plugin falha num segundo pedido simultâneo
+  /// (PERMISSION_REQUEST_IN_PROGRESS), então quem chega junto espera o mesmo.
+  Future<void>? _pedindoPermissao;
+
+  Future<void> _pedirPermissao() => _pedindoPermissao ??= _pedirAgora()
+      .whenComplete(() => _pedindoPermissao = null);
+
+  Future<void> _pedirAgora() async {
     try {
       await _plataforma.pedirPermissaoNotificacoes();
     } catch (e) {
@@ -743,7 +750,7 @@ class EstadoApp extends ChangeNotifier {
       _filaAgendamento = _filaAgendamento.then((_) => _agendarAgora());
 
   Future<void> _agendarAgora() async {
-    if (_plataforma.windows || _plataforma.web) return;
+    if (!_plataforma.android) return;
     try {
       await _plataforma.agendarNoticiasSegundoPlano(
         preferencias.notificarNoticias,
@@ -778,6 +785,10 @@ class EstadoApp extends ChangeNotifier {
   /// Relatório tocado na notificação que a aba Relatórios ainda não abriu.
   String? relatorioPedido;
 
+  /// Conta os toques em notificação de relatório: a casca fecha o que estiver
+  /// por cima (ativo aberto, diálogos) a cada toque novo.
+  int toquesRelatorio = 0;
+
   void _inscreverPush(bool inscrito) {
     if (_inscritoPush == inscrito) return;
     _inscritoPush = inscrito;
@@ -785,10 +796,7 @@ class EstadoApp extends ChangeNotifier {
   }
 
   Future<void> _enviarInscricao(bool inscrito) async {
-    if (inscrito &&
-        !_permissaoPushPedida &&
-        !_plataforma.windows &&
-        !_plataforma.web) {
+    if (inscrito && !_permissaoPushPedida && _plataforma.android) {
       _permissaoPushPedida = true;
       await _pedirPermissao();
     }
@@ -817,6 +825,7 @@ class EstadoApp extends ChangeNotifier {
   /// Toque na notificação de relatório: a aba Relatórios abre [nome].
   void abrirRelatorioDaNotificacao(String nome) {
     relatorioPedido = nome;
+    toquesRelatorio++;
     aba = Aba.relatorios;
     notifyListeners();
   }

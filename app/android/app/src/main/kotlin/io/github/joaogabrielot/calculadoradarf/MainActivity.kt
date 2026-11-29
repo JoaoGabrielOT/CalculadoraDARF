@@ -79,12 +79,29 @@ class MainActivity : FlutterActivity() {
         super.onStop()
     }
 
-    /** Toque na notificação de relatório com o app vivo. */
+    /**
+     * Toque na notificação de relatório com o app vivo. Se o Dart ainda não
+     * ouve o canal (logo na partida), o nome fica para o `relatorioDaPartida`.
+     */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val nome = PushRelatorios.relatorioDoIntent(this, intent) ?: return
         val vivo = canal
-        if (vivo != null) vivo.invokeMethod("tocouRelatorio", nome) else relatorioPartida = nome
+        if (vivo == null) {
+            relatorioPartida = nome
+            return
+        }
+        vivo.invokeMethod("tocouRelatorio", nome, object : MethodChannel.Result {
+            override fun success(result: Any?) {}
+
+            override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+                relatorioPartida = nome
+            }
+
+            override fun notImplemented() {
+                relatorioPartida = nome
+            }
+        })
     }
 
     /** Abre o instalador do Android para o APK baixado (android/main.py:80, instalar_apk). */
