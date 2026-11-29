@@ -227,7 +227,7 @@ test('retorno sem cookie -> 400 HTML', async () => {
   const r = await retorno('code=c&state=estado-1', { cookie: null });
   assert.equal(r.status, 400);
   assert.match(r.headers.get('content-type'), /^text\/html/);
-  assert.match(await r.text(), /Login não concluído\. Volte para a Calculadora DARF e tente de novo\./);
+  assert.match(await r.text(), /Login não concluído\. Volte para o Radar B3 e tente de novo\./);
   cabecalhosDeRetorno(r);
 });
 
