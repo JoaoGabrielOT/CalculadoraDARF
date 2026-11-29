@@ -11,7 +11,7 @@ O app cresceu além da calculadora de DARF (radar, relatórios, notícias, metas
 ## O que NÃO muda (dados e atualização)
 Identificadores que, se mudassem, perderiam dados ou quebrariam a atualização por cima:
 - `applicationId` Android, repositório `JoaoGabrielOT/CalculadoraDARF`, nomes dos assets da release (`CalculadoraDARF.exe`, `CalculadoraDARF.apk`), manifesto do atualizador.
-- Windows: `AppId` do Inno, pasta de instalação (`Programs\Calculadora DARF`), nome do executável (`calculadoradarf.exe`), pasta de dados `%APPDATA%\JoaoGabrielOT\Calculadora DARF`, AUMID `JoaoGabrielOT.CalculadoraDARF`.
+- Windows: `ProductName` e `CompanyName` do `Runner.rc` (o path_provider monta a pasta de dados com eles; o nome novo vai só no `FileDescription`), `AppId` do Inno, pasta de instalação (`Programs\Calculadora DARF`), nome do executável (`calculadoradarf.exe`), pasta de dados `%APPDATA%\JoaoGabrielOT\Calculadora DARF`, AUMID `JoaoGabrielOT.CalculadoraDARF`.
 - Google: nome da planilha (`nomePlanilha = 'Calculadora DARF'`, é como o app acha a planilha existente) e a pasta "Calculadora DARF - Relatórios" (alimentada pela automação externa).
 - User-Agent das requisições.
 - Versão Python legada (`android/main.py`, `calculadora_darf.py`).
