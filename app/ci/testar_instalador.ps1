@@ -33,6 +33,15 @@ Get-ChildItem $origem -Recurse -File | ForEach-Object { $hashesOrigem[$_.FullNam
 Copy-Item $Instalador (Join-Path $origemPai 'CalculadoraDARF.exe')
 Aviso "pasta 1.12 falsa criada em $origemPai"
 
+# 1a. atalhos do nome antigo (como os da 1.12): o [InstallDelete] os apaga na instalação, com ou sem a tarefa desktopicon
+$atalhoAntigo = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Calculadora DARF.lnk'
+$atalhoAntigoDesktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Calculadora DARF.lnk'
+foreach ($a in $atalhoAntigo, $atalhoAntigoDesktop) {
+  New-Item -ItemType File -Force -Path $a | Out-Null
+  if (-not (Test-Path $a)) { Falhar "não consegui criar o atalho antigo de teste: $a" }
+}
+Aviso 'atalhos antigos de teste criados (menu Iniciar e área de trabalho)'
+
 # 2. instalação silenciosa (só o processo do instalador; o app aberto pelo [Run] segue vivo)
 $p = Start-Process -FilePath (Join-Path $origemPai 'CalculadoraDARF.exe') `
   -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
@@ -49,8 +58,10 @@ Aviso 'exe e as DLLs msvcp140, vcruntime140 e vcruntime140_1 instalados'
 $atalho = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Radar B3.lnk'
 if (-not (Test-Path $atalho)) { Falhar "atalho ausente: $atalho" }
 Aviso 'atalho do menu Iniciar criado'
-$atalhoAntigo = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Calculadora DARF.lnk'
-if (Test-Path $atalhoAntigo) { Falhar "atalho antigo ainda existe: $atalhoAntigo" }
+foreach ($a in $atalhoAntigo, $atalhoAntigoDesktop) {
+  if (Test-Path $a) { Falhar "atalho antigo ainda existe: $a" }
+}
+Aviso 'atalhos antigos removidos pelo [InstallDelete]'
 $arqOrigem = Join-Path $suporte 'migracao_origem.txt'
 if (-not (Test-Path $arqOrigem)) { Falhar 'migracao_origem.txt ausente' }
 $texto = [IO.File]::ReadAllText($arqOrigem, [Text.Encoding]::UTF8).TrimStart([char]0xFEFF).Trim()
