@@ -28,7 +28,7 @@ extension on Aba {
   String get rotulo => switch (this) {
     Aba.apuracao => 'Apuração',
     Aba.caixa => 'Caixa',
-    Aba.radar => 'Radar',
+    Aba.radar => 'Meu radar',
     Aba.noticias => 'Notícias',
     Aba.relatorios => 'Relatórios',
     Aba.conta => 'Conta',
@@ -155,7 +155,7 @@ class _CascaState extends State<Casca> {
             appBar: AppBar(
               backgroundColor: fundo,
               title: const Text(
-                'Calculadora DARF',
+                'Radar B3',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               actions: [
@@ -352,7 +352,7 @@ class _Cabecalho extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Calculadora DARF',
+                  'Radar B3',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),

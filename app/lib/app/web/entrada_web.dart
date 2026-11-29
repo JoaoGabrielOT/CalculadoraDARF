@@ -18,7 +18,7 @@ class ErroOutraAba implements Exception {
 
   @override
   String toString() =>
-      'A Calculadora DARF já está aberta em outra aba ou janela deste '
+      'O Radar B3 já está aberta em outra aba ou janela deste '
       'navegador. Feche a outra e toque em "Tentar de novo".';
 }
 

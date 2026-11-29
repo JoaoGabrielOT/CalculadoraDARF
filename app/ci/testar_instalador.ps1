@@ -46,9 +46,11 @@ foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
   if (-not (Test-Path (Join-Path $pastaInstalada $dll))) { Falhar "$dll ausente ao lado do exe instalado" }
 }
 Aviso 'exe e as DLLs msvcp140, vcruntime140 e vcruntime140_1 instalados'
-$atalho = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Calculadora DARF.lnk'
+$atalho = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Radar B3.lnk'
 if (-not (Test-Path $atalho)) { Falhar "atalho ausente: $atalho" }
 Aviso 'atalho do menu Iniciar criado'
+$atalhoAntigo = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Calculadora DARF.lnk'
+if (Test-Path $atalhoAntigo) { Falhar "atalho antigo ainda existe: $atalhoAntigo" }
 $arqOrigem = Join-Path $suporte 'migracao_origem.txt'
 if (-not (Test-Path $arqOrigem)) { Falhar 'migracao_origem.txt ausente' }
 $texto = [IO.File]::ReadAllText($arqOrigem, [Text.Encoding]::UTF8).TrimStart([char]0xFEFF).Trim()

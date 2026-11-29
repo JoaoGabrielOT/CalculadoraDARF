@@ -19,7 +19,7 @@ const guidNotificacoes = '493A1730-6D62-4281-B97C-2C3FDEB64E9D';
 const _configuracoes = InitializationSettings(
   android: AndroidInitializationSettings('ic_notificacao'),
   windows: WindowsInitializationSettings(
-    appName: 'Calculadora DARF',
+    appName: 'Radar B3',
     appUserModelId: aumid,
     guid: guidNotificacoes,
   ),

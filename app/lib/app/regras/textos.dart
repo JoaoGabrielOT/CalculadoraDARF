@@ -15,7 +15,7 @@ const textoServicosEncerrados =
 // Tela de login da Web.
 const textoLoginWebTitulo = 'Entre com a sua conta Google';
 const textoLoginWebCorpo =
-    'A Calculadora DARF guarda os seus dados na sua planilha do Google, a '
+    'O Radar B3 guarda os seus dados na sua planilha do Google, a '
     'mesma usada pelo app do PC e do Android.';
 const textoLoginWebContasAutorizadas =
     'Por enquanto, só entram contas autorizadas. Se o Google mostrar "Acesso '

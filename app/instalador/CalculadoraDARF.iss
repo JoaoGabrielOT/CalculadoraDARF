@@ -1,15 +1,15 @@
-; Instalador do Calculadora DARF (Inno Setup 6). O AppId não muda nunca.
+; Instalador do Radar B3 (Inno Setup 6). O AppId não muda nunca.
 #ifndef Versao
   #define Versao "0.0.0"
 #endif
 [Setup]
 AppId={{ABE8CE4E-E03F-4D9C-8B54-DA1CA348A2DD}
-AppName=Calculadora DARF
+AppName=Radar B3
 AppVersion={#Versao}
 VersionInfoVersion={#Versao}
 AppPublisher=JoaoGabrielOT
 DefaultDirName={localappdata}\Programs\Calculadora DARF
-DefaultGroupName=Calculadora DARF
+DefaultGroupName=Radar B3
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
@@ -19,7 +19,7 @@ OutputDir=..\build\instalador
 OutputBaseFilename=CalculadoraDARF
 SetupIconFile=..\..\assets\icone.ico
 UninstallDisplayIcon={app}\calculadoradarf.exe
-UninstallDisplayName=Calculadora DARF
+UninstallDisplayName=Radar B3
 CloseApplications=force
 RestartApplications=no
 WizardStyle=modern
@@ -37,12 +37,17 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\Calculadora DARF"; Filename: "{app}\calculadoradarf.exe"; AppUserModelID: "JoaoGabrielOT.CalculadoraDARF"
-Name: "{userdesktop}\Calculadora DARF"; Filename: "{app}\calculadoradarf.exe"; Tasks: desktopicon
+Name: "{userprograms}\Radar B3"; Filename: "{app}\calculadoradarf.exe"; AppUserModelID: "JoaoGabrielOT.CalculadoraDARF"
+Name: "{userdesktop}\Radar B3"; Filename: "{app}\calculadoradarf.exe"; Tasks: desktopicon
+
+[InstallDelete]
+; atalhos do nome antigo (Calculadora DARF) saem na atualização
+Type: files; Name: "{userprograms}\Calculadora DARF.lnk"
+Type: files; Name: "{userdesktop}\Calculadora DARF.lnk"
 
 [Run]
 ; sem skipifsilent: no modo silencioso (atualização pelo app) o app reabre sozinho
-Filename: "{app}\calculadoradarf.exe"; Description: "{cm:LaunchProgram,Calculadora DARF}"; Flags: nowait postinstall
+Filename: "{app}\calculadoradarf.exe"; Description: "{cm:LaunchProgram,Radar B3}"; Flags: nowait postinstall
 
 ; Desinstalar não apaga %APPDATA%\JoaoGabrielOT\Calculadora DARF (sem [UninstallDelete]).
 
