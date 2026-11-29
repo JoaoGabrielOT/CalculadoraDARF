@@ -22,10 +22,13 @@ class ExplicacaoPrecoAlvo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => caixaRelatorio(
     key: const Key('explicacao-preco-alvo'),
-    fundo: PaletaRelatorio.azulFundo,
-    child: const Text(
+    fundo: PaletaRelatorio.azulFundoDe(context),
+    child: Text(
       textoExplicacaoPrecoAlvo,
-      style: TextStyle(color: PaletaRelatorio.azulTexto, fontSize: 13),
+      style: TextStyle(
+        color: PaletaRelatorio.azulTextoDe(context),
+        fontSize: 13,
+      ),
     ),
   );
 }
@@ -39,11 +42,11 @@ class GuiaAtivo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => caixaRelatorio(
     key: Key('guia-$ticker'),
-    fundo: PaletaRelatorio.azulFundo,
+    fundo: PaletaRelatorio.azulFundoDe(context),
     child: Text(
       texto,
-      style: const TextStyle(
-        color: PaletaRelatorio.azulTexto,
+      style: TextStyle(
+        color: PaletaRelatorio.azulTextoDe(context),
         fontSize: 14,
         height: 1.35,
         fontWeight: FontWeight.w600,

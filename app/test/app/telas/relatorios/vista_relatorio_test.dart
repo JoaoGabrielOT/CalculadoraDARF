@@ -1052,6 +1052,35 @@ void main() {
       expect(find.byKey(const Key('guia-CSNA3')), findsOneWidget);
     });
 
+    for (final tema in [TemaVisual.terminal, TemaVisual.moderno]) {
+      testWidgets('${tema.name}: caixas azuis translúcidas com o texto do '
+          'tema', (t) async {
+        await montarComponente(
+          t,
+          _vista(guia()),
+          tema: tema,
+          tamanho: _pcAlto,
+        );
+        await _abrir(t, 'BPAC11');
+        final c = CoresApp.de(t.element(find.byKey(const Key('guia-BPAC11'))));
+        for (final k in [
+          'guia-BPAC11',
+          'explicacao-BPAC11',
+          'explicacao-preco-alvo',
+        ]) {
+          final fundo = _fundo(t, find.byKey(Key(k)))!;
+          expect(fundo, isNot(PaletaRelatorio.azulFundo), reason: k);
+          expect(fundo.a, lessThan(0.5), reason: k);
+          final texto = t.widget<Text>(
+            find
+                .descendant(of: find.byKey(Key(k)), matching: find.byType(Text))
+                .first,
+          );
+          expect(texto.style?.color, c.texto, reason: k);
+        }
+      });
+    }
+
     testWidgets('comparação do BPAC11', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
       await _abrir(t, 'BPAC11');

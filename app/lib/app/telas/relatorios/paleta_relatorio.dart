@@ -22,6 +22,19 @@ abstract final class PaletaRelatorio {
   static const azulFundo = Color(0xFFE8F0FE);
   static const azulTexto = Color(0xFF174EA6);
 
+  /// Fundo da caixa azul do guia: no tema escuro, o azul translúcido sobre o
+  /// cartão em vez da faixa clara.
+  static Color azulFundoDe(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? azulTexto.withValues(alpha: 0.35)
+      : azulFundo;
+
+  /// Texto da caixa azul do guia: no tema escuro, o texto do tema.
+  static Color azulTextoDe(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? CoresApp.de(context).texto
+      : azulTexto;
+
   /// Faixas âmbar de `avisosTopo` e `alertas`.
   static const ambarFundo = Color(0xFFFEF7E0);
 

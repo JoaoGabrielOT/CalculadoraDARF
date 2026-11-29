@@ -109,11 +109,11 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                   if (a.explicacao case final e?)
                     caixaRelatorio(
                       key: Key('explicacao-${a.ticker}'),
-                      fundo: PaletaRelatorio.azulFundo,
+                      fundo: PaletaRelatorio.azulFundoDe(context),
                       child: Text(
                         e,
-                        style: const TextStyle(
-                          color: PaletaRelatorio.azulTexto,
+                        style: TextStyle(
+                          color: PaletaRelatorio.azulTextoDe(context),
                           fontSize: 13,
                         ),
                       ),
