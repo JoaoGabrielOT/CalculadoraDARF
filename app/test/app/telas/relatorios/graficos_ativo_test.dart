@@ -5,6 +5,7 @@ import 'package:calculadoradarf/app/telas/relatorios/cartao_ativo.dart';
 import 'package:calculadoradarf/app/telas/relatorios/graficos_ativo.dart';
 import 'package:calculadoradarf/app/telas/relatorios/vista_relatorio.dart';
 import 'package:calculadoradarf/nucleo/nucleo.dart';
+import 'package:calculadoradarf/nucleo/relatorios/destaques.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -314,12 +315,28 @@ void main() {
       envolver: (app) => Provider<ServicosApp>.value(value: s, child: app),
     );
 
-    testWidgets('filtro que troca o ativo da posição fecha a aba Gráficos', (
-      t,
-    ) async {
-      final primeiro = relatorio.ativos.first.ticker;
-      final ultimo = relatorio.ativos.last.ticker;
+    final ordem = [
+      for (final a in ordenarParaExibicao(relatorio.ativos)) a.ticker,
+    ];
+
+    /// Abre o relatório do ativo pelo card da grade.
+    Future<void> abrir(WidgetTester t, String tk) async {
+      final card = find.byKey(Key('grade-$tk'));
+      await t.scrollUntilVisible(
+        card,
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 200,
+      );
+      await t.pumpAndSettle();
+      await t.tap(card);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('passar para o próximo ativo fecha a aba Gráficos', (t) async {
+      final primeiro = ordem[0], segundo = ordem[1];
       await monta(t);
+      await abrir(t, primeiro);
       await t.tap(
         find.descendant(
           of: find.byKey(Key('abas-$primeiro')),
@@ -328,12 +345,11 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.byKey(Key('graficos-$primeiro')), findsOneWidget);
-      await t.enterText(find.byKey(const Key('filtro-busca')), ultimo);
+      await t.tap(find.byTooltip('Próximo ativo'));
       await t.pumpAndSettle();
       expect(find.byKey(Key('graficos-$primeiro')), findsNothing);
-      expect(find.byKey(Key('graficos-$ultimo')), findsNothing);
-      expect(find.byKey(Key('abas-$ultimo')), findsOneWidget);
-      expect(find.byKey(Key('comparacao-$ultimo')), findsOneWidget);
+      expect(find.byKey(Key('graficos-$segundo')), findsNothing);
+      expect(find.byKey(Key('abas-$segundo')), findsOneWidget);
     });
 
     testWidgets('GraficosAtivo recarrega quando o ativo muda', (t) async {
@@ -356,37 +372,32 @@ void main() {
       expect(find.byKey(Key('graficos-${b.ticker}')), findsOneWidget);
     });
 
-    testWidgets('cartão com Gráficos aberto sobrevive à rolagem', (t) async {
-      await monta(t, tamanho: const Size(360, 700));
-      final lista = find.byType(Scrollable).first;
-      // primeiro cartão da lista (a ordem não é a do JSON)
-      final abas = find.byWidgetPredicate(
-        (w) => w.key.toString().startsWith("[<'abas-"),
-      );
-      for (var i = 0; i < 40 && abas.evaluate().isEmpty; i++) {
-        await t.drag(lista, const Offset(0, -300));
-        await t.pump();
-      }
-      await t.pumpAndSettle();
-      final chave = abas.first.evaluate().single.widget.key!;
-      final ticker = (chave as ValueKey<String>).value.substring(5);
-      final aba = find.descendant(
-        of: find.byKey(chave),
-        matching: find.text('Gráficos'),
-      );
-      await t.ensureVisible(aba);
-      await t.pumpAndSettle();
-      await t.tap(aba);
-      await t.pumpAndSettle();
-      expect(_pedidos(s), 1);
-      // rola para longe (o cartão sai da janela) e volta
-      await t.drag(lista, const Offset(0, -6000));
-      await t.pumpAndSettle();
-      expect(find.byKey(Key('abas-$ticker')), findsNothing);
-      await t.drag(lista, const Offset(0, 6000));
-      await t.pumpAndSettle();
-      expect(find.byKey(Key('graficos-$ticker')), findsOneWidget);
-      expect(_pedidos(s), 1);
-    });
+    for (final tamanho in [const Size(360, 700), const Size(1366, 800)]) {
+      testWidgets('relatório aberto: gráficos só ao tocar a aba e mantidos ao '
+          'rolar (${tamanho.width.toInt()} px)', (t) async {
+        final ticker = ordem.first;
+        await monta(t, tamanho: tamanho);
+        await abrir(t, ticker);
+        expect(_pedidos(s), 0);
+        final aba = find.descendant(
+          of: find.byKey(Key('abas-$ticker')),
+          matching: find.text('Gráficos'),
+        );
+        await t.tap(aba);
+        await t.pumpAndSettle();
+        expect(_pedidos(s), 1);
+        // rola o relatório aberto até o fim e volta
+        final pagina = find.descendant(
+          of: find.byKey(const Key('relatorio-ativo')),
+          matching: find.byType(Scrollable),
+        );
+        await t.drag(pagina.first, const Offset(0, -3000));
+        await t.pumpAndSettle();
+        await t.drag(pagina.first, const Offset(0, 3000));
+        await t.pumpAndSettle();
+        expect(find.byKey(Key('graficos-$ticker')), findsOneWidget);
+        expect(_pedidos(s), 1);
+      });
+    }
   });
 }

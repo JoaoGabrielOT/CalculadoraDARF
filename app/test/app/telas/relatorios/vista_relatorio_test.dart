@@ -2,7 +2,6 @@ import 'package:calculadoradarf/app/componentes/cartao.dart';
 import 'package:calculadoradarf/app/componentes/controles.dart' show Selo;
 import 'package:calculadoradarf/app/tema/cores_app.dart';
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
-import 'package:calculadoradarf/app/telas/relatorios/cartao_ativo.dart';
 import 'package:calculadoradarf/app/telas/relatorios/paleta_relatorio.dart';
 import 'package:calculadoradarf/app/telas/relatorios/vista_relatorio.dart';
 import 'package:calculadoradarf/nucleo/relatorios/destaques.dart';
@@ -44,6 +43,59 @@ Color _corSeloLeitura(WidgetTester t, Finder f) {
 Finder _vertical() => find.byWidgetPredicate(
   (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
 );
+
+/// Os cards da grade dos ativos.
+final _cardsGrade = find.byWidgetPredicate(
+  (w) =>
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('grade-'),
+);
+
+/// Abre o relatório completo do ativo pelo card da grade (no PC, a janela).
+Future<void> _abrir(WidgetTester t, String tk) async {
+  final card = find.byKey(Key('grade-$tk'));
+  await t.scrollUntilVisible(
+    card,
+    300,
+    scrollable: _vertical().first,
+    maxScrolls: 200,
+  );
+  await t.pumpAndSettle();
+  await t.tap(card);
+  await t.pumpAndSettle();
+}
+
+/// Fecha a janela do relatório aberto (PC).
+Future<void> _fechar(WidgetTester t) async {
+  await t.tap(find.byTooltip('Fechar'));
+  await t.pumpAndSettle();
+}
+
+/// Passa pelo relatório aberto de cada ativo, do primeiro da grade ao último,
+/// pelo "Próximo ativo"; [ver] recebe o ticker de cada um.
+Future<void> _percorrer(
+  WidgetTester t,
+  List<String> ordem,
+  void Function(String) ver,
+) async {
+  await _abrir(t, ordem.first);
+  for (final (i, tk) in ordem.indexed) {
+    if (i > 0) {
+      await t.tap(find.byTooltip('Próximo ativo'));
+      await t.pumpAndSettle();
+    }
+    expect(find.byKey(Key('cartao-$tk')), findsOneWidget, reason: tk);
+    ver(tk);
+  }
+  await _fechar(t);
+}
+
+/// [a] vem antes de [b] na grade (linha, depois coluna).
+bool _antes(WidgetTester t, String a, String b) {
+  final pa = t.getTopLeft(find.byKey(Key('grade-$a')));
+  final pb = t.getTopLeft(find.byKey(Key('grade-$b')));
+  return pa.dy < pb.dy || (pa.dy == pb.dy && pa.dx < pb.dx);
+}
 
 void main() {
   setUp(_links.clear);
@@ -260,21 +312,21 @@ void main() {
   testWidgets('cartões na ordem de leitura, com explicação só nos 3', (
     t,
   ) async {
-    await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
-    expect(
-      t.getTopLeft(find.byKey(const Key('cartao-T1TW34'))).dy,
-      lessThan(t.getTopLeft(find.byKey(const Key('cartao-CSNA3'))).dy),
+    final r = _fixture();
+    await montarComponente(t, _vista(r), tamanho: _pcAlto);
+    expect(_antes(t, 'T1TW34', 'CSNA3'), isTrue);
+    final comExplicacao = <String>[];
+    await _percorrer(
+      t,
+      [for (final a in ordenarParaExibicao(r.ativos)) a.ticker],
+      (tk) {
+        if (find.byKey(Key('explicacao-$tk')).evaluate().isNotEmpty) {
+          comExplicacao.add(tk);
+        }
+      },
     );
-    for (final tk in ['T1TW34', 'GOGL34', 'RURA11']) {
-      expect(find.byKey(Key('explicacao-$tk')), findsOneWidget, reason: tk);
-    }
-    expect(find.byKey(const Key('explicacao-CSNA3')), findsNothing);
-    final explicacoes = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('explicacao-'),
-    );
-    expect(explicacoes, findsNWidgets(3));
+    expect(comExplicacao, unorderedEquals(['T1TW34', 'GOGL34', 'RURA11']));
+    await _abrir(t, 'T1TW34');
     expect(
       _fundo(t, find.byKey(const Key('explicacao-T1TW34'))),
       const Color(0xFFE8F0FE),
@@ -283,6 +335,7 @@ void main() {
 
   testWidgets('cartão: rótulos, especialista, preço no exterior', (t) async {
     await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
+    await _abrir(t, 'TAEE11');
     final taee = find.byKey(const Key('cartao-TAEE11'));
     for (final s in [
       'Quem é dono',
@@ -307,6 +360,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    await _fechar(t);
+    await _abrir(t, 'VBBR3');
     // Data AAAA-MM vira MM/AAAA; partes ausentes somem.
     expect(
       find.descendant(
@@ -315,6 +370,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    await _fechar(t);
+    await _abrir(t, 'T1TW34');
     expect(
       find.descendant(
         of: find.byKey(const Key('cartao-T1TW34')),
@@ -409,11 +466,11 @@ void main() {
   testWidgets('tocar uma fonte do cartão abre a URL dela', (t) async {
     final r = _fixture();
     await montarComponente(t, _vista(r), tamanho: _pc);
+    await _abrir(t, 'CSNA3');
     final fonte = find.descendant(
       of: find.byKey(const Key('cartao-CSNA3')),
       matching: find.text('InfoMoney'),
     );
-    await t.scrollUntilVisible(fonte, 300, scrollable: _vertical());
     await t.ensureVisible(fonte);
     await t.pumpAndSettle();
     await t.tap(fonte);
@@ -435,7 +492,9 @@ void main() {
       fontesCenario: const [Fonte(nome: 'Script', url: 'javascript:alert(1)')],
     );
     await montarComponente(t, _vista(r), tamanho: _pcAlto);
-    for (final nome in ['Vazia', 'Script']) {
+    // "Script" fica na vista; "Vazia", no relatório aberto do ativo
+    for (final nome in ['Script', 'Vazia']) {
+      if (nome == 'Vazia') await _abrir(t, 'XPTO3');
       expect(find.text(nome), findsOneWidget);
       await t.tap(find.text(nome));
     }
@@ -517,12 +576,12 @@ void main() {
         await t.drag(_vertical(), const Offset(0, 3000));
         await t.pumpAndSettle();
         await t.scrollUntilVisible(
-          find.byKey(const Key('cartao-ATV59')),
+          find.byKey(const Key('grade-ATV59')),
           400,
           scrollable: _vertical(),
           maxScrolls: 2000,
         );
-        expect(find.byKey(const Key('cartao-ATV59')), findsOneWidget);
+        expect(find.byKey(const Key('grade-ATV59')), findsOneWidget);
       }
     });
   }
@@ -643,6 +702,7 @@ void main() {
       ],
     );
     await montarComponente(t, _vista(r), tamanho: _pcAlto);
+    await _abrir(t, 'XPTO3');
     await t.tap(find.text(url));
     expect(_links, [Uri.parse(url)]);
   });
@@ -708,13 +768,11 @@ void main() {
 
     testWidgets('cartões ordenados e selo de destaque', (t) async {
       await montarComponente(t, _vista(r27()), tamanho: _pcAlto);
-      expect(y(t, 'cartao-EMBJ3'), lessThan(y(t, 'cartao-TAEE11')));
-      expect(y(t, 'cartao-TAEE11'), lessThan(y(t, 'cartao-T1TW34')));
+      expect(_antes(t, 'EMBJ3', 'TAEE11'), isTrue);
+      expect(_antes(t, 'TAEE11', 'T1TW34'), isTrue);
       for (final tk in ['CSNA3', 'BBAS3', 'LREN3', 'VALE3']) {
-        expect(y(t, 'cartao-$tk'), lessThan(y(t, 'cartao-NVDC34')));
+        expect(_antes(t, tk, 'NVDC34'), isTrue, reason: tk);
       }
-      expect(textoEm('selo-destaque-EMBJ3', '★ Destaque'), findsOneWidget);
-      expect(find.byKey(const Key('selo-destaque-WEGE3')), findsNothing);
       Finder borda(String k) => find.descendant(
         of: find.byKey(Key(k)),
         matching: find.byWidgetPredicate((w) {
@@ -726,7 +784,14 @@ void main() {
               b.top.color == PaletaRelatorio.positivaTexto;
         }),
       );
+      await _abrir(t, 'EMBJ3');
+      expect(textoEm('selo-destaque-EMBJ3', '★ Destaque'), findsOneWidget);
       expect(borda('cartao-EMBJ3'), findsOneWidget);
+      await _fechar(t);
+      await _abrir(t, 'WEGE3');
+      expect(find.byKey(const Key('selo-destaque-WEGE3')), findsNothing);
+      await _fechar(t);
+      await _abrir(t, 'TAEE11');
       expect(borda('cartao-TAEE11'), findsNothing);
     });
 
@@ -738,14 +803,19 @@ void main() {
 
     testWidgets('placar e potencial no cartão', (t) async {
       await montarComponente(t, _vista(r27()), tamanho: _pcAlto);
-      expect(textoEm('placar-GOGL34', '3 compra'), findsOneWidget);
-      expect(textoEm('placar-GOGL34', '1 neutra'), findsOneWidget);
-      expect(textoEm('placar-GOGL34', '0 venda'), findsOneWidget);
+      await _abrir(t, 'RURA11');
       expect(find.byKey(const Key('placar-RURA11')), findsNothing);
+      await _fechar(t);
+      await _abrir(t, 'LREN3');
       expect(
         textoEm('cartao-LREN3', '+79,6% até o alvo, com o preço de 26/11'),
         findsOneWidget,
       );
+      await _fechar(t);
+      await _abrir(t, 'GOGL34');
+      expect(textoEm('placar-GOGL34', '3 compra'), findsOneWidget);
+      expect(textoEm('placar-GOGL34', '1 neutra'), findsOneWidget);
+      expect(textoEm('placar-GOGL34', '0 venda'), findsOneWidget);
       final selo = find
           .descendant(
             of: find.byKey(const Key('placar-GOGL34')),
@@ -766,6 +836,7 @@ void main() {
       );
       await montarComponente(t, _vista(r), tamanho: _pcAlto);
       expect(y(t, 'destaque-RENT3'), lessThan(y(t, 'destaque-BPAC11')));
+      await _abrir(t, 'RENT3');
       expect(textoEm('placar-RENT3', '1 compra'), findsOneWidget);
     });
 
@@ -804,6 +875,7 @@ void main() {
         ],
       });
       await montarComponente(t, _vista(r), tamanho: _pcAlto);
+      await _abrir(t, 'POTE3');
       expect(
         textoEm('cartao-POTE3', '+10,0% até o alvo, com o preço de 26/11'),
         findsOneWidget,
@@ -968,17 +1040,21 @@ void main() {
     testWidgets('guiaLeigo no cartão, em caixa azul', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
       final e = guia().ativos.firstWhere((a) => a.ticker == 'BPAC11');
+      await _abrir(t, 'BPAC11');
       expect(em('guia-BPAC11', e.especialistas.guiaLeigo!), findsOneWidget);
       expect(
         _fundo(t, find.byKey(const Key('guia-BPAC11'))),
         PaletaRelatorio.azulFundo,
       );
-      expect(find.byKey(const Key('guia-CSNA3')), findsOneWidget);
       expect(find.byKey(const Key('placar-BPAC11')), findsOneWidget);
+      await _fechar(t);
+      await _abrir(t, 'CSNA3');
+      expect(find.byKey(const Key('guia-CSNA3')), findsOneWidget);
     });
 
     testWidgets('comparação do BPAC11', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
+      await _abrir(t, 'BPAC11');
       for (final s in [
         'Último preço',
         'R\$ 56,90 em 26/11',
@@ -999,18 +1075,32 @@ void main() {
       t,
     ) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
+      await _abrir(t, 'TAEE11');
       expect(
         em('comparacao-TAEE11', 'Faixa dos alvos: R\$ 43,50'),
         findsOneWidget,
       );
+      await _fechar(t);
+      await _abrir(t, 'CSNA3');
       expect(find.byKey(const Key('comparacao-CSNA3')), findsNothing);
     });
 
     testWidgets('comparação: potencial, faixa e último preço (mapas)', (
       t,
     ) async {
-      Future<void> monta(Map<String, Object?> esp, {Object? preco}) =>
-          montarComponente(t, _vista(um(esp, preco: preco)), tamanho: _pcAlto);
+      // Monta e abre o ativo; a janela fecha antes da próxima montagem.
+      var aberto = false;
+      Future<void> monta(Map<String, Object?> esp, {Object? preco}) async {
+        if (aberto) await _fechar(t);
+        await montarComponente(
+          t,
+          _vista(um(esp, preco: preco)),
+          tamanho: _pcAlto,
+        );
+        await _abrir(t, 'ZZZ3');
+        aberto = true;
+      }
+
       const k = 'comparacao-ZZZ3';
       await monta({'alvoMedio': 'R\$ 9', 'potencialMedio': '-4,0%'});
       expect(
@@ -1045,6 +1135,7 @@ void main() {
 
     testWidgets('sub-cartão da casa do BPAC11', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
+      await _abrir(t, 'BPAC11');
       const k = 'casa-BPAC11-0';
       expect(em(k, 'Compra'), findsOneWidget);
       expect(em(k, 'Safra'), findsOneWidget);
@@ -1100,6 +1191,7 @@ void main() {
         ),
         tamanho: _pcAlto,
       );
+      await _abrir(t, 'ZZZ3');
       expect(em('casa-ZZZ3-0', 'Venda'), findsOneWidget);
       expect(em('casa-ZZZ3-0', 'O A indica VENDER.'), findsOneWidget);
       expect(
@@ -1148,6 +1240,7 @@ void main() {
         ),
         tamanho: _pcAlto,
       );
+      await _abrir(t, 'ZZZ3');
       expect(
         em('casa-ZZZ3-1', 'Neutro · alvo R\$ 10,00 · +5,0%'),
         findsOneWidget,
@@ -1158,12 +1251,7 @@ void main() {
     });
 
     testWidgets('sem os campos, nada do guia aparece', (t) async {
-      for (final f in [fixtureRelatorio(), fixtureRelatorio27()]) {
-        await montarComponente(
-          t,
-          _vista(Relatorio.deJson(f)),
-          tamanho: _pcAlto,
-        );
+      void nadaDoGuia(String onde) {
         for (final k in [
           'explicacao-preco-alvo',
           'guia-',
@@ -1177,10 +1265,20 @@ void main() {
                   (w.key! as ValueKey<String>).value.startsWith(k),
             ),
             findsNothing,
-            reason: k,
+            reason: '$onde: $k',
           );
         }
-        expect(find.text(explicacao), findsNothing);
+        expect(find.text(explicacao), findsNothing, reason: onde);
+      }
+
+      for (final f in [fixtureRelatorio(), fixtureRelatorio27()]) {
+        final r = Relatorio.deJson(f);
+        await montarComponente(t, _vista(r), tamanho: _pcAlto);
+        nadaDoGuia('vista');
+        // e no relatório aberto de cada ativo
+        await _percorrer(t, [
+          for (final a in ordenarParaExibicao(r.ativos)) a.ticker,
+        ], nadaDoGuia);
       }
     });
   });
@@ -1254,7 +1352,7 @@ void main() {
     const celularAlto = Size(360, 20000);
     Relatorio guia() => Relatorio.deJson(fixtureRelatorioGuia());
     final campo = find.byKey(const Key('filtro-busca'));
-    Finder cartao(String tk) => find.byKey(Key('cartao-$tk'));
+    Finder cartao(String tk) => find.byKey(Key('grade-$tk'));
     Finder linha(String tk) => find.byKey(Key('linha-resumo-$tk'));
 
     /// No celular os chips começam recolhidos atrás do botão "Filtros (N)".
@@ -1324,7 +1422,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Nenhum ativo com esses filtros'), findsOneWidget);
       expect(find.byKey(const Key('secao-g')), findsNothing);
-      expect(find.byType(CartaoAtivo), findsNothing);
+      expect(_cardsGrade, findsNothing);
       expect(find.text('0 de 23 ativos'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
@@ -1428,7 +1526,7 @@ void main() {
       );
       await abrir(t);
       expect(t.takeException(), isNull);
-      expect(find.byType(CartaoAtivo), findsWidgets);
+      expect(_cardsGrade, findsWidgets);
     });
 
     for (final tema in [TemaVisual.terminal, TemaVisual.moderno]) {
@@ -1448,7 +1546,7 @@ void main() {
         await t.tap(find.byKey(const Key('chip-leitura-mista')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
-        expect(find.byType(CartaoAtivo), findsWidgets);
+        expect(_cardsGrade, findsWidgets);
       });
     }
   });
