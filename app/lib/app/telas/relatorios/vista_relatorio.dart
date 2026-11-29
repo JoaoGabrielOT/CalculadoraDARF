@@ -1,7 +1,8 @@
 // Vista do Relatório de Abertura, com as seções a–k do pedido na ordem e a
-// paleta fixa do e-mail dentro dos cartões do tema. Os cartões dos ativos são
-// preguiçosos (a quantidade muda a cada relatório). Campo de texto ausente: a
-// linha some; valor ausente numa linha que precisa existir: "—".
+// paleta fixa do e-mail dentro dos cartões do tema. Os ativos vêm numa grade
+// de cards com linhas preguiçosas (a quantidade muda a cada relatório); o card
+// abre o relatório completo do ativo. Campo de texto ausente: a linha some;
+// valor ausente numa linha que precisa existir: "—".
 
 import 'package:flutter/material.dart';
 
@@ -12,9 +13,10 @@ import '../../../nucleo/relatorios/relatorio.dart';
 import '../../componentes/cartao.dart';
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
+import 'ativo_aberto.dart';
 import 'barra_filtros_relatorio.dart';
-import 'cartao_ativo.dart';
 import 'especialistas_ativo.dart';
+import 'grade_ativos.dart';
 import 'paleta_relatorio.dart';
 
 class VistaRelatorio extends StatefulWidget {
@@ -135,25 +137,26 @@ class _EstadoVista extends State<VistaRelatorio> {
           ),
           if (filtrados.isNotEmpty)
             bloco(_TabelaResumo(filtrados, idDestaques)),
-          // Cabeçalho de h; os cartões (preguiçosos) vêm logo abaixo.
+          // Cabeçalho de h; a grade (linhas preguiçosas) vem logo abaixo.
           bloco(
             KeyedSubtree(key: const Key('secao-h'), child: _titulo('Ativos')),
           ),
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: margem),
-            sliver: SliverList.builder(
-              itemCount: filtrados.length,
-              itemBuilder: (context, i) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: CartaoAtivo(
-                  filtrados[i],
-                  key: ObjectKey(filtrados[i]),
-                  aoAbrirLink: aoAbrirLink,
-                ),
+            sliver: SliverGradeAtivos(
+              ativos: filtrados,
+              destaques: idDestaques,
+              aoAbrir: (i) => abrirAtivo(
+                context,
+                ativos: filtrados,
+                indice: i,
+                aoAbrirLink: aoAbrirLink,
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 4)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: 16 - SliverGradeAtivos.espaco(context)),
+          ),
         ],
         if (edu != null &&
             [

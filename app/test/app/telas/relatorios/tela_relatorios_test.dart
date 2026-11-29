@@ -973,8 +973,8 @@ void main() {
       await t.tap(find.byKey(const Key('chip-carteira')));
       await t.pumpAndSettle();
       expect(find.text('1 de 22 ativos'), findsOneWidget);
-      expect(find.byKey(const Key('cartao-VALE3')), findsOneWidget);
-      expect(find.byKey(const Key('cartao-PETR4')), findsNothing);
+      expect(find.byKey(const Key('grade-VALE3')), findsOneWidget);
+      expect(find.byKey(const Key('grade-PETR4')), findsNothing);
     });
   });
 

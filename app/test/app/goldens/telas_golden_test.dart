@@ -583,15 +583,17 @@ void main() {
       }
     }
 
-    // Aba Relatórios rolada até os destaques (com a tabela) e até o cartão de
-    // um ativo em destaque.
+    // Aba Relatórios rolada até os destaques (com a tabela) e até a grade dos
+    // ativos; `cartao` e `guia` abrem pela grade o relatório de um ativo em
+    // destaque.
     for (final (variante, chave) in [
       ('destaques', 'secao-destaques'),
-      ('cartao', 'cartao-RENT3'),
-      ('guia', 'cartao-BPAC11'),
+      ('grade', 'secao-h'),
+      ('cartao', 'grade-RENT3'),
+      ('guia', 'grade-BPAC11'),
     ]) {
       for (final tema in _temas.entries) {
-        if (tema.key == 'moderno') continue;
+        if (tema.key == 'moderno' && variante != 'grade') continue;
         for (final tamanho in _tamanhos.entries) {
           final nome = 'relatorios_${variante}_${tema.key}_${tamanho.key}';
           testWidgets(nome, (t) async {
@@ -618,6 +620,11 @@ void main() {
                 await t.pumpAndSettle();
               }
               await Scrollable.ensureVisible(t.element(alvo), alignment: 0.05);
+              await t.pumpAndSettle();
+              if (chave.startsWith('grade-')) {
+                await t.tap(alvo);
+                await t.pumpAndSettle();
+              }
               await _decodificarImagens(t);
               await expectLater(
                 find.byKey(chaveCaptura),
