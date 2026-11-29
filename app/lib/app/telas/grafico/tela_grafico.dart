@@ -26,7 +26,8 @@ const _textoMouse =
 
 /// Abre o gráfico de [ticker]. As ações voltam ao radar pelos callbacks, depois
 /// de fechar o gráfico; um botão só aparece se o callback existe ([aoVender]
-/// nulo = ticker sem custódia). [amigo] e [jaTenho] decidem o "Meu radar".
+/// nulo = ticker sem custódia). [jaTenho] decide o "Meu radar" (ativo do
+/// radar do amigo, ou fora do radar, que não tenho).
 Future<void> abrirGrafico(
   BuildContext c, {
   required String ticker,
@@ -193,7 +194,7 @@ class _Conteudo extends StatelessWidget {
       _Acoes(
         mostrarComprar: !amigo && aoComprar != null,
         mostrarVender: !amigo && aoVender != null,
-        mostrarImportar: amigo && !jaTenho && aoImportar != null,
+        mostrarImportar: !jaTenho && aoImportar != null,
         aoComprar: aoComprar,
         aoVender: aoVender,
         aoImportar: aoImportar,

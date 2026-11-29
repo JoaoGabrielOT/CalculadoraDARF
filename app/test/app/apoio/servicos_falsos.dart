@@ -786,10 +786,21 @@ class ServicosFalsos implements ServicosApp {
   List<String>? ultimaOrdemRadar;
   List<ItemRadar>? ultimaImportacao;
 
+  /// Quando preenchido, `radar` responde por ele (para deixar o `Future`
+  /// pendente).
+  Future<VisaoRadar> Function(String? amigo)? radarFn;
+
   @override
-  Future<VisaoRadar> radar({String? amigo}) => _chamar('radar', [
-    amigo,
-  ], () => amigo == null ? visaoRadar : visaoRadarAmigo ?? visaoRadar);
+  Future<VisaoRadar> radar({String? amigo}) {
+    final fn = radarFn;
+    if (fn != null) {
+      chamadas.add('radar($amigo)');
+      return fn(amigo);
+    }
+    return _chamar('radar', [
+      amigo,
+    ], () => amigo == null ? visaoRadar : visaoRadarAmigo ?? visaoRadar);
+  }
 
   @override
   Future<ItemRadar> adicionarRadar(String ticker) =>

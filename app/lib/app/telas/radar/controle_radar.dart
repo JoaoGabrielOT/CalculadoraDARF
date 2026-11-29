@@ -340,9 +340,17 @@ class ControleRadar extends ChangeNotifier {
     await recarregar();
   }
 
-  Future<void> importar(BuildContext c, String ticker) async {
-    final item = itens.where((i) => i.ticker == ticker).firstOrNull;
-    if (item == null || _ocupado) return;
+  /// Põe [ticker] no meu radar: um ativo do radar do amigo ou, pedido pelo
+  /// relatório, um que não está na lista (com o [nome] do relatório).
+  Future<void> importar(
+    BuildContext c,
+    String ticker, {
+    String nome = '',
+  }) async {
+    final item =
+        itens.where((i) => i.ticker == ticker).firstOrNull ??
+        ItemRadar(ticker: ticker, nome: nome, desde: '');
+    if (_ocupado) return;
     _ocupado = true;
     try {
       await _servicos.importarRadar([item]);

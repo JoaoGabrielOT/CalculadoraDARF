@@ -59,6 +59,7 @@ class _Corpo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controle = context.watch<ControleRadar>();
+    _abrirPedido(context, controle, aoAbrirGrafico);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: expandido(context)
@@ -66,6 +67,33 @@ class _Corpo extends StatelessWidget {
           : _Compacto(controle: controle, aoAbrirGrafico: aoAbrirGrafico),
     );
   }
+}
+
+/// "Ver no Radar" do relatório: a página do ativo abre como o toque na lista,
+/// com a aba na tela, o radar carregado e nada por cima (o relatório fecha o
+/// que estava aberto). Ativo fora da lista abre como um do radar do amigo que
+/// não tenho: com "Meu radar".
+void _abrirPedido(
+  BuildContext context,
+  ControleRadar controle,
+  AbrirGraficoRadar? abrir,
+) {
+  final pedido = context.select<EstadoApp, Object?>(
+    (e) => e.aba == Aba.radar ? e.radarPedido : null,
+  );
+  if (pedido == null) return;
+  final carregado =
+      !controle.carregando && (controle.visao != null || controle.erro != null);
+  if (!carregado || !(ModalRoute.isCurrentOf(context) ?? true)) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    final p = context.read<EstadoApp>().tomarRadarPedido();
+    if (p == null) return;
+    final item =
+        controle.itens.where((i) => i.ticker == p.ticker).firstOrNull ??
+        ItemRadar(ticker: p.ticker, nome: p.nome ?? '', desde: '');
+    _acoes(context, controle, item, abrir).aoAbrir();
+  });
 }
 
 /// O que cada botão da linha faz, pelo dono da lista.
@@ -82,12 +110,13 @@ AcoesRadar _acoes(
   final cotacao = controle.cotacoes[t];
   final dados = cotacao is CotacaoOk ? cotacao.dados : null;
   final nome = item.nome.isNotEmpty ? item.nome : (dados?.nome ?? '');
+  final naLista = controle.itens.any((i) => i.ticker == t);
   final comprar = amigo ? null : () => unawaited(controle.comprar(c, t));
   final vender = amigo || !(visao?.custodia.contains(t) ?? false)
       ? null
       : () => unawaited(controle.vender(c, t));
-  final importar = amigo && !meus.contains(t)
-      ? () => unawaited(controle.importar(c, t))
+  final importar = (amigo || !naLista) && !meus.contains(t)
+      ? () => unawaited(controle.importar(c, t, nome: nome))
       : null;
   return AcoesRadar(
     aoAbrir: () => abrir != null

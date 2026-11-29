@@ -213,6 +213,24 @@ class EstadoApp extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ativo pedido pelo relatório aberto ("Ver no Radar") que o Radar ainda
+  /// não abriu; [nome] é o do relatório, para quando o radar não o tem.
+  ({String ticker, String? nome})? radarPedido;
+
+  /// Abre a aba Radar, e nela a página de [ticker] como o toque na lista.
+  void abrirNoRadar(String ticker, {String? nome}) {
+    radarPedido = (ticker: ticker, nome: nome);
+    aba = Aba.radar;
+    notifyListeners();
+  }
+
+  /// O ativo pedido ao Radar, uma só vez.
+  ({String ticker, String? nome})? tomarRadarPedido() {
+    final pedido = radarPedido;
+    radarPedido = null;
+    return pedido;
+  }
+
   // --- notícias (a busca é do estado: acontece também com a aba fechada)
 
   /// Sobe a cada mudança que a tela de Notícias deve reler: evento dos
