@@ -22,7 +22,8 @@ typedef AbrirUrl = Future<void> Function(Uri url);
 const _msgLogin = 'O login não foi concluído.';
 const _msgCancelado = 'O login foi cancelado.';
 
-/// google_sync.py:178-179.
+/// google_sync.py:178-179. O texto da página difere de propósito do Python
+/// legado só no nome do app (Radar B3 em vez de Calculadora DARF).
 const paginaLoginConcluido =
     "<html><body style='font-family:sans-serif;text-align:center;padding:48px'>"
     '<h2>Login concluído</h2><p>Volte para o Radar B3.</p></body></html>';
