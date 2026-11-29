@@ -45,6 +45,10 @@ class ControleRelatorios extends ChangeNotifier {
   /// na fila do serviço o `atualizar` em curso).
   String? _pedido;
 
+  /// Pedido da notificação devolvido ao estado por falta de sessão; só a
+  /// entrada na aba ou a troca de conta o tomam de novo.
+  String? _devolvido;
+
   /// null enquanto a primeira leitura não chega.
   VisaoRelatorios? visao;
 
@@ -119,7 +123,9 @@ class ControleRelatorios extends ChangeNotifier {
     if (entrou || trocouConta) {
       unawaited(_carregarCarteira());
       unawaited(_atualizarNaAba());
-    } else if (naAba && _estado.relatorioPedido != null) {
+    } else if (naAba &&
+        _estado.relatorioPedido != null &&
+        _estado.relatorioPedido != _devolvido) {
       // toque na notificação com a aba já aberta
       unawaited(_atualizarNaAba());
     }
@@ -129,8 +135,19 @@ class ControleRelatorios extends ChangeNotifier {
   /// dispensa a faixa se ele estava nela).
   Future<void> _atualizarNaAba() async {
     final pedido = _estado.tomarRelatorioPedido();
+    _devolvido = null;
     await atualizar();
     if (pedido == null || _descartado) return;
+    final v = visao;
+    if (v == null || !v.itens.any((r) => r.nome == pedido)) {
+      // partida a frio pelo toque antes da sessão: a listagem da troca de
+      // conta abre; com a pasta listada e sem ele, fica o padrão
+      if (v?.situacao != SituacaoRelatorios.ok) {
+        _devolvido = pedido;
+        _estado.devolverRelatorioPedido(pedido);
+      }
+      return;
+    }
     final novo = _estado.relatoriosNovos.any((r) => r.nome == pedido);
     if (await _abrir(pedido, escolha: true) && novo) {
       await _estado.dispensarRelatoriosNovos();

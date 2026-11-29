@@ -580,8 +580,9 @@ class EstadoApp extends ChangeNotifier {
       case EventoConta():
         final caiu = _comSessao(conta) && !_comSessao(e.conta);
         final outroEmail = conta.email != e.conta.email;
-        // a próxima listagem decide de novo
-        if (caiu || (outroEmail && _comSessao(conta))) _inscreverPush(false);
+        // a próxima listagem decide de novo; na partida o e-mail chega depois
+        // do token e não é troca de conta
+        if (caiu || (outroEmail && conta.email != null)) _inscreverPush(false);
         conta = e.conta;
         if (outroEmail) {
           // o aviso da outra conta não vale; o serviço já zerou o avisado
@@ -797,5 +798,11 @@ class EstadoApp extends ChangeNotifier {
     final nome = relatorioPedido;
     relatorioPedido = null;
     return nome;
+  }
+
+  /// Pedido tomado antes de haver sessão: volta para a listagem da troca de
+  /// conta, sem avisar ninguém (um toque novo prevalece).
+  void devolverRelatorioPedido(String nome) {
+    relatorioPedido ??= nome;
   }
 }

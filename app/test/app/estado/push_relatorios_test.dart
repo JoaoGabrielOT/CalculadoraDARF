@@ -30,9 +30,10 @@ Future<(EstadoApp, ServicosFalsos, PlataformaFalsa)> _criar({
   VisaoRelatorios? visao,
   PlataformaFalsa? plataforma,
   String? email = 'a@b.com',
+  bool temToken = false,
 }) async {
   final s = ServicosFalsos()
-    ..estadoConta = EstadoConta(email: email)
+    ..estadoConta = EstadoConta(email: email, temToken: temToken)
     ..visaoRelatorios = visao ?? _visao()
     ..estadoInicial = const EstadoInicial(
       mesInicial: '2026-11',
@@ -107,6 +108,14 @@ void main() {
       );
       await _soltar();
       expect(p.inscricoes, [true, false, true]);
+    });
+
+    test('o e-mail que chega na partida não sai do tópico', () async {
+      // a sessão guarda o e-mail só em memória: na partida há token sem e-mail
+      final (_, s, p) = await _criar(email: null, temToken: true);
+      s.eventosFalsos.add(const EventoConta(EstadoConta(email: 'a@b.com')));
+      await _soltar();
+      expect(p.inscricoes, [true]);
     });
 
     test('sair da conta sai do tópico', () async {

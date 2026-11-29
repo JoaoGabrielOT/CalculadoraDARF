@@ -53,12 +53,12 @@ object PushRelatorios {
             }
             return
         }
+        fcm.isAutoInitEnabled = false
         // nunca se inscreveu: sair geraria um token só para apagá-lo
         if (!prefs.getBoolean(CHAVE_INSCRITO, false)) {
             pronto(null)
             return
         }
-        fcm.isAutoInitEnabled = false
         fcm.unsubscribeFromTopic(TOPICO)
             .continueWithTask { fcm.deleteToken() }
             .addOnCompleteListener { tarefa ->
@@ -98,8 +98,12 @@ object PushRelatorios {
     fun repetido(pasta: String, nome: String): Boolean =
         nome <= lerCampo(pasta, "indice.json", "avisado") || nome <= lerCampo(pasta, "notificado.json", "ultimo")
 
-    /** Grava `notificado.json` em `.tmp` + rename, como `ArmazenamentoArquivos`. */
+    /**
+     * Grava `notificado.json` em `.tmp` + rename, como `ArmazenamentoArquivos`;
+     * um push atrasado de um relatório anterior não volta o `ultimo`.
+     */
     fun gravarNotificado(pasta: String, nome: String) {
+        if (nome <= lerCampo(pasta, "notificado.json", "ultimo")) return
         try {
             val f = File(pasta, "relatorios/notificado.json")
             f.parentFile?.mkdirs()

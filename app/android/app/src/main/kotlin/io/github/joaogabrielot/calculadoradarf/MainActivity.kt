@@ -57,10 +57,15 @@ class MainActivity : FlutterActivity() {
             }
         }
         canal = novo
+        meuCanal = novo
     }
 
+    /** O canal desta instância: outra activity recriada pode já ter o seu no estático. */
+    private var meuCanal: MethodChannel? = null
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        canal = null
+        if (canal === meuCanal) canal = null
+        meuCanal = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
