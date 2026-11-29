@@ -1,2 +1,2 @@
 /// Versão do aplicativo (comparada com a do GitHub pelo atualizador).
-const String versaoApp = '2.13.0';
+const String versaoApp = '2.14.0';
