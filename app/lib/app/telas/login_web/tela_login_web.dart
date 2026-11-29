@@ -110,7 +110,7 @@ class _TelaLoginWebState extends State<TelaLoginWeb> {
                 spacing: 16,
                 children: [
                   const Text(
-                    'Calculadora DARF',
+                    'Radar B3',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),

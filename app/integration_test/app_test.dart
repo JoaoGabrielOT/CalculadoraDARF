@@ -47,7 +47,7 @@ Finder _naLateral(String texto) => find.descendant(
 const _abas = {
   'apuracao': ('Apuração / DARF', 'Ativos comprados'),
   'caixa': ('Caixa', 'Aporte'),
-  'radar': ('Radar', 'Adicionar'),
+  'radar': ('Meu radar', 'Adicionar'),
   'noticias': ('Notícias', 'Notificar notícias relevantes'),
   'conta': ('Conta', 'Verificar atualização'),
 };
@@ -118,7 +118,7 @@ void main() {
       ),
     );
 
-    await ate(t, find.text('Calculadora DARF'));
+    await ate(t, find.text('Radar B3'));
     // a compra gravada no disco chegou pela ponte do isolate
     await ate(t, find.text('PETR4'));
 
@@ -169,7 +169,7 @@ void main() {
     await assentar(t);
 
     // radar rolando enquanto as cotações falham: a mensagem fica na linha
-    await t.tap(_naLateral('Radar'));
+    await t.tap(_naLateral('Meu radar'));
     await ate(t, find.text('Adicionar'));
     await t.scrollUntilVisible(
       find.text('LREN3'),

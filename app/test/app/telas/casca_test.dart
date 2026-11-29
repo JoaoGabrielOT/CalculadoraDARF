@@ -110,7 +110,7 @@ void main() {
     await montarApp(t);
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Calculadora DARF'), findsOneWidget);
+    expect(find.text('Radar B3'), findsOneWidget);
     expect(find.text('Ações e BDRs · apuração mensal de IR'), findsOneWidget);
     expect(find.textContaining('Saldo: '), findsOneWidget);
     expect(find.text('○ Google não conectado'), findsOneWidget);
@@ -535,17 +535,17 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Calculadora DARF'),
+        matching: find.text('Radar B3'),
       ),
       findsOneWidget,
     );
-    for (final r in ['Apuração', 'Caixa', 'Radar', 'Notícias', 'Conta']) {
+    for (final r in ['Apuração', 'Caixa', 'Meu radar', 'Notícias', 'Conta']) {
       expect(_naBarra(r), findsOneWidget);
     }
   });
 
   group('seis abas, Relatórios entre Notícias e Conta', () {
-    const ordem = ['Apuração', 'Caixa', 'Radar', 'Notícias', 'Relatórios'];
+    const ordem = ['Apuração', 'Caixa', 'Meu radar', 'Notícias', 'Relatórios'];
 
     List<String> rotulos(WidgetTester t, Type barra) => [
       for (final e
@@ -675,7 +675,7 @@ void main() {
   testWidgets('tocar nas abas troca a tela', (t) async {
     await montarApp(t, tamanho: _pequeno);
     expect(_estado(t).aba, Aba.apuracao);
-    await t.tap(_naBarra('Radar'));
+    await t.tap(_naBarra('Meu radar'));
     await t.pumpAndSettle();
     expect(_estado(t).aba, Aba.radar);
     expect(find.byType(TelaRadar), findsOneWidget);
@@ -839,7 +839,7 @@ void main() {
     'redimensionar atravessando 840 mantém a aba e o estado da tela',
     (t) async {
       await montarApp(t, tela: Casca(telaDaAba: _Contador.new));
-      await t.tap(_naLateral('Radar'));
+      await t.tap(_naLateral('Meu radar'));
       await t.pumpAndSettle();
       await t.tap(find.text('radar: 0'));
       await t.pump();

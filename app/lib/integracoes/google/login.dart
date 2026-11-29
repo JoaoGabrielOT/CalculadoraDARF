@@ -25,7 +25,7 @@ const _msgCancelado = 'O login foi cancelado.';
 /// google_sync.py:178-179.
 const paginaLoginConcluido =
     "<html><body style='font-family:sans-serif;text-align:center;padding:48px'>"
-    '<h2>Login concluído</h2><p>Volte para a Calculadora DARF.</p></body></html>';
+    '<h2>Login concluído</h2><p>Volte para o Radar B3.</p></body></html>';
 
 /// `secrets.token_urlsafe(n)`: n bytes aleatórios em base64url sem `=`.
 String _tokenUrlsafe(Random aleatorio, int bytes) => base64Url

@@ -193,7 +193,7 @@ class _AppMaterial extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final app = MaterialApp(
-            title: 'Calculadora DARF',
+            title: 'Radar B3',
             debugShowCheckedModeBanner: false,
             locale: const Locale('pt', 'BR'),
             supportedLocales: const [Locale('pt', 'BR')],
@@ -241,7 +241,7 @@ class AppFalhaInicial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Calculadora DARF',
+    title: 'Radar B3',
     debugShowCheckedModeBanner: false,
     theme: temaDe(TemaVisual.claro),
     home: CorpoFalha(mensagem, aoTentar: aoTentar),
