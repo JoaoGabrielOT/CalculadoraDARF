@@ -1,30 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ícone pequeno monocromático da notificação (radar B3: anel com abertura, $, ponto e varredura). -->
+<!-- Ícone pequeno monocromático da notificação (carteira B3: silhueta da carteira com uma nota saindo por cima e o fecho vazado). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M17.6,8.76A6.47,6.47 0 1 1 15.24,6.4"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.5" />
-    <path
-        android:pathData="M13.4,10.6L15.1,8.9"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="0.8"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M12,8.55L12,15.9"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M13.57,10.88C13.57,10.12 12.9,9.79 12,9.79C11.03,9.79 10.39,10.24 10.39,10.99C10.39,11.78 11.14,12 12,12.22C12.94,12.45 13.61,12.71 13.61,13.54C13.61,14.29 12.97,14.66 12,14.66C11.03,14.66 10.39,14.29 10.39,13.46"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,3.5L17,3.5L17,8.5L7,8.5Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M15,7.5A1.5,1.5 0 1 0 18,7.5A1.5,1.5 0 1 0 15,7.5Z" />
+        android:fillType="evenOdd"
+        android:pathData="M5,10.5L19,10.5Q21.5,10.5 21.5,13L21.5,18Q21.5,20.5 19,20.5L5,20.5Q2.5,20.5 2.5,18L2.5,13Q2.5,10.5 5,10.5ZM17.5,13.75A1.75,1.75 0 1 0 17.5,17.25A1.75,1.75 0 1 0 17.5,13.75Z" />
 </vector>
