@@ -36,9 +36,9 @@ def renderizar(svg, saida, lado, arredondar=False, esconder=None):
 
 
 def main():
-    cheio = os.path.join(MARCA, 'radar-b3.svg')
-    peq = os.path.join(MARCA, 'radar-b3-16.svg')
-    mono = os.path.join(MARCA, 'radar-b3-mono.svg')
+    cheio = os.path.join(MARCA, 'carteira-b3.svg')
+    peq = os.path.join(MARCA, 'carteira-b3-16.svg')
+    mono = os.path.join(MARCA, 'carteira-b3-mono.svg')
     renderizar(cheio, os.path.join(ASSETS, 'logo.png'), 1024, arredondar=True)
     renderizar(cheio, os.path.join(ASSETS, 'icone_janela.png'), 256, arredondar=True)
     renderizar(peq, os.path.join(ASSETS, 'icone_pequeno.png'), 1024, arredondar=True)

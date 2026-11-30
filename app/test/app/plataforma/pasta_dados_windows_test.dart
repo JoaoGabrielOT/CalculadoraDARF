@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 // ProductName do recurso de versão do exe: %APPDATA%\<CompanyName>\<ProductName>.
 // Mudar qualquer um dos dois muda a pasta, e o app abre sem os dados de quem
 // já usa (o instalador e a migração da 1.12 também gravam nessa pasta).
-// O nome exibido (Radar B3) fica no FileDescription, que não afeta a pasta.
+// O nome exibido (Carteira B3) fica no FileDescription, que não afeta a pasta.
 void main() {
   final rc = File('windows/runner/Runner.rc').readAsStringSync();
 
@@ -22,6 +22,6 @@ void main() {
   });
 
   test('FileDescription mostra o nome novo', () {
-    expect(valor('FileDescription'), 'Radar B3');
+    expect(valor('FileDescription'), 'Carteira B3');
   });
 }

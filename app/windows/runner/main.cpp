@@ -71,7 +71,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(kLarguraInicial, kAlturaInicial);
   AjustarJanelaInicial(&origin, &size);
-  if (!window.Create(L"Radar B3", origin, size)) {
+  if (!window.Create(L"Carteira B3", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

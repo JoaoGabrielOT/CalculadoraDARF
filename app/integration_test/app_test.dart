@@ -118,7 +118,7 @@ void main() {
       ),
     );
 
-    await ate(t, find.text('Radar B3'));
+    await ate(t, find.text('Carteira B3'));
     // a compra gravada no disco chegou pela ponte do isolate
     await ate(t, find.text('PETR4'));
 

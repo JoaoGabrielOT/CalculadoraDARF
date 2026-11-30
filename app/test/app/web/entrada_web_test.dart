@@ -18,7 +18,7 @@ import '../apoio/plataforma_falsa.dart';
 import '../apoio/servicos_falsos.dart';
 
 const _textoOutraAba =
-    'O Radar B3 já está aberto em outra aba ou janela deste navegador. '
+    'A Carteira B3 já está aberta em outra aba ou janela deste navegador. '
     'Feche a outra e toque em "Tentar de novo".';
 final _pacote = 'v1.${'a' * 40}';
 

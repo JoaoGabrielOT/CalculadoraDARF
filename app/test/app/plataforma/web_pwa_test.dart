@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('manifesto da PWA', () {
     final m = jsonDecode(File('web/manifest.json').readAsStringSync()) as Map<String, dynamic>;
-    expect(m['name'], 'Radar B3');
-    expect(m['short_name'], 'Radar B3');
+    expect(m['name'], 'Carteira B3');
+    expect(m['short_name'], 'Carteira B3');
     expect(m['display'], 'standalone');
     expect(m['start_url'], './');
     expect(m['background_color'], '#0D1117');
@@ -27,8 +27,8 @@ void main() {
       'viewport-fit=cover',
       'rel="apple-touch-icon" href="icons/apple-touch-icon.png"',
       'apple-mobile-web-app-capable',
-      'apple-mobile-web-app-title" content="Radar B3"',
-      '<title>Radar B3</title>',
+      'apple-mobile-web-app-title" content="Carteira B3"',
+      '<title>Carteira B3</title>',
       'name="theme-color" content="#0D1117"',
     ]) {
       expect(h, contains(s));

@@ -90,14 +90,14 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "JoaoGabrielOT" "\0"
-            VALUE "FileDescription", "Radar B3" "\0"
+            VALUE "FileDescription", "Carteira B3" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "calculadoradarf" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 JoaoGabrielOT. All rights reserved." "\0"
             VALUE "OriginalFilename", "calculadoradarf.exe" "\0"
             // ProductName (com o CompanyName) define a pasta de dados do app:
             // %APPDATA%\JoaoGabrielOT\Calculadora DARF. Não mudar; o nome
-            // exibido "Radar B3" fica no FileDescription.
+            // exibido "Carteira B3" fica no FileDescription.
             VALUE "ProductName", "Calculadora DARF" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

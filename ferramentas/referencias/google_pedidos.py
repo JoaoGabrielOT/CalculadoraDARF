@@ -167,10 +167,10 @@ def _casos_drive():
 
 
 def _renomear(valor):
-    """O Flutter renomeou o app para Radar B3 e o Python legado continua Calculadora DARF: o texto do convite
+    """O Flutter renomeou o app para Carteira B3 e o Python legado continua Calculadora DARF: o texto do convite
     (google_sync.py) é trocado depois de gerar, para a referência refletir o texto do Flutter."""
     if isinstance(valor, str):
-        return valor.replace("operações da Calculadora DARF", "operações do Radar B3")
+        return valor.replace("operações da Calculadora DARF", "operações da Carteira B3")
     if isinstance(valor, list):
         return [_renomear(v) for v in valor]
     if isinstance(valor, dict):

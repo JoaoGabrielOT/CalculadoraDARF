@@ -20,7 +20,7 @@ ServicosFalsos _comToken() =>
       ..estadoConta = const EstadoConta(temCredencial: true, temToken: true);
 
 CoresApp _cores(WidgetTester t) =>
-    CoresApp.de(t.element(find.text('Radar B3').first));
+    CoresApp.de(t.element(find.text('Carteira B3').first));
 
 void main() {
   testWidgets('MaterialApp em português do Brasil com o título do app', (
@@ -28,7 +28,7 @@ void main() {
   ) async {
     await montarApp(t);
     final app = t.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.title, 'Radar B3');
+    expect(app.title, 'Carteira B3');
     expect(app.locale, const Locale('pt', 'BR'));
     expect(find.byKey(chaveCaptura), findsOneWidget);
   });
@@ -63,7 +63,7 @@ void main() {
     await iniciarApp(servicos: s, plataforma: PlataformaFalsa());
     await t.pump(const Duration(seconds: 1));
     await t.pump();
-    expect(find.text('Radar B3'), findsWidgets);
+    expect(find.text('Carteira B3'), findsWidgets);
     expect(s.chamadas, contains('iniciar()'));
   });
 

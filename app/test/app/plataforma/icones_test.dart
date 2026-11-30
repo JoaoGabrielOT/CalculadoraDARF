@@ -18,6 +18,12 @@ const hashLauncherAntigo =
 const hashIcoAntigo =
     '29691c53afd7a38041db211b1dde7a848e581dc06e06efc31cbc746aee5ad649';
 
+// sha256 dos mesmos arquivos do ícone Radar B3 (2.15.0), substituído pelo da Carteira B3.
+const hashLauncherRadar =
+    '0ade5eda2d4fa27fd84484b3ae23454d281483897ebf66ef389e4ecb15ab5fe1';
+const hashIcoRadar =
+    '5413be8014e40b3c1fac5baaf51a2db3db9e6059534b519e609a162385b4a850';
+
 const camadas = {
   'mdpi': 108,
   'hdpi': 162,
@@ -110,6 +116,23 @@ void main() {
       isNot(hashIcoAntigo),
     );
   });
+  test('ic_launcher.png xxxhdpi não é o ícone do Radar B3', () {
+    expect(
+      sha256
+          .convert(
+            File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
+                .readAsBytesSync(),
+          )
+          .toString(),
+      isNot(hashLauncherRadar),
+    );
+  });
+  test('assets/icone.ico não é o ícone do Radar B3', () {
+    expect(
+      sha256.convert(File('../assets/icone.ico').readAsBytesSync()).toString(),
+      isNot(hashIcoRadar),
+    );
+  });
   test(
     'mipmap-anydpi-v26/ic_launcher.xml tem fundo, frente e monocromático',
     () {
@@ -154,17 +177,14 @@ void main() {
   for (final nome in ['foreground', 'monochrome']) {
     test('ic_launcher_$nome.png xxxhdpi tem margem transparente e centro', () {
       final img = decodePng(
-        File(
-          'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_$nome.png',
-        ).readAsBytesSync(),
+        File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_$nome.png')
+            .readAsBytesSync(),
       )!;
       final m = (img.width * 0.2).floor();
       var alfaBorda = 0;
       for (final p in img) {
-        final borda = p.x < m ||
-            p.y < m ||
-            p.x >= img.width - m ||
-            p.y >= img.height - m;
+        final borda =
+            p.x < m || p.y < m || p.x >= img.width - m || p.y >= img.height - m;
         if (borda && p.a > alfaBorda) alfaBorda = p.a.toInt();
       }
       expect(alfaBorda, 0);
