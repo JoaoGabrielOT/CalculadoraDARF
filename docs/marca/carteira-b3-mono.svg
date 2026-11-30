@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g id="fundo"></g>
+<g id="frente" fill="#fff" transform="translate(0 6)">
+<path fill-rule="evenodd" d="M98.6 193.4 L274.8 107.5 L313.4 186.6 L232.6 226.0 L114.5 226.0 Z M119.6 199.9 L267.0 128.0 L292.4 180.1 L198.3 226.0 L132.3 226.0 Z"/>
+<path fill-rule="evenodd" d="M187.4 178.3 L381.9 154.4 L390.7 226.0 L193.2 226.0 Z M205.1 191.2 L367.9 171.2 L374.6 226.0 L209.3 226.0 Z"/>
+<g transform="translate(206 190) rotate(-26)"><rect x="-62" y="-6" width="24" height="26" rx="3"/><rect x="-12" y="-20" width="24" height="40" rx="3"/><rect x="38" y="-12" width="24" height="32" rx="3"/></g>
+<g transform="translate(290 210) rotate(-7)"><polyline points="-62,18 -36,2 -16,10 14,-12 36,-4 62,-22" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path fill-rule="evenodd" d="M174 236 H324 A60 60 0 0 1 384 296 V316 A60 60 0 0 1 324 376 H174 A60 60 0 0 1 114 316 V296 A60 60 0 0 1 174 236 Z M322 242 H392 V330 A35 35 0 0 1 322 330 Z M330 250 H384 V330 A27 27 0 0 1 330 330 Z M357 291 A27 27 0 1 0 357 345 A27 27 0 1 0 357 291 Z M357 304 A14 14 0 1 0 357 332 A14 14 0 1 0 357 304 Z"/>
+</g>
+</svg>
