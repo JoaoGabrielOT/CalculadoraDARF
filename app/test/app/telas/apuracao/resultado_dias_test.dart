@@ -4,6 +4,7 @@ import 'package:calculadoradarf/app/estado/estado_app.dart';
 import 'package:calculadoradarf/app/regras/apresentacao.dart';
 import 'package:calculadoradarf/app/regras/resultado_dia.dart';
 import 'package:calculadoradarf/app/tema/cores_app.dart';
+import 'package:calculadoradarf/app/tema/tema_visual.dart';
 import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/telas/apuracao/resultado_dias.dart';
 import 'package:calculadoradarf/app/telas/apuracao/tela_apuracao.dart';
@@ -87,6 +88,7 @@ Future<ServicosFalsos> _montar(
   Size tamanho = _pc,
   String? amigo,
   ServicosFalsos? servicos,
+  TemaVisual tema = TemaVisual.claro,
 }) async {
   final s = servicos ?? ServicosFalsos();
   s.visoes[mes.mes] = visaoExemplo(mes, amigo: amigo);
@@ -95,6 +97,7 @@ Future<ServicosFalsos> _montar(
     servicos: s,
     plataforma: PlataformaFalsa(windows: tamanho == _pc),
     tamanho: tamanho,
+    tema: tema,
     tela: TelaApuracao(conteudo: _conteudo, sliversCompactos: _slivers),
   );
   await t.pumpAndSettle();
@@ -272,24 +275,38 @@ void main() {
     );
   });
 
-  testWidgets('linha do dia é clicável: cursor de mão e realce ao passar o '
-      'mouse', (t) async {
-    await _montar(t, _mesMisto());
-    final linha = find.byKey(const Key('dia-2026-10-05'));
-    final ink = t.widget<InkWell>(linha);
-    expect(ink.mouseCursor, SystemMouseCursors.click);
-    final cores = CoresApp.de(t.element(linha));
-    expect(ink.hoverColor, cores.chipFundo);
-    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(t.getCenter(linha));
-    await t.pumpAndSettle();
-    final material = find
-        .ancestor(of: linha, matching: find.byType(Material))
-        .first;
-    expect(t.renderObject(material), paints..rrect(color: cores.chipFundo));
-  });
+  for (final tema in [
+    TemaVisual.carteira,
+    TemaVisual.claro,
+    TemaVisual.terminal,
+    TemaVisual.moderno,
+  ]) {
+    testWidgets('linha do dia é clicável (${tema.chave}): cursor de mão e '
+        'realce visível ao passar o mouse', (t) async {
+      await _montar(t, _mesMisto(), tema: tema);
+      final linha = find.byKey(const Key('dia-2026-10-05'));
+      final ink = t.widget<InkWell>(linha);
+      expect(ink.mouseCursor, SystemMouseCursors.click);
+      final cores = CoresApp.de(t.element(linha));
+      final realce = ink.hoverColor!;
+      // o realce sobre o cartão tem de mudar a cor do fundo de forma visível
+      final sobre = Color.alphaBlend(realce, cores.cartao);
+      expect(sobre, isNot(cores.cartao));
+      expect(
+        (sobre.computeLuminance() - cores.cartao.computeLuminance()).abs(),
+        greaterThan(0.01),
+      );
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(t.getCenter(linha));
+      await t.pumpAndSettle();
+      final material = find
+          .ancestor(of: linha, matching: find.byType(Material))
+          .first;
+      expect(t.renderObject(material), paints..rrect(color: realce));
+    });
+  }
 
   testWidgets('só dias no azul: sem "Pior dia" nem "no vermelho"', (t) async {
     await _montar(t, _mesSoLucro());

@@ -122,7 +122,7 @@ class _LinhaDia extends StatelessWidget {
         key: Key('dia-${dia.data}'),
         borderRadius: BorderRadius.circular(8),
         mouseCursor: SystemMouseCursors.click,
-        hoverColor: c.chipFundo,
+        hoverColor: c.texto.withValues(alpha: .08),
         onTap: aoTocar,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
