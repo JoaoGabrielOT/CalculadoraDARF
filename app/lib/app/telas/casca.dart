@@ -155,7 +155,7 @@ class _CascaState extends State<Casca> {
             appBar: AppBar(
               backgroundColor: fundo,
               title: const Text(
-                'Radar B3',
+                'Carteira B3',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               actions: [
@@ -352,7 +352,7 @@ class _Cabecalho extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Radar B3',
+                  'Carteira B3',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),

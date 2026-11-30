@@ -452,7 +452,7 @@ jobs:
       - name: Publicar a release estável
         uses: softprops/action-gh-release@v2
         with:
-          name: Radar B3 ${{ needs.versao.outputs.versao }}
+          name: Carteira B3 ${{ needs.versao.outputs.versao }}
           files: |
             saida/CalculadoraDARF.exe
             saida/CalculadoraDARF.apk

@@ -17,7 +17,7 @@ class CorpoFalha extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Não foi possível iniciar o Radar B3.\n$mensagem',
+              'Não foi possível iniciar a Carteira B3.\n$mensagem',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

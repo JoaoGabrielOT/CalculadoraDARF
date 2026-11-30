@@ -110,7 +110,7 @@ void main() {
     await montarApp(t);
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Radar B3'), findsOneWidget);
+    expect(find.text('Carteira B3'), findsOneWidget);
     expect(find.text('Ações e BDRs · apuração mensal de IR'), findsOneWidget);
     expect(find.textContaining('Saldo: '), findsOneWidget);
     expect(find.text('○ Google não conectado'), findsOneWidget);
@@ -535,7 +535,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Radar B3'),
+        matching: find.text('Carteira B3'),
       ),
       findsOneWidget,
     );

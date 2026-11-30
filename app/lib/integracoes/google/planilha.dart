@@ -179,7 +179,7 @@ class PlanilhaGoogle {
       params: {
         'sendNotificationEmail': 'true',
         'emailMessage':
-            '${sessao.email} compartilhou as operações do Radar B3 com você.',
+            '${sessao.email} compartilhou as operações da Carteira B3 com você.',
       },
       json: {'role': 'reader', 'type': 'user', 'emailAddress': email},
     );

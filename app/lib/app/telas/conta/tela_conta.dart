@@ -731,7 +731,7 @@ class _BlocoSobre extends StatelessWidget {
         spacing: 8,
         children: [
           const Text(
-            'Radar B3',
+            'Carteira B3',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           Text('Versão $versaoApp', style: TextStyle(color: cores.textoSuave)),

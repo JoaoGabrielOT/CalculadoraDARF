@@ -33,14 +33,20 @@ Get-ChildItem $origem -Recurse -File | ForEach-Object { $hashesOrigem[$_.FullNam
 Copy-Item $Instalador (Join-Path $origemPai 'CalculadoraDARF.exe')
 Aviso "pasta 1.12 falsa criada em $origemPai"
 
-# 1a. atalhos do nome antigo (como os da 1.12): o [InstallDelete] os apaga na instalação, com ou sem a tarefa desktopicon
-$atalhoAntigo = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Calculadora DARF.lnk'
-$atalhoAntigoDesktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Calculadora DARF.lnk'
-foreach ($a in $atalhoAntigo, $atalhoAntigoDesktop) {
+# 1a. atalhos dos nomes antigos (Calculadora DARF da 1.12 e Radar B3 da 2.15): o [InstallDelete] os apaga na instalação, com ou sem a tarefa desktopicon
+$iniciar = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+$desktop = [Environment]::GetFolderPath('Desktop')
+$atalhosAntigos = @(
+  (Join-Path $iniciar 'Calculadora DARF.lnk'),
+  (Join-Path $desktop 'Calculadora DARF.lnk'),
+  (Join-Path $iniciar 'Radar B3.lnk'),
+  (Join-Path $desktop 'Radar B3.lnk')
+)
+foreach ($a in $atalhosAntigos) {
   New-Item -ItemType File -Force -Path $a | Out-Null
   if (-not (Test-Path $a)) { Falhar "não consegui criar o atalho antigo de teste: $a" }
 }
-Aviso 'atalhos antigos de teste criados (menu Iniciar e área de trabalho)'
+Aviso 'atalhos antigos de teste criados (menu Iniciar e área de trabalho, nomes Calculadora DARF e Radar B3)'
 
 # 2. instalação silenciosa (só o processo do instalador; o app aberto pelo [Run] segue vivo)
 $p = Start-Process -FilePath (Join-Path $origemPai 'CalculadoraDARF.exe') `
@@ -55,10 +61,10 @@ foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
   if (-not (Test-Path (Join-Path $pastaInstalada $dll))) { Falhar "$dll ausente ao lado do exe instalado" }
 }
 Aviso 'exe e as DLLs msvcp140, vcruntime140 e vcruntime140_1 instalados'
-$atalho = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Radar B3.lnk'
+$atalho = Join-Path $iniciar 'Carteira B3.lnk'
 if (-not (Test-Path $atalho)) { Falhar "atalho ausente: $atalho" }
 Aviso 'atalho do menu Iniciar criado'
-foreach ($a in $atalhoAntigo, $atalhoAntigoDesktop) {
+foreach ($a in $atalhosAntigos) {
   if (Test-Path $a) { Falhar "atalho antigo ainda existe: $a" }
 }
 Aviso 'atalhos antigos removidos pelo [InstallDelete]'
