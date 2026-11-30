@@ -33,3 +33,7 @@ Acumulado do ano; variação diária não realizada da carteira; mudanças na pl
 
 ## Para o construtor
 Ponto exato de inserção na tela, nomes dos widgets e a função pura de agrupamento (testável, no núcleo ou em `app/regras/`). Versão 2.17.0.
+
+## Ajuste 2.17.1 (pedido do dono)
+- O total do mês fica rotulado como **após taxas** ("Total do mês (após taxas)") e ganha uma linha de conferência logo abaixo: "Bruto R$ X − taxas R$ Y = R$ Z", onde X é a soma de `bruto` das vendas do mês (o mesmo "Lucro bruto" do topo), Z é o total do mês e Y = X − Z (taxas B3 + corretagem), para a conta fechar no centavo.
+- No PC, cada linha de dia mostra que é clicável: ao passar o mouse, o ponteiro vira a mãozinha (`SystemMouseCursors.click`) e o fundo da linha muda de cor (realce do tema); o mesmo vale para o toque no celular (efeito de toque).
