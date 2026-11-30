@@ -23,6 +23,36 @@ Color corVariacao(BuildContext context, double? v) {
 /// onde ela não existe, o motor usa a reserva do sistema.
 const _simbolos = ['Segoe UI Symbol'];
 
+// Carteira (padrão): couro do ícone, cédulas creme, verde de alta. Contraste
+// sobre fundo/cartão/superfícies (pior caso #34261b): texto 12,2:1, suave
+// 6,1:1, alta 6,7:1, queda 4,6:1, aviso 6,7:1; botão #1a120c sobre o
+// caramelo 6,4:1; nav e chip ativos 9,8:1. Borda de campo clareada de #7a6250
+// para #8a735f, 3,3:1 (WCAG 1.4.11).
+const _carteira = CoresApp(
+  fundo: Color(0xFF1A120C),
+  cartao: Color(0xFF241912),
+  cartaoBorda: Color(0xFF3D2B1F),
+  sombraCartao: [],
+  raioCartao: 14,
+  texto: Color(0xFFF3E9DA),
+  textoSuave: Color(0xFFB9A48C),
+  alta: Color(0xFF4CC764),
+  queda: Color(0xFFF0645A),
+  seloAltaFundo: Color.fromRGBO(76, 199, 100, .16),
+  seloQuedaFundo: Color.fromRGBO(240, 100, 90, .16),
+  aviso: Color(0xFFE0A53B),
+  destaque: Color(0xFFC98B4F),
+  chipFundo: Color(0xFF241912),
+  chipTexto: Color(0xFFC7B39A),
+  chipAtivoFundo: Color(0xFFE8B27A),
+  chipAtivoTexto: Color(0xFF1A120C),
+  bordaCampo: Color(0xFF8A735F),
+  linha: Color(0xFF2E2118),
+  logoFundo: Color.fromRGBO(243, 233, 218, .10),
+  navAtivo: Color(0xFFE8B27A),
+  densa: false,
+);
+
 const _terminal = CoresApp(
   fundo: Color(0xFF0D1117),
   cartao: Color(0xFF161B22),
@@ -128,6 +158,14 @@ class _Superficies {
   final Color surface, lowest, low, mid, high, highest;
 }
 
+const _supCarteira = _Superficies(
+  Color(0xFF241912),
+  Color(0xFF140E09),
+  Color(0xFF1E150F),
+  Color(0xFF241912),
+  Color(0xFF2C1F16),
+  Color(0xFF34261B),
+);
 const _supTerminal = _Superficies(
   Color(0xFF161B22),
   Color(0xFF0D1117),
@@ -158,6 +196,13 @@ const _supModerno = _Superficies(
 /// consultar) cai no Claro.
 ThemeData temaDe(TemaVisual resolvido) {
   return switch (resolvido) {
+    // Carteira: texto escuro sobre o caramelo, como o Terminal.
+    TemaVisual.carteira => _montar(
+      _carteira,
+      _supCarteira,
+      Brightness.dark,
+      _carteira.fundo,
+    ),
     // Terminal: texto escuro sobre o verde de destaque (contraste AA).
     TemaVisual.terminal => _montar(
       _terminal,

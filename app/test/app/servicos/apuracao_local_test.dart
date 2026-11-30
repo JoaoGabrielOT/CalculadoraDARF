@@ -98,7 +98,7 @@ void main() {
         expect(e.mesInicial, repo.mesInicial());
         expect(e.mesesComDados, ['2026-10']);
         expect(e.erroConfig, isNull);
-        expect(e.preferencias.tema, TemaVisual.automatico);
+        expect(e.preferencias.tema, TemaVisual.carteira);
         expect(e.preferencias.notificarNoticias, isTrue);
         expect(e.preferencias.ordemRadar, 'manual');
       },
@@ -346,6 +346,18 @@ void main() {
       expect(e.preferencias.ordemRadar, 'alta');
       expect(await agendamentos(), 0);
     });
+  });
+
+  group('tema salvo antes do Carteira virar o padrão', () {
+    for (final chave in ['automatico', 'terminal', 'claro', 'moderno']) {
+      test('$chave continua valendo', () async {
+        final cfg = repo.lerConfig()..extras['tema_visual'] = chave;
+        repo.gravarConfig(cfg, carimbar: false);
+        final e = await servicos.iniciar();
+        expect(e.preferencias.tema, TemaVisual.daChave(chave));
+        expect(e.preferencias.tema.chave, chave);
+      });
+    }
   });
 
   group('config ilegível por conteúdo', () {

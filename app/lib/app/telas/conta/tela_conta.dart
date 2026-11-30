@@ -483,7 +483,7 @@ class _BlocoConfiguracoes extends StatelessWidget {
   }
 }
 
-/// Quatro opções não cabem lado a lado em 360 px: no celular vira caixa.
+/// Cinco opções não cabem lado a lado em 360 px: no celular vira caixa.
 class _SeletorTema extends StatelessWidget {
   const _SeletorTema({required this.tema, required this.aoMudar});
 
