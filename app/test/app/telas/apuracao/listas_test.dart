@@ -77,6 +77,17 @@ Finder _celula(String id, int coluna) => find.descendant(
 String _textoCelula(WidgetTester t, String id, int coluna) =>
     t.widget<Text>(_celula(id, coluna)).data!;
 
+/// Rola a página até o [alvo] aparecer (o cartão Resultado por dia empurra as
+/// vendas para baixo).
+Future<void> _rolarAte(WidgetTester t, Finder alvo) async {
+  await t.scrollUntilVisible(
+    alvo,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await t.pumpAndSettle();
+}
+
 Finder _item(String texto) => find.widgetWithText(PopupMenuItem<String>, texto);
 
 double _y(WidgetTester t, String texto) =>
@@ -828,7 +839,7 @@ void main() {
       final situacao = find.byType(Segmentado<String>);
       expect(situacao, findsOneWidget);
       expect(t.widget<Segmentado<String>>(situacao).compacto, isTrue);
-      await t.ensureVisible(find.byKey(const Key('busca-lotes')));
+      await _rolarAte(t, find.byKey(const Key('busca-lotes')));
       await t.pumpAndSettle();
       // o título cabe inteiro: Registrar venda vira ícone no celular
       final titulo = t.renderObject<RenderParagraph>(
@@ -867,7 +878,7 @@ void main() {
       t,
     ) async {
       await _montar(t, tamanho: tamanho, windows: false);
-      await t.ensureVisible(find.byKey(const Key('busca-lotes')));
+      await _rolarAte(t, find.byKey(const Key('busca-lotes')));
       await t.pumpAndSettle();
       final situacao = find.byType(Segmentado<String>);
       expect(
@@ -948,6 +959,7 @@ void main() {
     expect(find.byKey(const Key('linha-G1.1')), findsNothing);
     expect(_textoCelula(t, 'G1', 0), '▸ ITUB4');
     expect(_textoCelula(t, 'G1', 3), '16');
+    await _rolarAte(t, find.byKey(const Key('linha-G1')));
     await t.tap(find.byKey(const Key('linha-G1')));
     // o toque único espera o prazo do duplo toque
     await t.pump(const Duration(milliseconds: 400));
@@ -961,9 +973,11 @@ void main() {
     final s = ServicosFalsos();
     s.visoes['2026-10'] = visaoExemplo(mesComGrupo());
     await _montar(t, servicos: s);
+    await _rolarAte(t, find.byKey(const Key('linha-G1')));
     await t.tap(find.byKey(const Key('linha-G1')));
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
+    await _rolarAte(t, find.byKey(const Key('linha-G1.2')));
     await t.tap(find.byKey(const Key('linha-G1.2')));
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
@@ -1000,6 +1014,7 @@ void main() {
     await _montar(t, servicos: s, tamanho: _celular, windows: false);
     expect(find.byKey(const Key('cartao-venda-G1')), findsOneWidget);
     expect(find.byKey(const Key('parte-venda-G1.1')), findsNothing);
+    await _rolarAte(t, find.byKey(const Key('expandir-venda-G1')));
     await t.tap(find.byKey(const Key('expandir-venda-G1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('parte-venda-G1.1')), findsOneWidget);

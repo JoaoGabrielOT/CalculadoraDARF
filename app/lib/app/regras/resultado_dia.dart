@@ -48,7 +48,7 @@ ResumoDias resumirPorDia(List<Operacao> ops) {
     (porData[o.data] ??= []).add(o);
   }
   final dias = [
-    for (final data in porData.keys.toList()..sort())
+    for (final data in ordenadoPor(porData.keys.toList(), (d) => [d]))
       ResultadoDia(
         data: data,
         liquido: arredondar(

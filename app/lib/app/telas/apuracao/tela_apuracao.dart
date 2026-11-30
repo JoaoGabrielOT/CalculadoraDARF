@@ -22,6 +22,7 @@ import 'detalhamento.dart';
 import 'indicadores.dart';
 import 'lista_posicoes.dart';
 import 'lista_vendas.dart';
+import 'resultado_dias.dart';
 import 'menu_contexto.dart';
 
 class TelaApuracao extends StatelessWidget {
@@ -433,12 +434,19 @@ class _CartaoLink extends StatelessWidget {
 /// os dois cartões numa lista rolável (estreita, só as tabelas rolam na
 /// horizontal: [RolagemTabela]); compacto: cartões (a rolagem é da tela).
 Widget listasApuracao(BuildContext c) => ListView(
-  children: const [ListaAtivos(), SizedBox(height: 16), ListaVendas()],
+  children: const [
+    ListaAtivos(),
+    SizedBox(height: 16),
+    ResultadoPorDia(),
+    SizedBox(height: 16),
+    ListaVendas(),
+  ],
 );
 
 /// Conteúdo do celular: cartões das compras e vendas, montados sob demanda.
 List<Widget> listasSliversApuracao(BuildContext c) => const [
   ListaAtivos(sliver: true),
   SliverToBoxAdapter(child: SizedBox(height: 24)),
+  ResultadoPorDia(sliver: true),
   ListaVendas(sliver: true),
 ];
