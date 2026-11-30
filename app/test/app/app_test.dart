@@ -43,6 +43,18 @@ void main() {
     expect(_cores(t).destaque, const Color(0xFF1B1F2A)); // Claro
   });
 
+  testWidgets('sem tema salvo o app abre no Carteira', (t) async {
+    final s = ServicosFalsos();
+    s.estadoInicial = EstadoInicial(
+      mesInicial: s.mesAberto,
+      mesesComDados: s.meses,
+      preferencias: const Preferencias(),
+    );
+    await montarApp(t, servicos: s);
+    expect(_cores(t).fundo, const Color(0xFF1A120C));
+    expect(_cores(t).destaque, const Color(0xFFC98B4F));
+  });
+
   testWidgets('trocar o tema pelo estado vale na hora', (t) async {
     await montarApp(t, tema: TemaVisual.claro);
     expect(_cores(t).destaque, const Color(0xFF1B1F2A));

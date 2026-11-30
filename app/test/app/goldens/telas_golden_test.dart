@@ -1,4 +1,4 @@
-// Goldens das seis abas nos três temas, no PC (1366×768) e no celular
+// Goldens das seis abas nos quatro temas, no PC (1366×768) e no celular
 // (360×800). Serviços falsos com os dados de `dados_exemplo.dart`, relógio
 // fixo e logos/imagens de notícia gerados aqui como PNGs pequenos.
 @Tags(['golden'])
@@ -30,6 +30,7 @@ const _agora = 1761000000.123;
 const _tamanhos = {'pc': Size(1366, 768), 'celular': Size(360, 800)};
 
 const _temas = {
+  'carteira': TemaVisual.carteira,
   'terminal': TemaVisual.terminal,
   'claro': TemaVisual.claro,
   'moderno': TemaVisual.moderno,

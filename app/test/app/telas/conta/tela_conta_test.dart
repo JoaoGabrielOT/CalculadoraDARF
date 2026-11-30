@@ -310,20 +310,34 @@ void main() {
       expect(s.preferenciasSalvas!.tema, TemaVisual.terminal);
     });
 
-    testWidgets('PC: Tema é um Segmentado com os quatro temas e o escolhido '
-        'marcado', (t) async {
+    testWidgets('PC: Tema é um Segmentado com os cinco temas, Carteira '
+        'primeiro, e o escolhido marcado', (t) async {
       final s = _servicos();
       await _abrirConta(t, s);
       expect(find.byType(SeletorCaixa<TemaVisual>), findsNothing);
       final seg = find.byType(Segmentado<TemaVisual>);
       expect(seg, findsOneWidget);
       expect(t.getSize(seg).height, 40);
-      for (final r in ['Automático', 'Terminal', 'Claro', 'Moderno']) {
+      for (final r in [
+        'Carteira',
+        'Automático',
+        'Terminal',
+        'Claro',
+        'Moderno',
+      ]) {
         expect(
           find.descendant(of: seg, matching: find.text(r)),
           findsOneWidget,
         );
       }
+      expect(t.widget<Segmentado<TemaVisual>>(seg).opcoes.first, (
+        TemaVisual.carteira,
+        'Carteira',
+      ));
+      expect(
+        t.getTopLeft(find.byKey(const Key('tema-carteira'))).dx,
+        lessThan(t.getTopLeft(find.byKey(const Key('tema-automatico'))).dx),
+      );
       expect(t.widget<Segmentado<TemaVisual>>(seg).valor, TemaVisual.claro);
       await t.tap(find.byKey(const Key('tema-moderno')));
       await t.pumpAndSettle();
@@ -331,7 +345,7 @@ void main() {
       expect(s.preferenciasSalvas!.tema, TemaVisual.moderno);
     });
 
-    testWidgets('celular: Tema é um SeletorCaixa com os quatro temas no menu', (
+    testWidgets('celular: Tema é um SeletorCaixa com os cinco temas no menu', (
       t,
     ) async {
       final s = _servicos();
@@ -350,9 +364,19 @@ void main() {
       );
       await t.tap(caixa);
       await t.pumpAndSettle();
-      for (final k in ['automatico', 'terminal', 'claro', 'moderno']) {
+      for (final k in [
+        'carteira',
+        'automatico',
+        'terminal',
+        'claro',
+        'moderno',
+      ]) {
         expect(find.byKey(Key('tema-$k')), findsOneWidget);
       }
+      expect(
+        t.widget<SeletorCaixa<TemaVisual>>(caixa).itens.first.$1,
+        TemaVisual.carteira,
+      );
       await t.tap(find.byKey(const Key('tema-moderno')));
       await t.pumpAndSettle();
       expect(

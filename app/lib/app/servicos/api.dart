@@ -135,7 +135,7 @@ abstract interface class ServicosApp {
 /// Preferências por aparelho (`Config.extras`, nunca vão para a planilha).
 class Preferencias {
   const Preferencias({
-    this.tema = TemaVisual.automatico,
+    this.tema = TemaVisual.carteira,
     this.notificarNoticias = true,
     this.ordemRadar = 'manual',
   });

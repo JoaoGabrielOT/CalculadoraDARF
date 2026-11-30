@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/tema/cores_app.dart';
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
 import 'package:calculadoradarf/app/tema/temas.dart';
@@ -11,6 +12,7 @@ void main() {
     'o ✓ do chip selecionado usa o texto do chip ativo, em todos os temas',
     () {
       for (final v in [
+        TemaVisual.carteira,
         TemaVisual.terminal,
         TemaVisual.claro,
         TemaVisual.moderno,
@@ -112,13 +114,55 @@ void main() {
     );
   });
 
-  test('chave desconhecida vira automático', () {
-    expect(TemaVisual.daChave(null), TemaVisual.automatico);
-    expect(TemaVisual.daChave('Dark'), TemaVisual.automatico);
+  test('chave ausente ou desconhecida vira Carteira; a salva continua', () {
+    expect(TemaVisual.daChave(null), TemaVisual.carteira);
+    expect(TemaVisual.daChave('Dark'), TemaVisual.carteira);
     expect(TemaVisual.daChave('moderno'), TemaVisual.moderno);
+    for (final t in TemaVisual.values) {
+      expect(TemaVisual.daChave(t.chave), t);
+    }
+    expect(TemaVisual.daChave('automatico'), TemaVisual.automatico);
     expect(TemaVisual.moderno.rotulo, 'Moderno');
     expect(TemaVisual.automatico.rotulo, 'Automático');
     expect(TemaVisual.terminal.chave, 'terminal');
+  });
+
+  test('Carteira: primeiro da lista e padrão das preferências', () {
+    expect(TemaVisual.values.first, TemaVisual.carteira);
+    expect(TemaVisual.carteira.chave, 'carteira');
+    expect(TemaVisual.carteira.rotulo, 'Carteira');
+    expect(const Preferencias().tema, TemaVisual.carteira);
+    expect(
+      resolverTema(TemaVisual.carteira, Brightness.light),
+      TemaVisual.carteira,
+    );
+  });
+
+  test('Carteira: tema escuro de couro com as cores do spec', () {
+    final th = temaDe(TemaVisual.carteira);
+    final c = th.extension<CoresApp>()!;
+    expect(th.brightness, Brightness.dark);
+    expect(c.fundo, const Color(0xFF1A120C));
+    expect(c.cartao, const Color(0xFF241912));
+    expect(c.cartaoBorda, const Color(0xFF3D2B1F));
+    expect(c.linha, const Color(0xFF2E2118));
+    expect(c.texto, const Color(0xFFF3E9DA));
+    expect(c.textoSuave, const Color(0xFFB9A48C));
+    expect(
+      (c.alta, c.queda, c.aviso),
+      (
+        const Color(0xFF4CC764),
+        const Color(0xFFF0645A),
+        const Color(0xFFE0A53B),
+      ),
+    );
+    expect(c.destaque, const Color(0xFFC98B4F));
+    expect(th.colorScheme.onPrimary, const Color(0xFF1A120C));
+    expect(c.navAtivo, const Color(0xFFE8B27A));
+    expect(c.chipAtivoFundo, const Color(0xFFE8B27A));
+    expect(th.colorScheme.surfaceContainerLowest, const Color(0xFF140E09));
+    expect(th.colorScheme.surfaceContainerHighest, const Color(0xFF34261B));
+    expect(th.scaffoldBackgroundColor, c.fundo);
   });
 
   testWidgets('corVariacao: alta, queda e neutro', (tester) async {
@@ -156,6 +200,7 @@ void main() {
     }
 
     for (final tema in [
+      TemaVisual.carteira,
       TemaVisual.terminal,
       TemaVisual.claro,
       TemaVisual.moderno,
@@ -252,6 +297,7 @@ void main() {
 
   group('componentes usam as cores do tema', () {
     for (final tema in [
+      TemaVisual.carteira,
       TemaVisual.terminal,
       TemaVisual.claro,
       TemaVisual.moderno,
