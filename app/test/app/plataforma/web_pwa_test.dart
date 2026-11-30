@@ -10,8 +10,8 @@ void main() {
     expect(m['short_name'], 'Carteira B3');
     expect(m['display'], 'standalone');
     expect(m['start_url'], './');
-    expect(m['background_color'], '#0D1117');
-    expect(m['theme_color'], '#0D1117');
+    expect(m['background_color'], '#1A120C');
+    expect(m['theme_color'], '#1A120C');
     for (final i in (m['icons'] as List).cast<Map<String, dynamic>>()) {
       expect(
         File('web/${i['src']}').existsSync(),
@@ -29,7 +29,7 @@ void main() {
       'apple-mobile-web-app-capable',
       'apple-mobile-web-app-title" content="Carteira B3"',
       '<title>Carteira B3</title>',
-      'name="theme-color" content="#0D1117"',
+      'name="theme-color" content="#1A120C"',
     ]) {
       expect(h, contains(s));
     }
