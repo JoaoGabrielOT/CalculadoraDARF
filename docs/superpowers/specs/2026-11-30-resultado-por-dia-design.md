@@ -19,6 +19,7 @@ Resultado por dia                         10/2026
 - Contagem de vendas do dia; marca "day trade" quando alguma venda do dia é day trade.
 - Rodapé: total do mês (soma dos dias), dias positivos/negativos, melhor e pior dia (omitidos quando não fazem sentido, ex.: um dia só ou nenhum negativo).
 - Tocar num dia expande as vendas daquele dia (ticker, quantidade, resultado).
+- O cartão mostra o mês todo e não segue o filtro/busca de "Vendas do mês".
 - Mês sem vendas: estado vazio curto ("Nenhuma venda neste mês.").
 - Usa a apuração do mês já calculada, respeitando o método escolhido (por compra ou custo médio); funciona na visão de dados de amigo.
 - Visual do kit de controles e dos cartões existentes; legível no celular (360 px) e no PC; todos os temas, incluindo Carteira.

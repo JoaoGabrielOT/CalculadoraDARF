@@ -228,6 +228,42 @@ void main() {
     });
   }
 
+  testWidgets('venda de vários lotes: 1 venda, 1 linha com a qtd somada', (
+    t,
+  ) async {
+    final m = Mes(
+      mes: '2026-10',
+      lotes: [
+        _lote('A', 'ITUB4', '2026-10-02', 30, [
+          Venda(id: 'G1.1', data: '2026-10-03', qtd: 10, preco: 31),
+        ], qtd: 10),
+        _lote('B', 'ITUB4', '2026-10-02', 28, [
+          Venda(id: 'G1.2', data: '2026-10-03', qtd: 6, preco: 31),
+        ], qtd: 6),
+        _lote('C', 'VALE3', '2026-10-01', 60, [
+          Venda(id: 'V9', data: '2026-10-03', qtd: 5, preco: 61),
+        ], qtd: 5),
+      ],
+    );
+    await _montar(t, m);
+    final dia = find.byKey(const Key('dia-2026-10-03'));
+    expect(
+      find.descendant(of: dia, matching: find.textContaining('2 vendas')),
+      findsOneWidget,
+    );
+    await t.tap(dia);
+    await t.pumpAndSettle();
+    final detalhe = find.byKey(const Key('vendas-dia-2026-10-03'));
+    expect(
+      find.descendant(of: detalhe, matching: find.text('ITUB4 · 16 un.')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: detalhe, matching: find.textContaining('ITUB4')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('só dias no azul: sem "Pior dia" nem "no vermelho"', (t) async {
     await _montar(t, _mesSoLucro());
     expect(find.text('2 dias no azul'), findsOneWidget);

@@ -25,12 +25,14 @@ class ResultadoPorDia extends StatelessWidget {
     final Widget corpo = visao == null
         ? const SizedBox.shrink()
         : _Cartao(mes: visao.mes, resumo: resumirPorDia(visao.apuracao.ops));
-    return sliver
-        ? SliverPadding(
-            padding: const EdgeInsets.only(bottom: 24),
-            sliver: SliverToBoxAdapter(child: corpo),
-          )
-        : corpo;
+    if (!sliver) return corpo;
+    if (visao == null) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.only(bottom: 24),
+      sliver: SliverToBoxAdapter(child: corpo),
+    );
   }
 }
 
@@ -171,21 +173,21 @@ class _VendasDoDia extends StatelessWidget {
       child: Column(
         spacing: 4,
         children: [
-          for (final o in dia.ops)
+          for (final (i, g) in dia.grupos.indexed)
             Row(
               spacing: 8,
               children: [
                 Expanded(
                   child: Text(
-                    '${o.ticker} · ${o.qtd} un.',
+                    '${g.op.ticker} · ${g.op.qtd} un.',
                     style: TextStyle(fontSize: 12, color: c.textoSuave),
                   ),
                 ),
                 Text(
-                  brlComSinal(o.liquido),
+                  brlComSinal(dia.valores[i]),
                   style: TextStyle(
                     fontSize: 12,
-                    color: corVariacao(context, o.liquido),
+                    color: corVariacao(context, dia.valores[i]),
                   ),
                 ),
               ],

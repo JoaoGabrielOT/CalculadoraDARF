@@ -4,7 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 var _n = 0;
 
-Operacao _op(String data, double liquido, {bool dt = false, int? qtdDt}) {
+Operacao _op(
+  String data,
+  double liquido, {
+  bool dt = false,
+  int? qtdDt,
+  String? vendaId,
+}) {
   _n++;
   final o = Operacao(
     c: ResultadoVenda(
@@ -22,7 +28,7 @@ Operacao _op(String data, double liquido, {bool dt = false, int? qtdDt}) {
     qtd: 10,
     preco: 10,
     loteId: 'L$_n',
-    vendaId: 'V$_n',
+    vendaId: vendaId ?? 'V$_n',
   );
   o.qtdDt = qtdDt;
   return o;
@@ -80,6 +86,46 @@ void main() {
       expect(r.dias.first.vendas, 2);
       expect(r.dias.first.ops, hasLength(2));
       expect(r.dias.last.vendas, 1);
+    });
+
+    test('venda de vários lotes conta uma vez e mostra uma linha somada', () {
+      final r = resumirPorDia([
+        _op('2026-10-05', 10, vendaId: 'G1.1'),
+        _op('2026-10-05', 5, vendaId: 'G1.2'),
+        _op('2026-10-05', 1, vendaId: 'G1.3'),
+      ]);
+      final d = r.dias.single;
+      expect(d.vendas, 1);
+      expect(d.grupos, hasLength(1));
+      expect(d.grupos.single.op.qtd, 30);
+      expect(d.valores, [16]);
+      expect(d.liquido, 16);
+    });
+
+    test('duas vendas diferentes no mesmo dia contam duas', () {
+      final r = resumirPorDia([
+        _op('2026-10-05', 10, vendaId: 'G1.1'),
+        _op('2026-10-05', 5, vendaId: 'G1.2'),
+        _op('2026-10-05', 1, vendaId: 'V7'),
+      ]);
+      expect(r.dias.single.vendas, 2);
+      expect(r.dias.single.valores, [15, 1]);
+    });
+
+    test('linhas do dia somam o valor do dia (centavos)', () {
+      // 0,004 + 0,004 + 0,004: cada linha arredondada daria 0,00 (soma 0,00),
+      // mas 0,006 + 0,006 daria 0,01 + 0,01 contra 0,01 do dia
+      final r = resumirPorDia([
+        _op('2026-10-05', 0.006),
+        _op('2026-10-05', 0.006),
+        _op('2026-10-05', 10.004),
+      ]);
+      final d = r.dias.single;
+      final soma = d.valores.fold<double>(0, (s, v) => s + v);
+      expect((soma * 100).round(), (d.liquido * 100).round());
+      for (final v in d.valores) {
+        expect((v * 100).round() / 100, v);
+      }
     });
 
     test('dia zero não é positivo nem negativo', () {

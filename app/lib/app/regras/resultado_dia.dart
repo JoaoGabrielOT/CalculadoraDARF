@@ -2,6 +2,7 @@
 // (lucro realizado após taxas, antes do imposto). Sem Flutter nem IO.
 
 import '../../nucleo/nucleo.dart';
+import 'filtros.dart';
 
 /// Vendas de um dia e o resultado delas ([liquido] em centavos).
 class ResultadoDia {
@@ -11,13 +12,25 @@ class ResultadoDia {
     required this.vendas,
     required this.dayTrade,
     required this.ops,
+    required this.grupos,
+    required this.valores,
   });
 
   final String data;
   final double liquido;
+
+  /// Número de vendas (uma venda de vários lotes conta uma vez, como em
+  /// "Vendas do mês").
   final int vendas;
   final bool dayTrade;
   final List<Operacao> ops;
+
+  /// As vendas do dia, agrupadas como na lista "Vendas do mês".
+  final List<GrupoVenda> grupos;
+
+  /// Resultado de cada grupo em centavos, de modo que a soma bata com
+  /// [liquido] (o resto do arredondamento vai para o acumulado).
+  final List<double> valores;
 }
 
 /// Dias com venda, em ordem de data, e os totais do mês.
@@ -49,16 +62,7 @@ ResumoDias resumirPorDia(List<Operacao> ops) {
   }
   final dias = [
     for (final data in ordenadoPor(porData.keys.toList(), (d) => [d]))
-      ResultadoDia(
-        data: data,
-        liquido: arredondar(
-          porData[data]!.fold<double>(0, (s, o) => s + o.liquido),
-          2,
-        ),
-        vendas: porData[data]!.length,
-        dayTrade: porData[data]!.any((o) => o.dt || (o.qtdDt ?? 0) > 0),
-        ops: porData[data]!,
-      ),
+      _dia(data, porData[data]!),
   ];
   final total = arredondar(dias.fold<double>(0, (s, d) => s + d.liquido), 2);
   final positivos = dias.where((d) => d.liquido > 0).toList();
@@ -79,5 +83,28 @@ ResumoDias resumirPorDia(List<Operacao> ops) {
     negativos: negativos.length,
     melhor: extremo(positivos, true),
     pior: extremo(negativos, false),
+  );
+}
+
+ResultadoDia _dia(String data, List<Operacao> ops) {
+  final grupos = agruparVendas(ops);
+  // acumulado arredondado: cada linha é a diferença entre acumulados
+  final valores = <double>[];
+  var acum = 0.0;
+  var anterior = 0;
+  for (final g in grupos) {
+    acum += g.op.liquido;
+    final cents = (arredondar(acum, 2) * 100).round();
+    valores.add((cents - anterior) / 100);
+    anterior = cents;
+  }
+  return ResultadoDia(
+    data: data,
+    liquido: arredondar(ops.fold<double>(0, (s, o) => s + o.liquido), 2),
+    vendas: grupos.length,
+    dayTrade: ops.any((o) => o.dt || (o.qtdDt ?? 0) > 0),
+    ops: ops,
+    grupos: grupos,
+    valores: valores,
   );
 }
