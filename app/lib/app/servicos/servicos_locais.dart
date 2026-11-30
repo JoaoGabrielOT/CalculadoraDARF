@@ -108,8 +108,14 @@ class ServicosLocais implements ServicosApp {
   Preferencias _preferenciasDe(Config cfg) {
     final x = cfg.extras;
     final ordem = x['radar_ordem_lista'];
+    // 'automatico' sem marcador era o padrão até a 2.15, não uma escolha:
+    // vira o novo padrão (Carteira).
+    final semEscolha =
+        x['tema_visual'] == 'automatico' && x['tema_escolhido'] != true;
     return Preferencias(
-      tema: TemaVisual.daChave(x['tema_visual']),
+      tema: semEscolha
+          ? TemaVisual.carteira
+          : TemaVisual.daChave(x['tema_visual']),
       notificarNoticias: x['noticias_notificar'] is bool
           ? x['noticias_notificar']! as bool
           : true,
@@ -219,7 +225,12 @@ class ServicosLocais implements ServicosApp {
       throw ErroValidacao('Ordem do radar inválida.');
     }
     final cfg = lerConfigParaGravar(_repo);
-    cfg.extras['tema_visual'] = p.tema.chave;
+    // O tema só é gravado (com o marcador de escolha) quando muda em relação
+    // ao que valia; mexer em notícias ou na ordem do radar não o fixa.
+    if (p.tema != _preferenciasDe(cfg).tema) {
+      cfg.extras['tema_visual'] = p.tema.chave;
+      cfg.extras['tema_escolhido'] = true;
+    }
     cfg.extras['noticias_notificar'] = p.notificarNoticias;
     cfg.extras['radar_ordem_lista'] = p.ordemRadar;
     _repo.gravarConfig(cfg);

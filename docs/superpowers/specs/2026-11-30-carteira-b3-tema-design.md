@@ -11,6 +11,7 @@ O dono não gostou de "Radar B3" (2.15.0) e escolheu **Carteira B3**, com um íc
 ## Parte 2: tema "Carteira" (padrão)
 - Novo valor `TemaVisual.carteira` (chave `'carteira'`, rótulo `'Carteira'`), listado **primeiro** em Configurações.
 - **Padrão:** `TemaVisual.daChave` com chave ausente/desconhecida devolve `carteira`, e `Preferencias.tema` padrão é `carteira`. Quem escolheu outro tema explicitamente (chave salva em `Config.extras['tema_visual']`) continua com ele, inclusive "automatico".
+  - Migração única: `tema_visual == 'automatico'` sem o marcador `Config.extras['tema_escolhido'] == true` (o Automático era o padrão até a 2.15) é lido como `carteira`. O marcador só é gravado quando o tema salvo muda de fato (o serviço compara com o tema em vigor); mexer em notícias ou na ordem do radar não o grava. Qualquer outra chave salva vale como está.
 - Tema escuro de couro, a partir do ícone (o implementador pode ajustar para contraste AA, mantendo o caráter):
   - fundo `#1A120C`, cartão `#241912`, borda do cartão `#3D2B1F`, linha `#2E2118`;
   - texto `#F3E9DA` (creme das cédulas), texto suave `#B9A48C`;

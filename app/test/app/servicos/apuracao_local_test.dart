@@ -349,8 +349,8 @@ void main() {
   });
 
   group('tema salvo antes do Carteira virar o padrão', () {
-    for (final chave in ['automatico', 'terminal', 'claro', 'moderno']) {
-      test('$chave continua valendo', () async {
+    for (final chave in ['terminal', 'claro', 'moderno', 'carteira']) {
+      test('$chave sem marcador continua valendo', () async {
         final cfg = repo.lerConfig()..extras['tema_visual'] = chave;
         repo.gravarConfig(cfg, carimbar: false);
         final e = await servicos.iniciar();
@@ -358,6 +358,49 @@ void main() {
         expect(e.preferencias.tema.chave, chave);
       });
     }
+
+    test('automatico sem marcador vira carteira', () async {
+      final cfg = repo.lerConfig()..extras['tema_visual'] = 'automatico';
+      repo.gravarConfig(cfg, carimbar: false);
+      final e = await servicos.iniciar();
+      expect(e.preferencias.tema, TemaVisual.carteira);
+    });
+
+    test('automatico com marcador continua automatico', () async {
+      final cfg = repo.lerConfig()
+        ..extras['tema_visual'] = 'automatico'
+        ..extras['tema_escolhido'] = true;
+      repo.gravarConfig(cfg, carimbar: false);
+      final e = await servicos.iniciar();
+      expect(e.preferencias.tema, TemaVisual.automatico);
+    });
+
+    test('trocar o tema grava o marcador', () async {
+      await servicos.salvarPreferencias(
+        const Preferencias(tema: TemaVisual.automatico),
+      );
+      final x = repo.lerConfig().extras;
+      expect(x['tema_visual'], 'automatico');
+      expect(x['tema_escolhido'], true);
+      final e = await servicos.iniciar();
+      expect(e.preferencias.tema, TemaVisual.automatico);
+    });
+
+    test(
+      'mexer só em notícias e ordem do radar não grava o marcador',
+      () async {
+        final cfg = repo.lerConfig()..extras['tema_visual'] = 'automatico';
+        repo.gravarConfig(cfg, carimbar: false);
+        await servicos.salvarPreferencias(
+          const Preferencias(notificarNoticias: false, ordemRadar: 'alta'),
+        );
+        final x = repo.lerConfig().extras;
+        expect(x.containsKey('tema_escolhido'), isFalse);
+        final e = await servicos.iniciar();
+        expect(e.preferencias.tema, TemaVisual.carteira);
+        expect(e.preferencias.ordemRadar, 'alta');
+      },
+    );
   });
 
   group('config ilegível por conteúdo', () {
