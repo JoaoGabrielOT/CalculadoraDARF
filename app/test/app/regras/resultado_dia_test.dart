@@ -7,6 +7,7 @@ var _n = 0;
 Operacao _op(
   String data,
   double liquido, {
+  double? bruto,
   bool dt = false,
   int? qtdDt,
   String? vendaId,
@@ -19,7 +20,7 @@ Operacao _op(
       venda: 0,
       taxas: 0,
       corretagem: 0,
-      bruto: liquido,
+      bruto: bruto ?? liquido,
       liquido: liquido,
     ),
     ticker: 'PETR4',
@@ -126,6 +127,30 @@ void main() {
       for (final v in d.valores) {
         expect((v * 100).round() / 100, v);
       }
+    });
+
+    test('bruto soma o bruto das vendas e taxas fecha a conta', () {
+      final r = resumirPorDia([
+        _op('2026-10-05', 98.14, bruto: 100),
+        _op('2026-10-06', 49.07, bruto: 50.01),
+      ]);
+      expect(r.bruto, closeTo(150.01, 1e-9));
+      expect(r.total, closeTo(147.21, 1e-9));
+      expect(r.taxas, closeTo(r.bruto - r.total, 1e-9));
+      expect(r.taxas, closeTo(2.8, 1e-9));
+    });
+
+    test('bruto e taxas com prejuízo', () {
+      final r = resumirPorDia([_op('2026-10-05', -102, bruto: -100)]);
+      expect(r.bruto, -100);
+      expect(r.total, -102);
+      expect(r.taxas, 2);
+    });
+
+    test('mês vazio: bruto e taxas zero', () {
+      final r = resumirPorDia([]);
+      expect(r.bruto, 0);
+      expect(r.taxas, 0);
     });
 
     test('dia zero não é positivo nem negativo', () {

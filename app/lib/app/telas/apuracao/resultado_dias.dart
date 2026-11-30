@@ -115,44 +115,50 @@ class _LinhaDia extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CoresApp.de(context);
     final cor = corVariacao(context, dia.liquido);
-    return InkWell(
-      key: Key('dia-${dia.data}'),
-      borderRadius: BorderRadius.circular(8),
-      onTap: aoTocar,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Text(
-              _ddmm(dia.data),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Expanded(
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    textoResultado(dia.liquido, null),
-                    style: TextStyle(fontWeight: FontWeight.bold, color: cor),
-                  ),
-                  Text(
-                    '${dia.vendas} ${_plural(dia.vendas, 'venda', 'vendas')}'
-                    '${dia.dayTrade ? ' · day trade' : ''}',
-                    style: TextStyle(fontSize: 12, color: c.textoSuave),
-                  ),
-                ],
+    // Material próprio: o realce do InkWell fica acima do fundo do cartão
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: Key('dia-${dia.data}'),
+        borderRadius: BorderRadius.circular(8),
+        mouseCursor: SystemMouseCursors.click,
+        hoverColor: c.chipFundo,
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text(
+                _ddmm(dia.data),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ),
-            Icon(
-              aberto ? Icons.expand_less : Icons.expand_more,
-              size: 18,
-              color: c.textoSuave,
-            ),
-          ],
+              Expanded(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      textoResultado(dia.liquido, null),
+                      style: TextStyle(fontWeight: FontWeight.bold, color: cor),
+                    ),
+                    Text(
+                      '${dia.vendas} ${_plural(dia.vendas, 'venda', 'vendas')}'
+                      '${dia.dayTrade ? ' · day trade' : ''}',
+                      style: TextStyle(fontSize: 12, color: c.textoSuave),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                aberto ? Icons.expand_less : Icons.expand_more,
+                size: 18,
+                color: c.textoSuave,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -232,7 +238,7 @@ class _Rodape extends StatelessWidget {
           children: [
             const Expanded(
               child: Text(
-                'Total do mês',
+                'Total do mês (após taxas)',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
@@ -245,6 +251,11 @@ class _Rodape extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        Text(
+          'Bruto ${brl(r.bruto)} - taxas ${brl(r.taxas)} = ${brl(r.total)}',
+          key: const Key('conferencia-resultado-dia'),
+          style: suave,
         ),
         if (dias.isNotEmpty) Text(dias.join(' · '), style: suave),
         if (extremos.isNotEmpty) Text(extremos.join(' · '), style: suave),

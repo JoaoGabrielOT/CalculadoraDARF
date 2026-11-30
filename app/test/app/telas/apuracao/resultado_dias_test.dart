@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:calculadoradarf/app/estado/estado_app.dart';
 import 'package:calculadoradarf/app/regras/apresentacao.dart';
 import 'package:calculadoradarf/app/regras/resultado_dia.dart';
+import 'package:calculadoradarf/app/tema/cores_app.dart';
 import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/telas/apuracao/resultado_dias.dart';
 import 'package:calculadoradarf/app/telas/apuracao/tela_apuracao.dart';
 import 'package:calculadoradarf/nucleo/nucleo.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -146,10 +148,16 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('Total do mês'), findsOneWidget);
+        expect(find.text('Total do mês (após taxas)'), findsOneWidget);
         expect(
           t.widget<Text>(find.byKey(const Key('total-resultado-dia'))).data,
           textoResultado(r.total, null),
+        );
+        expect(
+          t
+              .widget<Text>(find.byKey(const Key('conferencia-resultado-dia')))
+              .data,
+          'Bruto ${brl(r.bruto)} - taxas ${brl(r.taxas)} = ${brl(r.total)}',
         );
         expect(
           find.text('${r.positivos} dias no azul · ${r.negativos} no vermelho'),
@@ -264,6 +272,25 @@ void main() {
     );
   });
 
+  testWidgets('linha do dia é clicável: cursor de mão e realce ao passar o '
+      'mouse', (t) async {
+    await _montar(t, _mesMisto());
+    final linha = find.byKey(const Key('dia-2026-10-05'));
+    final ink = t.widget<InkWell>(linha);
+    expect(ink.mouseCursor, SystemMouseCursors.click);
+    final cores = CoresApp.de(t.element(linha));
+    expect(ink.hoverColor, cores.chipFundo);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(t.getCenter(linha));
+    await t.pumpAndSettle();
+    final material = find
+        .ancestor(of: linha, matching: find.byType(Material))
+        .first;
+    expect(t.renderObject(material), paints..rrect(color: cores.chipFundo));
+  });
+
   testWidgets('só dias no azul: sem "Pior dia" nem "no vermelho"', (t) async {
     await _montar(t, _mesSoLucro());
     expect(find.text('2 dias no azul'), findsOneWidget);
@@ -283,7 +310,7 @@ void main() {
     await _montar(t, _mesSemVendas());
     expect(find.text('Resultado por dia'), findsOneWidget);
     expect(find.text('Nenhuma venda neste mês.'), findsOneWidget);
-    expect(find.text('Total do mês'), findsNothing);
+    expect(find.text('Total do mês (após taxas)'), findsNothing);
   });
 
   testWidgets('sem visão (mês ainda carregando) não desenha nada', (t) async {

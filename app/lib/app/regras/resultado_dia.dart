@@ -38,6 +38,7 @@ class ResumoDias {
   ResumoDias({
     required this.dias,
     required this.total,
+    required this.bruto,
     required this.positivos,
     required this.negativos,
     required this.melhor,
@@ -46,6 +47,9 @@ class ResumoDias {
 
   final List<ResultadoDia> dias;
   final double total;
+
+  /// Soma do bruto das vendas do mês (o "Lucro bruto" do topo), em centavos.
+  final double bruto;
   final int positivos;
   final int negativos;
 
@@ -53,6 +57,9 @@ class ResumoDias {
   /// negativo também são nulos.
   final ResultadoDia? melhor;
   final ResultadoDia? pior;
+
+  /// Taxas B3 e corretagem: [bruto] − [total], para a conta fechar no centavo.
+  double get taxas => arredondar(bruto - total, 2);
 }
 
 ResumoDias resumirPorDia(List<Operacao> ops) {
@@ -79,6 +86,7 @@ ResumoDias resumirPorDia(List<Operacao> ops) {
   return ResumoDias(
     dias: dias,
     total: total,
+    bruto: arredondar(ops.fold<double>(0, (s, o) => s + o.bruto), 2),
     positivos: positivos.length,
     negativos: negativos.length,
     melhor: extremo(positivos, true),
