@@ -246,7 +246,7 @@ void main() {
           t.getTopLeft(_lista()).dx,
           greaterThan(t.getTopRight(find.byKey(const Key('secao-a'))).dx),
         );
-        expect(t.getSize(_lista()).width, 320);
+        expect(t.getSize(_lista()).width, 336);
         expect(find.widgetWithText(BotaoSecundario, 'Histórico'), findsNothing);
         expect(find.text('Relatórios anteriores'), findsNothing);
       });
@@ -869,15 +869,23 @@ void main() {
       t.getTopLeft(find.byKey(const Key('periodo-todos'))).dy,
       closeTo(t.getTopLeft(find.byKey(const Key('periodo-7'))).dy, .5),
     );
+    // o tipo também: "Fechamento" sem quebrar
+    for (final r in ['Todos', 'Abertura', 'Fechamento']) {
+      final rotulo = find.descendant(
+        of: find.byKey(const Key('tipo-relatorios')),
+        matching: find.text(r),
+      );
+      expect(t.getSize(rotulo).height, lessThan(22), reason: r);
+    }
     expect(t.takeException(), isNull);
   }
 
-  testWidgets('PC: período é Segmentado numa linha', (t) async {
+  testWidgets('PC: período e tipo são Segmentado numa linha', (t) async {
     await _montar(t);
     periodoNumaLinha(t);
   });
 
-  testWidgets('celular 360 px: período na folha, numa linha e sem overflow', (
+  testWidgets('celular 360 px: período e tipo na folha, numa linha', (
     t,
   ) async {
     await _montar(t, tamanho: _celular);

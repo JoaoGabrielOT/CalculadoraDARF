@@ -364,7 +364,8 @@ class _Expandido extends StatelessWidget {
         Expanded(child: _Principal(controle, visao)),
         SizedBox(
           key: const Key('lista-relatorios'),
-          width: 320,
+          // 336: os três tipos (com "Fechamento") cabem numa linha
+          width: 336,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 16, 24, 16),
             child: Cartao(
@@ -385,10 +386,7 @@ class _Expandido extends StatelessWidget {
                             _BotaoAtualizar(controle),
                           ],
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FiltrosHistorico(controle),
-                        ),
+                        FiltrosHistorico(controle),
                       ],
                     ),
                   ),
