@@ -1,20 +1,45 @@
-// Escolha do relatório a exibir: data pelo nome do arquivo, "hoje" em
-// Brasília, ordenação (mais recente primeiro) e data por extenso.
+// Escolha do relatório a exibir: identidade (data e tipo) pelo nome do
+// arquivo, "hoje" em Brasília, ordenação (mais recente primeiro), agrupamento
+// por dia e data por extenso.
 
 import '../compat/ordenacao.dart';
 import '../datas.dart';
 import 'relatorio.dart';
 
 final _nomeRelatorio = RegExp(
-  r'^relatorio-abertura-(\d{4}-\d{2}-\d{2})\.json$',
+  r'^relatorio-(abertura|fechamento)-(\d{4}-\d{2}-\d{2})\.json$',
 );
 
-/// Data (`AAAA-MM-DD`) embutida no nome do arquivo; `null` se o nome não
-/// segue o padrão ou a data não existe no calendário.
-String? dataDoNome(String nome) {
-  final iso = _nomeRelatorio.firstMatch(nome)?.group(1);
-  return iso == null || _dataReal(iso) == null ? null : iso;
+/// Identidade de um relatório: o dia e o tipo, tirados do nome do arquivo.
+typedef IdRelatorio = ({String data, TipoRelatorio tipo});
+
+/// Data e tipo embutidos no nome do arquivo; `null` se o nome não segue o
+/// padrão ou a data não existe no calendário.
+IdRelatorio? idDoNome(String nome) {
+  final m = _nomeRelatorio.firstMatch(nome);
+  if (m == null || _dataReal(m[2]!) == null) return null;
+  return (data: m[2]!, tipo: TipoRelatorio.values.byName(m[1]!));
 }
+
+/// Data (`AAAA-MM-DD`) embutida no nome do arquivo; veja [idDoNome].
+String? dataDoNome(String nome) => idDoNome(nome)?.data;
+
+TipoRelatorio? tipoDoNome(String nome) => idDoNome(nome)?.tipo;
+
+String nomeRelatorio(String data, TipoRelatorio tipo) =>
+    'relatorio-${tipo.name}-$data.json';
+
+/// `'AAAA-MM-DD#0'` (abertura) ou `'#1'` (fechamento), para comparar nomes
+/// de tipos diferentes pela ordem do tempo; nome inválido: `''`.
+String chaveOrdem(String nome) {
+  final id = idDoNome(nome);
+  return id == null ? '' : '${id.data}#${id.tipo.index}';
+}
+
+String rotuloTipo(TipoRelatorio t) => switch (t) {
+  TipoRelatorio.abertura => 'Abertura',
+  TipoRelatorio.fechamento => 'Fechamento',
+};
 
 DateTime? _dataReal(String iso) {
   final p = iso.split('-').map(int.parse).toList();
@@ -38,6 +63,9 @@ class ResumoRelatorio {
 
   /// `geradoEm` do JSON, quando já foi baixado.
   final String? geradoEm;
+
+  /// Pelo nome; fora do padrão vale abertura.
+  TipoRelatorio get tipo => tipoDoNome(nome) ?? TipoRelatorio.abertura;
 }
 
 /// `HH:MM` de Brasília a partir do `geradoEm` (ISO 8601); com fuso, converte;
@@ -54,29 +82,90 @@ String? horaDeGeracao(String? geradoEm) {
 
 /// Os itens de [ordenados] (de [ordenarRelatorios]) mais novos que [avisado]
 /// (nome de arquivo; vazio = nenhum avisado ainda), do mais recente ao mais
-/// antigo.
+/// antigo. Compara por data e depois tipo, nunca pelo texto do nome (entre
+/// tipos, a ordem do texto não é a do tempo).
 List<ResumoRelatorio> maisNovosQue(
   List<ResumoRelatorio> ordenados,
   String avisado,
 ) {
-  final data = dataDoNome(avisado) ?? '';
+  final id = idDoNome(avisado);
+  final data = id?.data ?? '';
+  final tipo = id?.tipo.index ?? -1;
   return [
     for (final r in ordenados)
       if (compararTexto(r.data, data) > 0 ||
-          (r.data == data && compararTexto(r.nome, avisado) > 0))
+          (r.data == data && r.tipo.index > tipo))
         r,
   ];
 }
 
-/// Data decrescente; empate por nome decrescente.
+/// Data decrescente; no mesmo dia, fechamento antes da abertura; empate por
+/// nome decrescente.
 List<ResumoRelatorio> ordenarRelatorios(Iterable<ResumoRelatorio> itens) =>
     ordenadoCom(itens, (a, b) {
-      final c = compararTexto(b.data, a.data);
+      var c = compararTexto(b.data, a.data);
+      if (c == 0) c = b.tipo.index - a.tipo.index;
       return c != 0 ? c : compararTexto(b.nome, a.nome);
     });
 
-/// O relatório de [hoje], se existir; senão o mais recente. [ordenados] vem
-/// de [ordenarRelatorios].
+/// Os relatórios de um dia (um ou os dois tipos).
+class DiaRelatorios {
+  const DiaRelatorios({required this.data, this.abertura, this.fechamento});
+
+  final String data;
+  final ResumoRelatorio? abertura;
+  final ResumoRelatorio? fechamento;
+
+  /// O fechamento quando existe; senão a abertura.
+  ResumoRelatorio get principal => fechamento ?? abertura!;
+
+  ResumoRelatorio? doTipo(TipoRelatorio t) => switch (t) {
+    TipoRelatorio.abertura => abertura,
+    TipoRelatorio.fechamento => fechamento,
+  };
+}
+
+/// Um item por data, data decrescente. Com [tipo], só os dias que têm aquele
+/// tipo, e só ele preenchido. No mesmo dia e tipo, vale o primeiro de
+/// [ordenados].
+List<DiaRelatorios> agruparPorDia(
+  List<ResumoRelatorio> ordenados, {
+  TipoRelatorio? tipo,
+}) {
+  final porData = <String, List<ResumoRelatorio>>{};
+  for (final r in ordenados) {
+    if (tipo == null || r.tipo == tipo) (porData[r.data] ??= []).add(r);
+  }
+  final datas = ordenadoCom(porData.keys, (a, b) => compararTexto(b, a));
+  return [for (final d in datas) _dia(d, porData[d]!)];
+}
+
+/// O dia [data] de [itens]; nenhum item daquele dia: null.
+DiaRelatorios? diaDe(List<ResumoRelatorio> itens, String data) {
+  final doDia = [
+    for (final r in itens)
+      if (r.data == data) r,
+  ];
+  return doDia.isEmpty ? null : _dia(data, doDia);
+}
+
+DiaRelatorios _dia(String data, List<ResumoRelatorio> doDia) {
+  ResumoRelatorio? primeiro(TipoRelatorio t) {
+    for (final r in doDia) {
+      if (r.tipo == t) return r;
+    }
+    return null;
+  }
+
+  return DiaRelatorios(
+    data: data,
+    abertura: primeiro(TipoRelatorio.abertura),
+    fechamento: primeiro(TipoRelatorio.fechamento),
+  );
+}
+
+/// O relatório de [hoje], se existir (o fechamento quando já saiu); senão o
+/// mais recente. [ordenados] vem de [ordenarRelatorios].
 ({ResumoRelatorio? escolhido, bool ehHoje}) escolherRelatorio(
   List<ResumoRelatorio> ordenados,
   String hoje,
