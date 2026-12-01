@@ -341,7 +341,7 @@ void main() {
       'Quem é dono',
       'Preço',
       'Notícias',
-      'Especialistas',
+      'O que dizem os especialistas',
       'Riscos',
       'Fontes',
     ]) {
@@ -1081,7 +1081,9 @@ void main() {
       });
     }
 
-    testWidgets('comparação do BPAC11', (t) async {
+    // Preço, mínimo, médio e máximo em número: a régua no lugar da
+    // comparação em texto, com os mesmos textos.
+    testWidgets('régua do BPAC11', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
       await _abrir(t, 'BPAC11');
       for (final s in [
@@ -1092,10 +1094,11 @@ void main() {
         '+18,9%',
         'Faixa dos alvos: R\$ 60,00 a R\$ 72,00',
       ]) {
-        expect(em('comparacao-BPAC11', s), findsOneWidget, reason: s);
+        expect(em('regua-BPAC11', s), findsOneWidget, reason: s);
       }
+      expect(find.byKey(const Key('comparacao-BPAC11')), findsNothing);
       expect(
-        t.widget<Selo>(pilulaDe(em('comparacao-BPAC11', '+18,9%'))).cor,
+        t.widget<Selo>(pilulaDe(em('regua-BPAC11', '+18,9%'))).cor,
         PaletaRelatorio.positivaTexto,
       );
     });
@@ -1105,13 +1108,11 @@ void main() {
     ) async {
       await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
       await _abrir(t, 'TAEE11');
-      expect(
-        em('comparacao-TAEE11', 'Faixa dos alvos: R\$ 43,50'),
-        findsOneWidget,
-      );
+      expect(em('regua-TAEE11', 'Faixa dos alvos: R\$ 43,50'), findsOneWidget);
       await _fechar(t);
       await _abrir(t, 'CSNA3');
       expect(find.byKey(const Key('comparacao-CSNA3')), findsNothing);
+      expect(find.byKey(const Key('regua-CSNA3')), findsNothing);
     });
 
     testWidgets('comparação: potencial, faixa e último preço (mapas)', (

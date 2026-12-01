@@ -351,7 +351,7 @@ void main() {
       await montarComponente(t, _vista(_guia()), tamanho: _pc);
       await _abrir(t, 'BPAC11');
       expect(find.byKey(const Key('abas-BPAC11')), findsOneWidget);
-      expect(find.byKey(const Key('comparacao-BPAC11')), findsOneWidget);
+      expect(find.byKey(const Key('regua-BPAC11')), findsOneWidget);
       expect(find.byKey(const Key('graficos-BPAC11')), findsNothing);
     });
 

@@ -138,7 +138,7 @@ void main() {
       expect(find.text('Relatório'), findsOneWidget);
       expect(find.text('Gráficos'), findsOneWidget);
       expect(find.byType(GraficosAtivo), findsNothing);
-      expect(find.byKey(const Key('comparacao-BPAC11')), findsOneWidget);
+      expect(find.byKey(const Key('regua-BPAC11')), findsOneWidget);
       expect(_pedidos(s), 0);
       expect(s.chamadas, isEmpty);
     });
@@ -150,13 +150,13 @@ void main() {
       expect(find.byKey(const Key('graficos-BPAC11')), findsOneWidget);
       expect(find.byType(GraficoLinha), findsOneWidget);
       expect(find.byType(GraficoBarras), findsOneWidget);
-      expect(find.byKey(const Key('comparacao-BPAC11')), findsNothing);
+      expect(find.byKey(const Key('regua-BPAC11')), findsNothing);
       expect(t.takeException(), isNull);
       // voltar e abrir de novo não deixa o gráfico antigo na tela
       await t.tap(find.text('Relatório'));
       await t.pumpAndSettle();
       expect(find.byType(GraficosAtivo), findsNothing);
-      expect(find.byKey(const Key('comparacao-BPAC11')), findsOneWidget);
+      expect(find.byKey(const Key('regua-BPAC11')), findsOneWidget);
     });
 
     testWidgets('1 barra: Dados insuficientes para o gráfico', (t) async {
