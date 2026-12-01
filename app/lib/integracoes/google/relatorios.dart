@@ -1,4 +1,4 @@
-// Relatórios de abertura no Drive: listagem da pasta e download do JSON.
+// Relatórios (abertura e fechamento) no Drive: listagem da pasta e download do JSON.
 
 import 'constantes.dart';
 import 'sessao.dart';
@@ -7,7 +7,7 @@ import 'sessao.dart';
 const pastaRelatorios = '1pIy2wYGucMq_1Jitg96yWy8Bxu4ytn5B';
 
 const consultaRelatorios =
-    "'1pIy2wYGucMq_1Jitg96yWy8Bxu4ytn5B' in parents and trashed = false and name contains 'relatorio-abertura-'";
+    "'1pIy2wYGucMq_1Jitg96yWy8Bxu4ytn5B' in parents and trashed = false and (name contains 'relatorio-abertura-' or name contains 'relatorio-fechamento-')";
 
 /// Limite de páginas da listagem, contra um `nextPageToken` que nunca acaba.
 const _maxPaginas = 50;

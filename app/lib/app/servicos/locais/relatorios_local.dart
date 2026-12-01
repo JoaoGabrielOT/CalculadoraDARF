@@ -1,4 +1,4 @@
-// Relatórios de abertura sobre a pasta do Drive, com cache em `relatorios/`.
+// Relatórios (abertura e fechamento) sobre a pasta do Drive, com cache em `relatorios/`.
 // O índice guarda, por arquivo, o `modifiedTime` e o termômetro de todo
 // relatório já baixado; o conteúdo fica só para os `limiteConteudo` mais
 // recentes, o de hoje e o último que o usuário abriu.
@@ -39,6 +39,11 @@ const _camposRelatorio = {
   'educacaoRisco',
   'aviso',
   'fontesCenario',
+  'agenda',
+  'glossario',
+  'painelEspecialistas',
+  'painelPrevisoes',
+  'destaques',
 };
 
 String _caminho(String nome) => 'relatorios/$nome';
@@ -301,7 +306,8 @@ class RelatoriosLocal {
     }
     final manter = <String>{
       ?novo.aberto,
-      ?ordenados.where((r) => r.data == hoje).firstOrNull?.nome,
+      for (final r in ordenados)
+        if (r.data == hoje) r.nome,
     };
     var guardados = 0;
     // Sem conexão: segue só com o que já está em cache.
@@ -424,7 +430,17 @@ class RelatoriosLocal {
     if (!m.keys.any(_camposRelatorio.contains)) {
       throw const FormatException('o JSON não tem os campos do relatório');
     }
-    final r = Relatorio.deJson(m, dataDoArquivo: dataDoNome(nome));
+    final id = idDoNome(nome)!;
+    final r = Relatorio.deJson(
+      m,
+      dataDoArquivo: id.data,
+      tipoDoArquivo: id.tipo,
+    );
+    if (r.tipo != id.tipo || r.data != id.data) {
+      registrar(
+        'Tipo/data de $nome diverge do nome: JSON ${r.tipo.name} ${r.data}',
+      );
+    }
     if (r.termometroDiverge) {
       registrar(
         'Termômetro de $nome diverge das leituras dos ativos: '
@@ -491,6 +507,7 @@ class RelatoriosLocal {
       return Relatorio.deJson(
         jsonDecode(texto),
         dataDoArquivo: dataDoNome(nome),
+        tipoDoArquivo: tipoDoNome(nome),
       );
     } on Exception catch (e) {
       registrar('Cache ilegível de $nome apagado ($e)');
