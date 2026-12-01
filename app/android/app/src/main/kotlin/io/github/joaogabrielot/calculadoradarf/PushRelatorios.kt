@@ -15,7 +15,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Push do relatório de abertura novo: inscrição no tópico, filtro de repetição
+ * Push do relatório novo (abertura ou fechamento): inscrição no tópico, filtro de repetição
  * e a notificação. A decisão de inscrever fica no Dart (EstadoApp).
  */
 object PushRelatorios {
@@ -27,7 +27,7 @@ object PushRelatorios {
     private const val CHAVE_PASTA = "pastaDados"
     private const val CHAVE_INSCRITO = "inscrito"
 
-    private val padraoNome = Regex("""^relatorio-abertura-(\d{4})-(\d{2})-(\d{2})\.json$""")
+    private val padraoNome = Regex("""^relatorio-(abertura|fechamento)-(\d{4})-(\d{2})-(\d{2})\.json$""")
 
     fun acaoAbrir(contexto: Context) = "${contexto.packageName}.ABRIR_RELATORIO"
 
@@ -70,17 +70,30 @@ object PushRelatorios {
     fun pastaDados(contexto: Context): String? =
         contexto.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CHAVE_PASTA, null)
 
-    /** Data `AAAA-MM-DD` do nome no padrão, com data real; senão null. */
-    fun dataDoNome(nome: String): Triple<Int, Int, Int>? {
+    /** Data e tipo do nome no padrão, com data real; senão null. */
+    data class IdRelatorio(val ano: Int, val mes: Int, val dia: Int, val fechamento: Boolean)
+
+    fun idDoNome(nome: String): IdRelatorio? {
         val m = padraoNome.matchEntire(nome) ?: return null
-        val (a, mes, d) = m.destructured
+        val (tipo, a, mes, d) = m.destructured
         val ano = a.toInt()
         val numMes = mes.toInt()
         val dia = d.toInt()
         if (numMes !in 1..12 || dia < 1) return null
         val bissexto = (ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0
         val dias = intArrayOf(31, if (bissexto) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-        return if (dia <= dias[numMes - 1]) Triple(ano, numMes, dia) else null
+        return if (dia <= dias[numMes - 1]) IdRelatorio(ano, numMes, dia, tipo == "fechamento") else null
+    }
+
+    /**
+     * `AAAA-MM-DD#0` (abertura) ou `AAAA-MM-DD#1` (fechamento); `""` para nome
+     * fora do padrão. Compara dois nomes sem depender do prefixo: o texto do
+     * nome não é a ordem do tempo entre tipos.
+     */
+    fun chaveOrdem(nome: String): String {
+        val id = idDoNome(nome) ?: return ""
+        fun dois(n: Int) = n.toString().padStart(2, '0')
+        return "${id.ano.toString().padStart(4, '0')}-${dois(id.mes)}-${dois(id.dia)}#${if (id.fechamento) 1 else 0}"
     }
 
     /** Campo de texto de um JSON em `<pastaDados>/relatorios/`; ausente ou ilegível vale vazio. */
@@ -96,14 +109,17 @@ object PushRelatorios {
 
     /** O nome já foi avisado pelo app (`indice.json`) ou notificado antes. */
     fun repetido(pasta: String, nome: String): Boolean =
-        nome <= lerCampo(pasta, "indice.json", "avisado") || nome <= lerCampo(pasta, "notificado.json", "ultimo")
+        chaveOrdem(nome).let { chave ->
+            chave <= chaveOrdem(lerCampo(pasta, "indice.json", "avisado")) ||
+                chave <= chaveOrdem(lerCampo(pasta, "notificado.json", "ultimo"))
+        }
 
     /**
      * Grava `notificado.json` em `.tmp` + rename, como `ArmazenamentoArquivos`;
      * um push atrasado de um relatório anterior não volta o `ultimo`.
      */
     fun gravarNotificado(pasta: String, nome: String) {
-        if (nome <= lerCampo(pasta, "notificado.json", "ultimo")) return
+        if (chaveOrdem(nome) <= chaveOrdem(lerCampo(pasta, "notificado.json", "ultimo"))) return
         try {
             val f = File(pasta, "relatorios/notificado.json")
             f.parentFile?.mkdirs()
@@ -116,7 +132,7 @@ object PushRelatorios {
     }
 
     /** Mostra a notificação; false quando as notificações estão desligadas. */
-    fun notificar(contexto: Context, nome: String, ano: Int, mes: Int, dia: Int): Boolean {
+    fun notificar(contexto: Context, nome: String, id: IdRelatorio): Boolean {
         val gerente = NotificationManagerCompat.from(contexto)
         if (!gerente.areNotificationsEnabled()) return false
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -126,33 +142,34 @@ object PushRelatorios {
         gerente.createNotificationChannel(
             NotificationChannelCompat.Builder(CANAL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName("Relatórios")
-                .setDescription("Aviso de relatório de abertura novo")
+                .setDescription("Aviso de relatório novo (abertura e fechamento)")
                 .build()
         )
-        val id = ano * 10000 + mes * 100 + dia
+        // um id por dia e tipo: abertura e fechamento do mesmo dia convivem
+        val idNotificacao = (id.ano * 10000 + id.mes * 100 + id.dia) * 10 + (if (id.fechamento) 1 else 0)
         val intent = Intent(contexto, MainActivity::class.java)
             .setAction(acaoAbrir(contexto))
             .putExtra(EXTRA, nome)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val toque = PendingIntent.getActivity(
-            contexto, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            contexto, idNotificacao, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         fun dois(n: Int) = n.toString().padStart(2, '0')
-        val data = "${dois(dia)}/${dois(mes)}/$ano"
+        val data = "${dois(id.dia)}/${dois(id.mes)}/${id.ano}"
         val notificacao = NotificationCompat.Builder(contexto, CANAL)
             .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("Novo relatório de abertura")
+            .setContentTitle(if (id.fechamento) "Novo relatório de fechamento" else "Novo relatório de abertura")
             .setContentText("Relatório de $data. Toque para abrir.")
             .setContentIntent(toque)
             .setAutoCancel(true)
             .build()
-        gerente.notify(id, notificacao)
+        gerente.notify(idNotificacao, notificacao)
         return true
     }
 
     /** Nome do relatório de um toque na notificação, ou null. */
     fun relatorioDoIntent(contexto: Context, intent: Intent?): String? {
         if (intent == null || intent.action != acaoAbrir(contexto)) return null
-        return intent.getStringExtra(EXTRA)?.takeIf { dataDoNome(it) != null }
+        return intent.getStringExtra(EXTRA)?.takeIf { idDoNome(it) != null }
     }
 }
