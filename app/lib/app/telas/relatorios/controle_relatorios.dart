@@ -291,9 +291,10 @@ class ControleRelatorios extends ChangeNotifier {
   }
 
   /// Abre o outro tipo do mesmo dia; tipo que o dia não tem não faz nada. O
+  /// alvo é o pedido em curso, se houver (ida e volta antes do fim do download).
   Future<void> abrirTipo(TipoRelatorio tipo) async {
     final r = diaAberto?.doTipo(tipo);
-    if (r == null || r.nome == nomeAberto) return;
+    if (r == null || r.nome == (_pedido ?? nomeAberto)) return;
     await abrir(r.nome);
   }
 

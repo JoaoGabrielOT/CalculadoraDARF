@@ -264,6 +264,24 @@ void main() {
       expect(c.aberto?.tipo, TipoRelatorio.fechamento);
     });
 
+    test('abrirTipo de ida e volta com o download pendente vence o último',
+        () async {
+      final s = ServicosFalsos();
+      final c = await controle(s, const [f01, a01, f30]);
+      final pendentes = <String, Completer<Relatorio>>{};
+      s.abrirRelatorioFn = (nome) =>
+          (pendentes[nome] = Completer<Relatorio>()).future;
+      final ida = c.abrirTipo(TipoRelatorio.fechamento);
+      await _soltar();
+      final volta = c.abrirTipo(TipoRelatorio.abertura);
+      await _soltar();
+      expect(pendentes.keys, containsAll([f01.nome, a01.nome]));
+      pendentes[a01.nome]!.complete(Relatorio.deJson(fixtureAberturaV2()));
+      pendentes[f01.nome]!.complete(Relatorio.deJson(fixtureFechamentoV2()));
+      await Future.wait([ida, volta]);
+      expect(c.nomeAberto, a01.nome);
+    });
+
     test('definirTipoLista notifica só quando muda', () async {
       final c = await controle(ServicosFalsos(), const [f01, a01, f30]);
       var avisos = 0;

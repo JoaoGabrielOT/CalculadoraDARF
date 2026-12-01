@@ -722,10 +722,21 @@ class ServicosFalsos implements ServicosApp {
     return atualizarRelatoriosFn?.call() ?? Future.value(visaoRelatorios);
   }
 
+  /// Quando preenchido, `abrirRelatorio` responde por ele (para deixar o
+  /// `Future` pendente).
+  Future<Relatorio> Function(String nome)? abrirRelatorioFn;
+
   @override
-  Future<Relatorio> abrirRelatorio(String nome) => _chamar('abrirRelatorio', [
-    nome,
-  ], () => relatoriosAbertos[nome] ?? (throw ErroValidacao('sem $nome')));
+  Future<Relatorio> abrirRelatorio(String nome) {
+    final fn = abrirRelatorioFn;
+    if (fn != null) {
+      chamadas.add('abrirRelatorio($nome)');
+      return fn(nome);
+    }
+    return _chamar('abrirRelatorio', [
+      nome,
+    ], () => relatoriosAbertos[nome] ?? (throw ErroValidacao('sem $nome')));
+  }
 
   @override
   Future<void> marcarRelatoriosAvisados() =>
