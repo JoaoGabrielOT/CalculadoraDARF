@@ -157,7 +157,8 @@ class ControleRelatorios extends ChangeNotifier {
       }
       return;
     }
-    final novo = _estado.relatoriosNovos.any((r) => r.nome == pedido);
+    // só o mais novo da faixa: o aviso gravado cobre o mais recente da lista
+    final novo = _estado.relatoriosNovos.firstOrNull?.nome == pedido;
     if (await _abrir(pedido, escolha: true) && novo) {
       await _estado.dispensarRelatoriosNovos();
     }
@@ -289,7 +290,7 @@ class ControleRelatorios extends ChangeNotifier {
     return item == null || v == null ? null : diaDe(v.itens, item.data);
   }
 
-  /// Abre o outro tipo do mesmo dia; tipo que o dia não tem não faz nada.
+  /// Abre o outro tipo do mesmo dia; tipo que o dia não tem não faz nada. O
   Future<void> abrirTipo(TipoRelatorio tipo) async {
     final r = diaAberto?.doTipo(tipo);
     if (r == null || r.nome == nomeAberto) return;

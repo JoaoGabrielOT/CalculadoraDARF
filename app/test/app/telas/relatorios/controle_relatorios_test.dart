@@ -1,5 +1,7 @@
 // ControleRelatorios com um relatório pedido pela notificação de push.
 
+import 'dart:async';
+
 import 'package:calculadoradarf/app/estado/estado_app.dart';
 import 'package:calculadoradarf/app/servicos/api.dart';
 import 'package:calculadoradarf/app/servicos/eventos.dart';
@@ -90,6 +92,38 @@ void main() {
     expect(c.nomeAberto, _ontem.nome);
     expect(s.chamadas, contains('marcarRelatoriosAvisados()'));
     expect(e.relatoriosNovos, isEmpty);
+  });
+
+  test('abrir a abertura da notificação deixa a faixa do fechamento', () async {
+    const abertura = ResumoRelatorio(
+      nome: 'relatorio-abertura-2026-11-27.json',
+      data: '2026-11-27',
+    );
+    const fechamento = ResumoRelatorio(
+      nome: 'relatorio-fechamento-2026-11-27.json',
+      data: '2026-11-27',
+    );
+    final s = _servicos()
+      ..relatoriosAbertos = {
+        abertura.nome: _rel('2026-11-27'),
+        fechamento.nome: _rel('2026-11-27'),
+      };
+    s.atualizarRelatoriosFn = () async => VisaoRelatorios(
+      itens: const [_hoje, fechamento, abertura],
+      hoje: '2026-11-28',
+      atual: _rel('2026-11-28'),
+      nomeAtual: _hoje.nome,
+      ehHoje: true,
+      novos: const [fechamento, abertura],
+    );
+    final (e, p) = await _estado(s);
+    p.tocarRelatorio(abertura.nome);
+    final c = ControleRelatorios(s, e);
+    addTearDown(c.dispose);
+    await _soltar();
+    expect(c.nomeAberto, abertura.nome);
+    expect(s.chamadas, isNot(contains('marcarRelatoriosAvisados()')));
+    expect(e.relatoriosNovos.map((r) => r.nome), contains(fechamento.nome));
   });
 
   test('pedido com a aba já aberta também abre o relatório', () async {
