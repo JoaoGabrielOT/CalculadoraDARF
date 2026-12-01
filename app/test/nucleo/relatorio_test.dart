@@ -7,7 +7,10 @@ import 'apoio/fixture_relatorio.dart';
 void main() {
   test('fixture real: todos os campos, 22 ativos, termômetro somando 22', () {
     final r = Relatorio.deJson(fixtureRelatorio());
-    expect((r.schemaVersion, r.tipo, r.data), (1, 'abertura', '2026-11-26'));
+    expect(
+      (r.schemaVersion, r.tipo, r.data),
+      (1, TipoRelatorio.abertura, '2026-11-26'),
+    );
     expect(r.dataExtenso, 'Quinta-feira, 26 de novembro de 2026');
     expect(r.titulo, 'Relatório de Abertura de Mercado — 26/11/2026');
     expect(r.geradoEm, '2026-11-26T15:40:00-03:00');
@@ -168,8 +171,8 @@ void main() {
     expect(r.ativos.first.preco!.texto, base.ativos.first.preco!.texto);
   });
 
-  test('schemaVersion 2 renderiza com aviso', () {
-    final f = fixtureRelatorio()..['schemaVersion'] = 2;
+  test('schemaVersion 3 renderiza com aviso', () {
+    final f = fixtureRelatorio()..['schemaVersion'] = 3;
     final r = Relatorio.deJson(f);
     expect(r.versaoNova, isTrue);
     expect(r.ativos.length, 22);
@@ -461,6 +464,403 @@ void main() {
         'O X indica MANTER. Motivo: acha caro.',
       );
       expect(fraseSemMotivo('O X indica MANTER.', null), 'O X indica MANTER.');
+    });
+  });
+
+  group('schema 2', () {
+    AtivoRelatorio ativo(Relatorio r, String t) =>
+        r.ativos.firstWhere((a) => a.ticker == t);
+    Relatorio abertura() => Relatorio.deJson(fixtureAberturaV2());
+    Relatorio fechamento() => Relatorio.deJson(fixtureFechamentoV2());
+
+    test('abertura v2', () {
+      final r = abertura();
+      expect(
+        (r.schemaVersion, r.tipo, r.data, r.versaoNova),
+        (2, TipoRelatorio.abertura, '2026-12-01', false),
+      );
+      expect(r.destaques, isNull);
+      expect(r.agenda, hasLength(2));
+      expect(r.agenda[1].ativos, ['ITUB4']);
+      expect(
+        (r.agenda[1].horario, r.agenda[1].evento),
+        ('18:30', 'Decisão do Copom'),
+      );
+      expect(r.glossario, hasLength(2));
+      expect(r.glossario.first.termo, 'Preço-alvo');
+      expect(r.glossario.first.explicacao, isNotNull);
+      expect(r.painelEspecialistas!.semDados, ['WEGE3', 'MGLU3']);
+      expect(r.painelEspecialistas!.compra, ['PETR4']);
+      expect(r.painelEspecialistas!.neutra, isEmpty);
+      expect(r.painelEspecialistas!.vazio, isFalse);
+      expect(r.painelPrevisoes!.estavel, isEmpty);
+      expect(r.painelPrevisoes!.dividido, ['ITUB4']);
+      expect(r.ativos.map((a) => a.ticker), [
+        'PETR4',
+        'VALE3',
+        'ITUB4',
+        'WEGE3',
+        'MGLU3',
+      ]);
+      expect(r.termometroDiverge, isFalse);
+    });
+
+    test('PETR4 da abertura', () {
+      final a = ativo(abertura(), 'PETR4');
+      expect(a.preco!.variacaoMes, '−3,40%');
+      expect(a.preco!.variacaoSemana, '+2,10%');
+      expect(a.preco!.moeda, 'BRL');
+      expect(a.preco!.variacao, '+1,20%');
+      final e = a.especialistas;
+      expect(e.previsaoConsenso, PrevisaoConsenso.subida);
+      expect(e.consensoTexto, '2 de 3 casas recomendam compra.');
+      expect(e.fontePlacar, isNotNull);
+      expect(e.previsaoTexto, isNotNull);
+      final p = e.placarPrevisoes!;
+      expect((p.subida, p.queda, p.estavel, p.total), (2, 0, 1, 3));
+      expect(e.alvoMedio, 'R\$ 45,00');
+      expect(e.alvoMedioValor, 45.0);
+      expect(e.alvoMinValor, 40.0);
+      expect(e.alvoMaxValor, 50.0);
+      expect(e.precoReferenciaValor, 38.5);
+      expect(e.mudancasRecentes, hasLength(1));
+      expect(e.temDados, isTrue);
+      expect(e.itens, hasLength(3));
+      expect(e.itens[0].analista, 'Ana Souza');
+      expect(e.itens[0].direcaoEsperada, DirecaoPrevista.subida);
+      expect(e.itens[1].analista, isNull);
+      expect(e.itens[1].direcaoEsperada, isNull);
+      expect(e.previsoes, hasLength(2));
+      final p0 = e.previsoes[0];
+      expect(
+        (p0.fonte, p0.tipo, p0.direcao, p0.horizonte, p0.niveis, p0.url),
+        (
+          'BTG Pactual',
+          TipoPrevisao.precoAlvo,
+          DirecaoPrevista.subida,
+          '12 meses',
+          'R\$ 48,00',
+          'https://exemplo.com/btg',
+        ),
+      );
+      expect(p0.data, '2026-11-27');
+      expect(e.previsoes[1].tipo, TipoPrevisao.analiseTecnica);
+      expect(e.previsoes[1].direcao, DirecaoPrevista.estavel);
+      expect(e.previsoes[1].niveis, '37,00 · 40,00');
+      // O modelo não filtra o link; quem filtra é a tela (linkSeguro).
+      expect(e.previsoes[1].url, 'javascript:alert(1)');
+      expect(a.proximosEventos, hasLength(1));
+      expect((a.pregao, a.comparacaoManha), (null, null));
+    });
+
+    test('VALE3 alvo numérico', () {
+      final a = ativo(abertura(), 'VALE3');
+      expect(a.especialistas.alvoMedio, '52,30');
+      expect(a.especialistas.alvoMedioValor, 52.3);
+      expect(a.especialistas.alvoMinValor, isNull);
+      expect(a.especialistas.previsaoConsenso, PrevisaoConsenso.queda);
+      expect(a.especialistas.previsoes, isEmpty);
+      expect(a.precoExterior!.moeda, 'USD');
+    });
+
+    test('ITUB4 dividido', () {
+      final e = ativo(abertura(), 'ITUB4').especialistas;
+      expect(
+        (e.consenso, e.previsaoConsenso),
+        ('dividido', PrevisaoConsenso.dividido),
+      );
+      expect(e.temDados, isTrue);
+    });
+
+    test('ativo sem especialistas', () {
+      final r = abertura();
+      final w = ativo(r, 'WEGE3').especialistas;
+      expect(w.temDados, isFalse);
+      expect(w.itens, isEmpty);
+      expect(w.previsoes, isEmpty);
+      expect(w.mudancasRecentes, isEmpty);
+      expect(w.previsaoConsenso, isNull);
+      final m = ativo(r, 'MGLU3');
+      expect(m.preco, isNull);
+      expect(m.especialistas.consenso, 'sem_dados');
+      expect(m.especialistas.previsaoConsenso, PrevisaoConsenso.semDados);
+      expect(m.especialistas.temDados, isTrue);
+    });
+
+    test('fechamento v2', () {
+      final r = fechamento();
+      expect(r.tipo, TipoRelatorio.fechamento);
+      expect(r.versaoNova, isFalse);
+      expect(r.painelPrevisoes, isNull);
+      expect(r.glossario, isEmpty);
+      expect(r.agenda.single.evento, 'IPCA-15');
+      expect(r.agenda.single.ativos, isEmpty);
+      final d = r.destaques!;
+      expect(d.vazio, isFalse);
+      expect(d.placarRadar.map((v) => v.ticker), [
+        'PETR4',
+        'ITUB4',
+        'WEGE3',
+        'MGLU3',
+        'VALE3',
+      ]);
+      expect(d.placarRadar.last.percentual, -2.4);
+      expect(d.placarRadar.last.direcao, Direcao.queda);
+      expect(d.placarRadar.last.variacao, '−2,40%');
+      expect(d.placarRadar[2].direcao, Direcao.neutra);
+      final bbas = d.maioresAltasIbovespa[2];
+      expect(
+        (bbas.ticker, bbas.variacao, bbas.percentual, bbas.direcao),
+        ('BBAS3', '2,10', 2.1, Direcao.alta),
+      );
+      expect(d.maioresBaixasIbovespa.map((v) => v.direcao), [
+        Direcao.queda,
+        Direcao.queda,
+      ]);
+      expect(d.aposFechamento, hasLength(1));
+    });
+
+    test('pregão e comparação', () {
+      final r = fechamento();
+      final petr = ativo(r, 'PETR4');
+      expect(petr.pregao!.volume, '45.678.900');
+      expect(petr.pregao!.direcao, Direcao.alta);
+      expect(
+        (petr.pregao!.fechamento, petr.pregao!.minima, petr.pregao!.maxima),
+        ('R\$ 39,69', 'R\$ 38,40', 'R\$ 39,90'),
+      );
+      expect(petr.pregao!.volumeVsMedia, '1,8× a média');
+      expect(petr.pregao!.motivo, isNotNull);
+      final c = petr.comparacaoManha!;
+      expect(c.coerente, Coerencia.sim);
+      expect(c.leituraManha, Leitura.positiva);
+      expect((c.consensoManha, c.variacaoDia), ('compra', '+3,10%'));
+      expect(c.explicacao, isNotNull);
+      expect(petr.proximosEventos, [
+        '2026-12-02 · 19:00 · Produção de novembro',
+      ]);
+      expect(ativo(r, 'VALE3').pregao!.volume, '22.100.000');
+      expect(ativo(r, 'VALE3').comparacaoManha!.coerente, Coerencia.nao);
+      final itub = ativo(r, 'ITUB4').comparacaoManha!;
+      expect(itub.coerente, Coerencia.inconclusivo);
+      expect(itub.leituraManha, isNull);
+      expect(ativo(r, 'WEGE3').comparacaoManha, isNull);
+      final mglu = ativo(r, 'MGLU3');
+      expect(mglu.pregao!.fechamento, isNull);
+      expect(mglu.pregao!.vazio, isFalse);
+      expect(mglu.comparacaoManha!.coerente, Coerencia.inconclusivo);
+    });
+
+    test('v1 continua', () {
+      final r = Relatorio.deJson(fixtureRelatorio());
+      expect((r.schemaVersion, r.tipo), (1, TipoRelatorio.abertura));
+      expect(r.versaoNova, isFalse);
+      expect(r.agenda, isEmpty);
+      expect(r.glossario, isEmpty);
+      expect(r.destaques, isNull);
+      expect(r.painelEspecialistas, isNull);
+      expect(r.painelPrevisoes, isNull);
+      for (final a in r.ativos) {
+        expect(a.pregao, isNull, reason: a.ticker);
+        expect(a.comparacaoManha, isNull, reason: a.ticker);
+        expect(a.proximosEventos, isEmpty, reason: a.ticker);
+        expect(a.especialistas.previsoes, isEmpty, reason: a.ticker);
+      }
+    });
+
+    test('v1 sem tipo', () {
+      final f = fixtureRelatorio()..remove('tipo');
+      expect(Relatorio.deJson(f).tipo, TipoRelatorio.abertura);
+      expect(
+        Relatorio.deJson(f, tipoDoArquivo: TipoRelatorio.fechamento).tipo,
+        TipoRelatorio.fechamento,
+      );
+      // O JSON vale no modelo; a divergência com o nome é tratada na leitura.
+      expect(
+        Relatorio.deJson(
+          fixtureRelatorio(),
+          tipoDoArquivo: TipoRelatorio.fechamento,
+        ).tipo,
+        TipoRelatorio.abertura,
+      );
+      expect(
+        Relatorio.deJson({
+          'tipo': 'outro',
+        }, tipoDoArquivo: TipoRelatorio.fechamento).tipo,
+        TipoRelatorio.fechamento,
+      );
+    });
+
+    test('schema 3', () {
+      final f = fixtureFechamentoV2()
+        ..['schemaVersion'] = 3
+        ..['novidade'] = <String, Object?>{};
+      final r = Relatorio.deJson(f);
+      expect(r.versaoNova, isTrue);
+      expect(r.destaques!.placarRadar, hasLength(5));
+      expect(
+        Relatorio.deJson(fixtureFechamentoV2()..['schemaVersion'] = 2)
+            .versaoNova,
+        isFalse,
+      );
+      expect(versaoSchemaConhecida, 2);
+    });
+
+    test('tipos errados', () {
+      final f = fixtureFechamentoV2()
+        ..['destaques'] = <Object?>[]
+        ..['painelEspecialistas'] = {'compra': 'PETR4'}
+        ..['agenda'] = [
+          1,
+          {'evento': null},
+        ]
+        ..['glossario'] = [
+          {'explicacao': 'sem termo'},
+        ];
+      final a0 = (f['ativos'] as List).first as Map;
+      a0['pregao'] = 'x';
+      a0['comparacaoManha'] = 5;
+      (a0['especialistas'] as Map)['previsoes'] = <String, Object?>{};
+      final r = Relatorio.deJson(f);
+      expect(r.destaques, isNull);
+      expect(r.ativos.first.pregao, isNull);
+      expect(r.ativos.first.comparacaoManha, isNull);
+      expect(r.ativos.first.especialistas.previsoes, isEmpty);
+      expect(r.painelEspecialistas!.compra, isEmpty);
+      expect(r.painelEspecialistas!.vazio, isTrue);
+      expect(r.agenda, isEmpty);
+      expect(r.glossario, isEmpty);
+      expect(r.ativos, hasLength(5));
+    });
+
+    test('tipos errados dentro dos blocos novos', () {
+      final r = Relatorio.deJson({
+        'destaques': {
+          'placarRadar': [
+            {'ticker': 'X', 'variacao': 'n/d'},
+            {'variacao': '+1%'},
+            'lixo',
+          ],
+          'maioresAltasIbovespa': 'x',
+          'aposFechamento': [1, 'ok'],
+        },
+        'ativos': [
+          {
+            'ticker': 'A',
+            'especialistas': {
+              'placarPrevisoes': {'subida': 1.5, 'queda': 0, 'estavel': 0},
+              'mudancasRecentes': 'y',
+              'previsoes': [
+                3,
+                {'tipo': 'xyz', 'direcao': 'lado', 'niveis': 'R\$ 10'},
+              ],
+              'alvoMin': '—',
+            },
+            'pregao': <String, Object?>{},
+            'comparacaoManha': {'leituraManha': 'otima'},
+            'proximosEventos': [
+              7,
+              {'evento': 'Só o evento'},
+              <String, Object?>{},
+              'Texto',
+            ],
+          },
+        ],
+      });
+      final v = r.destaques!.placarRadar.single;
+      expect(
+        (v.ticker, v.variacao, v.percentual, v.direcao),
+        ('X', 'n/d', null, Direcao.neutra),
+      );
+      expect(r.destaques!.maioresAltasIbovespa, isEmpty);
+      expect(r.destaques!.aposFechamento, ['ok']);
+      final a = r.ativos.single;
+      final e = a.especialistas;
+      expect(e.placarPrevisoes, isNull);
+      expect(e.mudancasRecentes, isEmpty);
+      final p = e.previsoes.single;
+      expect(
+        (p.tipo, p.direcao, p.niveis),
+        (TipoPrevisao.comentario, null, 'R\$ 10'),
+      );
+      expect((e.alvoMin, e.alvoMinValor), ('—', null));
+      expect(a.pregao!.vazio, isTrue);
+      expect(a.comparacaoManha!.leituraManha, isNull);
+      expect(a.comparacaoManha!.coerente, Coerencia.inconclusivo);
+      expect(a.proximosEventos, ['Só o evento', 'Texto']);
+    });
+
+    test('variação por número e pelo sinal', () {
+      VariacaoTicker? v(Map<String, Object?> m) => VariacaoTicker.deJson(m);
+      expect(v({'ticker': 'A', 'variacao': -1.5})!.direcao, Direcao.queda);
+      expect(v({'ticker': 'A', 'variacao': -1.5})!.variacao, '-1,50');
+      expect(v({'ticker': 'A', 'variacao': '0,00%'})!.direcao, Direcao.neutra);
+      expect(
+        v({'ticker': 'A', 'variacao': '+1%', 'direcao': 'queda'})!.direcao,
+        Direcao.queda,
+      );
+      expect(
+        v({'ticker': 'A', 'variacao': '+1%', 'direcao': 'subindo'})!.direcao,
+        Direcao.alta,
+      );
+      expect(v({'variacao': '+1%'}), isNull);
+    });
+
+    test('indicador e preço com variação numérica', () {
+      final r = Relatorio.deJson({
+        'indicadores': [
+          {'nome': 'X', 'valor': '1', 'variacao': 0.5},
+        ],
+        'ativos': [
+          {
+            'ticker': 'A',
+            'preco': {'variacao': -2, 'variacaoSemana': 1.25},
+          },
+        ],
+      });
+      expect(r.indicadores.single.variacao, '0,50');
+      expect(r.ativos.single.preco!.variacao, '-2,00');
+      expect(r.ativos.single.preco!.variacaoSemana, '1,25');
+    });
+
+    test('enums novos', () {
+      expect(tipoRelatorioDe(' Fechamento '), TipoRelatorio.fechamento);
+      expect(tipoRelatorioDe('abertura'), TipoRelatorio.abertura);
+      expect(tipoRelatorioDe('outro'), isNull);
+      expect(tipoRelatorioDe(null), isNull);
+      expect(previsaoConsensoDe('sem_dados'), PrevisaoConsenso.semDados);
+      expect(previsaoConsensoDe('Estavel'), PrevisaoConsenso.estavel);
+      expect(previsaoConsensoDe('talvez'), isNull);
+      expect(direcaoPrevistaDe('queda'), DirecaoPrevista.queda);
+      expect(direcaoPrevistaDe(null), isNull);
+      expect(coerenciaDe('sim'), Coerencia.sim);
+      expect(coerenciaDe('nao'), Coerencia.nao);
+      expect(coerenciaDe('Não'), Coerencia.nao);
+      expect(coerenciaDe('talvez'), Coerencia.inconclusivo);
+      expect(coerenciaDe(null), Coerencia.inconclusivo);
+      expect(tipoPrevisaoDe('preco_alvo'), TipoPrevisao.precoAlvo);
+      expect(tipoPrevisaoDe('analise_tecnica'), TipoPrevisao.analiseTecnica);
+      expect(
+        tipoPrevisaoDe('projecao_resultado'),
+        TipoPrevisao.projecaoResultado,
+      );
+      expect(tipoPrevisaoDe('comentario'), TipoPrevisao.comentario);
+      expect(tipoPrevisaoDe('outro'), TipoPrevisao.comentario);
+    });
+
+    test('valorDe', () {
+      expect(valorDe('R\$ 1.234,56'), 1234.56);
+      expect(valorDe('+18,9%'), 18.9);
+      expect(valorDe('−2,3%'), -2.3);
+      expect(valorDe(7), 7.0);
+      expect(valorDe(7), isA<double>());
+      expect(valorDe('—'), isNull);
+      expect(valorDe(double.nan), isNull);
+      expect(valorDe(double.infinity), isNull);
+      expect(valorDe(null), isNull);
+      expect(valorDe('45.678.900'), 45678900);
+      // Só o primeiro número do texto: a data do fim não entra no valor.
+      expect(valorDe('R\$ 56,90 em 26/11'), 56.9);
     });
   });
 }

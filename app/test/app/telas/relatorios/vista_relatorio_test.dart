@@ -533,10 +533,10 @@ void main() {
     expect(find.text('—'), findsWidgets);
   });
 
-  testWidgets('schemaVersion 2 mostra o aviso de versão nova', (t) async {
+  testWidgets('schemaVersion 3 mostra o aviso de versão nova', (t) async {
     await montarComponente(
       t,
-      _vista(Relatorio.deJson({...fixtureRelatorio(), 'schemaVersion': 2})),
+      _vista(Relatorio.deJson({...fixtureRelatorio(), 'schemaVersion': 3})),
       tamanho: _pc,
     );
     expect(find.byKey(const Key('versao-nova')), findsOneWidget);

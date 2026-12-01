@@ -124,6 +124,13 @@ git add app/lib/nucleo/relatorios/relatorio.dart app/test/nucleo/relatorio_test.
 git commit -m "Relatórios: modelo do schema 2 (abertura e fechamento) e fixtures sintéticas"
 ```
 
+> **Desvio da Etapa 0 (Task 0.1)** — nenhuma assinatura mudou; só detalhes de comportamento:
+> - `valorDe` lê o **primeiro número** do texto (`[+-−]?\d[\d.]*(,\d+)?`, depois `−`→`-`, sem `.` de milhar, `,`→`.`) em vez de juntar todos os dígitos do texto. Os casos do plano dão o mesmo resultado; a diferença é que `"R$ 56,90 em 26/11"` (o `precoReferencia` real da fixture guia) vale 56.9, e não 56.902611.
+> - `_textoOuNumero` e o volume usam `precoTexto`/`fixoPython` (de `formatacao.dart`/`compat/numeros.dart`), porque o `regras_test` proíbe `toStringAsFixed` fora de `compat/`.
+> - `Preco.variacaoSemana` e `variacaoMes` também são texto-ou-número (o tipo continua `String?`).
+> - Os enums do schema 2 comparam o nome sem caixa e sem `_` (`sem_dados` → `semDados`, `preco_alvo` → `precoAlvo`); por isso `semdados`/`precoalvo` também são aceitos.
+> - `app/test/app/telas/relatorios/vista_relatorio_test.dart:536-539` (da frente R) passou de `schemaVersion: 2` para `3` já na Etapa 0, para a suíte continuar verde com `versaoNova` > 2. A frente R já sai com essa mudança.
+
 ### Task 0.2: Identidade, ordem e agrupamento por (data, tipo)
 
 **Files:**

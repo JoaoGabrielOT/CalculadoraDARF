@@ -41,3 +41,19 @@ const caminhoFixtureRelatorioGuia =
 Map<String, Object?> fixtureRelatorioGuia() =>
     (jsonDecode(File(caminhoFixtureRelatorioGuia).readAsStringSync()) as Map)
         .cast<String, Object?>();
+
+const caminhoFixtureAberturaV2 =
+    '../tests/fixtures/relatorio-abertura-2026-12-01.json';
+
+/// Abertura sintética do schema 2 (01/12), cópia nova a cada chamada.
+Map<String, Object?> fixtureAberturaV2() =>
+    (jsonDecode(File(caminhoFixtureAberturaV2).readAsStringSync()) as Map)
+        .cast<String, Object?>();
+
+const caminhoFixtureFechamentoV2 =
+    '../tests/fixtures/relatorio-fechamento-2026-12-01.json';
+
+/// Fechamento sintético do schema 2 (01/12), cópia nova a cada chamada.
+Map<String, Object?> fixtureFechamentoV2() =>
+    (jsonDecode(File(caminhoFixtureFechamentoV2).readAsStringSync()) as Map)
+        .cast<String, Object?>();

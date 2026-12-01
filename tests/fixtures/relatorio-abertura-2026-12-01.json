@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 2,
+  "tipo": "abertura",
+  "data": "2026-12-01",
+  "dataExtenso": "Terça-feira, 1 de dezembro de 2026",
+  "geradoEm": "2026-12-01T07:53:00-03:00",
+  "titulo": "Relatório de Abertura de Mercado",
+  "origemAtivos": {
+    "planilha": "Radar B3",
+    "aba": "Radar",
+    "quantidade": 5
+  },
+  "avisosTopo": [],
+  "alertas": [
+    "Fixture sintética: os números e as notícias abaixo são inventados para teste."
+  ],
+  "indicadores": [
+    {
+      "nome": "Ibovespa",
+      "valor": "128.450 pts",
+      "variacao": "+0,85%",
+      "direcao": "alta",
+      "contexto": "fechamento de ontem"
+    },
+    {
+      "nome": "Dólar",
+      "valor": "R$ 5,4210",
+      "variacao": "-0,32%",
+      "direcao": "queda",
+      "contexto": "às 7h40"
+    }
+  ],
+  "resumo": "O mercado deve abrir em leve alta, com o petróleo firme lá fora e a agenda do Copom no fim do dia.",
+  "termometro": {
+    "positiva": 1,
+    "mista": 1,
+    "neutra": 2,
+    "negativa": 1
+  },
+  "painelEspecialistas": {
+    "compra": ["PETR4"],
+    "neutra": [],
+    "venda": ["VALE3"],
+    "dividido": ["ITUB4"],
+    "sem_dados": ["WEGE3", "MGLU3"]
+  },
+  "painelPrevisoes": {
+    "subida": ["PETR4"],
+    "queda": ["VALE3"],
+    "estavel": [],
+    "dividido": ["ITUB4"],
+    "sem_dados": ["WEGE3", "MGLU3"]
+  },
+  "destaques": null,
+  "agenda": [
+    {
+      "horario": "10:00",
+      "evento": "Produção industrial de outubro (IBGE)",
+      "ativos": []
+    },
+    {
+      "horario": "18:30",
+      "evento": "Decisão do Copom",
+      "ativos": ["ITUB4"]
+    }
+  ],
+  "ativos": [
+    {
+      "posicao": 0,
+      "ticker": "PETR4",
+      "empresa": "Petrobras",
+      "descricao": "Petróleo e gás",
+      "tipoAtivo": "acao",
+      "leitura": "positiva",
+      "explicacao": "O petróleo subiu lá fora e a empresa confirmou o pagamento de dividendos.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 38,50",
+        "valor": 38.5,
+        "moeda": "BRL",
+        "data": "2026-11-30",
+        "variacao": "+1,20%",
+        "direcao": "alta",
+        "variacaoSemana": "+2,10%",
+        "variacaoMes": "−3,40%",
+        "observacao": "fechamento"
+      },
+      "precoExterior": null,
+      "pregao": null,
+      "comparacaoManha": null,
+      "noticias": "A Petrobras confirmou os dividendos do trimestre e o Brent fechou em alta.",
+      "riscos": "Interferência política na política de preços.",
+      "proximosEventos": ["Resultado do 4º tri em 25/02/2026"],
+      "especialistas": {
+        "consenso": "compra",
+        "consensoTexto": "2 de 3 casas recomendam compra.",
+        "placar": { "compra": 2, "neutra": 1, "venda": 0 },
+        "fontePlacar": "Levantamento das casas citadas abaixo.",
+        "precoReferencia": "R$ 38,50",
+        "alvoMedio": "R$ 45,00",
+        "alvoMin": "R$ 40,00",
+        "alvoMax": "R$ 50,00",
+        "potencialMedio": "+16,9%",
+        "previsaoConsenso": "subida",
+        "previsaoTexto": "A maioria das previsões aponta subida.",
+        "placarPrevisoes": { "subida": 2, "queda": 0, "estavel": 1 },
+        "guiaLeigo": "2 de 3 casas indicam COMPRAR; o alvo médio fica 16,9% acima do último preço.",
+        "mudancasRecentes": ["BTG elevou o alvo de R$ 42 para R$ 48."],
+        "itens": [
+          {
+            "casa": "BTG Pactual",
+            "analista": "Ana Souza",
+            "recomendacao": "compra",
+            "classificacao": "compra",
+            "precoAlvo": "R$ 48,00",
+            "precoAlvoValor": 48,
+            "moedaAlvo": "BRL",
+            "prazoAlvo": "12 meses",
+            "potencial": "+24,7% até o alvo",
+            "direcaoEsperada": "subida",
+            "motivo": "Geração de caixa forte.",
+            "fraseGuia": "O BTG indica COMPRAR.",
+            "data": "2026-11-27",
+            "url": "https://exemplo.com/btg"
+          },
+          {
+            "casa": "XP",
+            "analista": null,
+            "recomendacao": "neutra",
+            "classificacao": "neutra",
+            "precoAlvo": "R$ 40,00",
+            "precoAlvoValor": 40,
+            "moedaAlvo": "BRL",
+            "prazoAlvo": "fim de 2027",
+            "potencial": "+3,9% até o alvo",
+            "direcaoEsperada": null,
+            "motivo": "Preço já reflete os dividendos.",
+            "fraseGuia": "A XP indica MANTER.",
+            "data": "2026-11-20",
+            "url": "https://exemplo.com/xp"
+          },
+          {
+            "casa": "Safra",
+            "analista": "Carlos Lima",
+            "recomendacao": "compra",
+            "classificacao": "compra",
+            "precoAlvo": "R$ 47,00",
+            "precoAlvoValor": 47,
+            "moedaAlvo": "BRL",
+            "prazoAlvo": "12 meses",
+            "potencial": "+22,1% até o alvo",
+            "direcaoEsperada": "subida",
+            "motivo": "Dividendos acima da média.",
+            "fraseGuia": "O Safra indica COMPRAR.",
+            "data": "2026-11-18",
+            "url": null
+          }
+        ],
+        "previsoes": [
+          {
+            "fonte": "BTG Pactual",
+            "tipo": "preco_alvo",
+            "direcao": "subida",
+            "horizonte": "12 meses",
+            "niveis": ["R$ 48,00"],
+            "texto": "Alvo elevado com a geração de caixa.",
+            "data": "2026-11-27",
+            "url": "https://exemplo.com/btg"
+          },
+          {
+            "fonte": "Análise gráfica",
+            "tipo": "analise_tecnica",
+            "direcao": "estavel",
+            "horizonte": "curto prazo",
+            "niveis": [37, 40],
+            "texto": "Lateral entre o suporte e a resistência.",
+            "data": "2026-11-30",
+            "url": "javascript:alert(1)"
+          }
+        ]
+      },
+      "fontes": [
+        { "nome": "Petrobras RI", "url": "https://exemplo.com/petrobras" }
+      ]
+    },
+    {
+      "posicao": 1,
+      "ticker": "VALE3",
+      "empresa": "Vale",
+      "descricao": "Mineração",
+      "tipoAtivo": "acao",
+      "leitura": "negativa",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 55,10",
+        "valor": 55.1,
+        "moeda": "BRL",
+        "data": "2026-11-30",
+        "variacao": "-0,90%",
+        "direcao": "queda",
+        "variacaoSemana": null,
+        "variacaoMes": null,
+        "observacao": null
+      },
+      "precoExterior": {
+        "ticker": "VALE",
+        "bolsa": "NYSE",
+        "texto": "US$ 10,20",
+        "valor": 10.2,
+        "moeda": "USD",
+        "data": "2026-11-30",
+        "variacao": "-1,10%",
+        "direcao": "queda"
+      },
+      "pregao": null,
+      "comparacaoManha": null,
+      "noticias": "O minério caiu na China.",
+      "riscos": "Demanda chinesa fraca.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "venda",
+        "consensoTexto": null,
+        "placar": { "compra": 0, "neutra": 1, "venda": 2 },
+        "fontePlacar": null,
+        "precoReferencia": null,
+        "alvoMedio": 52.3,
+        "alvoMin": null,
+        "alvoMax": null,
+        "potencialMedio": null,
+        "previsaoConsenso": "queda",
+        "previsaoTexto": null,
+        "placarPrevisoes": null,
+        "guiaLeigo": null,
+        "mudancasRecentes": [],
+        "itens": [
+          {
+            "casa": "Itaú BBA",
+            "analista": null,
+            "recomendacao": "venda",
+            "classificacao": "venda",
+            "precoAlvo": "R$ 50,00",
+            "precoAlvoValor": 50,
+            "direcaoEsperada": "queda",
+            "data": "2026-11-25",
+            "url": null
+          },
+          {
+            "casa": "Genial",
+            "analista": null,
+            "recomendacao": "neutra",
+            "classificacao": "neutra",
+            "precoAlvo": "R$ 54,60",
+            "precoAlvoValor": 54.6,
+            "direcaoEsperada": "estavel",
+            "data": "2026-11-24",
+            "url": null
+          }
+        ],
+        "previsoes": []
+      },
+      "fontes": []
+    },
+    {
+      "posicao": 2,
+      "ticker": "ITUB4",
+      "empresa": "Itaú Unibanco",
+      "descricao": "Banco",
+      "tipoAtivo": "acao",
+      "leitura": "mista",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 33,20",
+        "valor": 33.2,
+        "moeda": "BRL",
+        "data": "2026-11-30",
+        "variacao": "0,00%",
+        "direcao": "neutra"
+      },
+      "precoExterior": null,
+      "pregao": null,
+      "comparacaoManha": null,
+      "noticias": "Copom decide os juros hoje.",
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "dividido",
+        "placar": { "compra": 1, "neutra": 0, "venda": 1 },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": []
+    },
+    {
+      "posicao": 3,
+      "ticker": "WEGE3",
+      "empresa": "WEG",
+      "descricao": "Bens de capital",
+      "tipoAtivo": "acao",
+      "leitura": "neutra",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 41,00",
+        "valor": 41,
+        "moeda": "BRL",
+        "data": "2026-11-30",
+        "variacao": "+0,10%",
+        "direcao": "alta"
+      },
+      "precoExterior": null,
+      "pregao": null,
+      "comparacaoManha": null,
+      "noticias": null,
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": null,
+      "fontes": []
+    },
+    {
+      "posicao": 4,
+      "ticker": "MGLU3",
+      "empresa": "Magazine Luiza",
+      "descricao": "Varejo",
+      "tipoAtivo": "acao",
+      "leitura": "neutra",
+      "explicacao": null,
+      "dono": null,
+      "preco": null,
+      "precoExterior": null,
+      "pregao": null,
+      "comparacaoManha": null,
+      "noticias": null,
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "sem_dados",
+        "placar": null,
+        "previsaoConsenso": "sem_dados",
+        "mudancasRecentes": [],
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": []
+    }
+  ],
+  "glossario": [
+    {
+      "termo": "Preço-alvo",
+      "explicacao": "Preço que uma casa de análise espera para a ação num prazo, em geral 12 meses."
+    },
+    {
+      "termo": "Consenso",
+      "explicacao": "A recomendação mais comum entre as casas que cobrem a ação."
+    }
+  ],
+  "educacaoRisco": {
+    "titulo": "Como limitar o risco a 1% do capital",
+    "formula": "quantidade = (capital × 1%) ÷ (entrada − stop)",
+    "exemplo": "Com R$ 10.000 e stop de R$ 1,00, compre até 100 ações.",
+    "alerta": "Previsões não são garantia de resultado."
+  },
+  "aviso": "Este relatório é educacional e não é recomendação de investimento.",
+  "fontesCenario": [
+    { "nome": "B3", "url": "https://exemplo.com/b3" }
+  ]
+}

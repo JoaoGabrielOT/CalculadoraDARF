@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 2,
+  "tipo": "fechamento",
+  "data": "2026-12-01",
+  "dataExtenso": "Terça-feira, 1 de dezembro de 2026",
+  "geradoEm": "2026-12-01T18:37:00-03:00",
+  "titulo": "Relatório de Fechamento de Mercado",
+  "origemAtivos": {
+    "planilha": "Radar B3",
+    "aba": "Radar",
+    "quantidade": 5
+  },
+  "avisosTopo": [],
+  "alertas": [
+    "Fixture sintética: os números e as notícias abaixo são inventados para teste."
+  ],
+  "indicadores": [
+    {
+      "nome": "Ibovespa",
+      "valor": "129.310 pts",
+      "variacao": "+0,67%",
+      "direcao": "alta",
+      "contexto": "fechamento"
+    },
+    {
+      "nome": "Dólar",
+      "valor": "R$ 5,4012",
+      "variacao": "-0,37%",
+      "direcao": "queda",
+      "contexto": "fechamento"
+    }
+  ],
+  "resumo": "O Ibovespa fechou em alta puxado pela Petrobras; a Vale caiu com o minério.",
+  "termometro": {
+    "positiva": 1,
+    "mista": 1,
+    "neutra": 1,
+    "negativa": 2
+  },
+  "painelEspecialistas": {
+    "compra": ["PETR4"],
+    "neutra": [],
+    "venda": ["VALE3"],
+    "dividido": ["ITUB4"],
+    "sem_dados": ["WEGE3", "MGLU3"]
+  },
+  "painelPrevisoes": null,
+  "destaques": {
+    "maioresAltasIbovespa": [
+      { "ticker": "PETR4", "variacao": "+3,10%" },
+      { "ticker": "EMBR3", "variacao": "+2,80%" },
+      { "ticker": "BBAS3", "variacao": 2.1 }
+    ],
+    "maioresBaixasIbovespa": [
+      { "ticker": "VALE3", "variacao": "−2,40%" },
+      { "ticker": "CSNA3", "variacao": "-1,90%" }
+    ],
+    "placarRadar": [
+      { "ticker": "PETR4", "variacao": "+3,10%", "direcao": "alta" },
+      { "ticker": "ITUB4", "variacao": "+0,40%", "direcao": "alta" },
+      { "ticker": "WEGE3", "variacao": "0,00%", "direcao": "neutra" },
+      { "ticker": "MGLU3", "variacao": "-1,10%", "direcao": "queda" },
+      { "ticker": "VALE3", "variacao": "−2,40%", "direcao": "queda" }
+    ],
+    "aposFechamento": ["Petrobras divulga a produção de novembro às 19h."]
+  },
+  "agenda": [
+    {
+      "horario": "09:00",
+      "evento": "IPCA-15",
+      "ativos": []
+    }
+  ],
+  "ativos": [
+    {
+      "posicao": 0,
+      "ticker": "PETR4",
+      "empresa": "Petrobras",
+      "descricao": "Petróleo e gás",
+      "tipoAtivo": "acao",
+      "leitura": "positiva",
+      "explicacao": "Subiu com o petróleo e os dividendos.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 39,69",
+        "valor": 39.69,
+        "moeda": "BRL",
+        "data": "2026-12-01",
+        "variacao": "+3,10%",
+        "direcao": "alta",
+        "variacaoSemana": "+4,20%",
+        "variacaoMes": "+3,10%",
+        "observacao": "fechamento"
+      },
+      "precoExterior": null,
+      "pregao": {
+        "fechamento": "R$ 39,69",
+        "variacao": "+3,10%",
+        "direcao": "alta",
+        "minima": "R$ 38,40",
+        "maxima": "R$ 39,90",
+        "volume": 45678900,
+        "volumeVsMedia": "1,8× a média",
+        "motivo": "Brent em alta e confirmação dos dividendos."
+      },
+      "comparacaoManha": {
+        "leituraManha": "positiva",
+        "consensoManha": "compra",
+        "variacaoDia": "+3,10%",
+        "coerente": "sim",
+        "explicacao": "A manhã apontava alta e a ação subiu."
+      },
+      "noticias": "A Petrobras liderou as altas do Ibovespa.",
+      "riscos": "Interferência política na política de preços.",
+      "proximosEventos": [
+        { "data": "2026-12-02", "horario": "19:00", "evento": "Produção de novembro" }
+      ],
+      "especialistas": {
+        "consenso": "compra",
+        "placar": { "compra": 2, "neutra": 1, "venda": 0 },
+        "previsaoConsenso": "subida",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        { "nome": "Petrobras RI", "url": "https://exemplo.com/petrobras" }
+      ]
+    },
+    {
+      "posicao": 1,
+      "ticker": "VALE3",
+      "empresa": "Vale",
+      "descricao": "Mineração",
+      "tipoAtivo": "acao",
+      "leitura": "negativa",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 53,78",
+        "valor": 53.78,
+        "moeda": "BRL",
+        "data": "2026-12-01",
+        "variacao": "−2,40%",
+        "direcao": "queda"
+      },
+      "precoExterior": null,
+      "pregao": {
+        "fechamento": "R$ 53,78",
+        "variacao": "−2,40%",
+        "direcao": "queda",
+        "minima": "R$ 53,50",
+        "maxima": "R$ 55,20",
+        "volume": "22.100.000",
+        "volumeVsMedia": null,
+        "motivo": "Minério em queda na China."
+      },
+      "comparacaoManha": {
+        "leituraManha": "positiva",
+        "consensoManha": "venda",
+        "variacaoDia": "−2,40%",
+        "coerente": "nao",
+        "explicacao": "As notícias da manhã eram boas, mas a ação caiu."
+      },
+      "noticias": "O minério caiu na China.",
+      "riscos": "Demanda chinesa fraca.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "venda",
+        "placar": { "compra": 0, "neutra": 1, "venda": 2 },
+        "previsaoConsenso": "queda",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": []
+    },
+    {
+      "posicao": 2,
+      "ticker": "ITUB4",
+      "empresa": "Itaú Unibanco",
+      "descricao": "Banco",
+      "tipoAtivo": "acao",
+      "leitura": "mista",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 33,33",
+        "valor": 33.33,
+        "moeda": "BRL",
+        "data": "2026-12-01",
+        "variacao": "+0,40%",
+        "direcao": "alta"
+      },
+      "precoExterior": null,
+      "pregao": {
+        "fechamento": "R$ 33,33",
+        "variacao": "+0,40%",
+        "direcao": "alta",
+        "minima": null,
+        "maxima": null,
+        "volume": null,
+        "volumeVsMedia": null,
+        "motivo": null
+      },
+      "comparacaoManha": {
+        "leituraManha": null,
+        "consensoManha": null,
+        "variacaoDia": "+0,40%",
+        "coerente": "inconclusivo",
+        "explicacao": "A manhã estava dividida."
+      },
+      "noticias": "Copom decide os juros depois do fechamento.",
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "dividido",
+        "placar": { "compra": 1, "neutra": 0, "venda": 1 },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": []
+    },
+    {
+      "posicao": 3,
+      "ticker": "WEGE3",
+      "empresa": "WEG",
+      "descricao": "Bens de capital",
+      "tipoAtivo": "acao",
+      "leitura": "neutra",
+      "explicacao": null,
+      "dono": null,
+      "preco": {
+        "texto": "R$ 41,00",
+        "valor": 41,
+        "moeda": "BRL",
+        "data": "2026-12-01",
+        "variacao": "0,00%",
+        "direcao": "neutra"
+      },
+      "precoExterior": null,
+      "pregao": {
+        "fechamento": "R$ 41,00",
+        "variacao": "0,00%",
+        "direcao": "neutra",
+        "minima": "R$ 40,80",
+        "maxima": "R$ 41,30",
+        "volume": 3200000,
+        "volumeVsMedia": "0,7× a média",
+        "motivo": null
+      },
+      "comparacaoManha": null,
+      "noticias": null,
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": null,
+      "fontes": []
+    },
+    {
+      "posicao": 4,
+      "ticker": "MGLU3",
+      "empresa": "Magazine Luiza",
+      "descricao": "Varejo",
+      "tipoAtivo": "acao",
+      "leitura": "negativa",
+      "explicacao": null,
+      "dono": null,
+      "preco": null,
+      "precoExterior": null,
+      "pregao": {
+        "fechamento": null,
+        "variacao": "-1,10%",
+        "direcao": "queda",
+        "minima": null,
+        "maxima": null,
+        "volume": null,
+        "volumeVsMedia": null,
+        "motivo": null
+      },
+      "comparacaoManha": {
+        "leituraManha": "neutra",
+        "consensoManha": "sem_dados",
+        "variacaoDia": "-1,10%",
+        "coerente": "talvez",
+        "explicacao": null
+      },
+      "noticias": null,
+      "riscos": null,
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "sem_dados",
+        "itens": [],
+        "previsoes": [],
+        "mudancasRecentes": []
+      },
+      "fontes": []
+    }
+  ],
+  "glossario": [],
+  "educacaoRisco": {
+    "titulo": "Como limitar o risco a 1% do capital",
+    "formula": "quantidade = (capital × 1%) ÷ (entrada − stop)",
+    "exemplo": "Com R$ 10.000 e stop de R$ 1,00, compre até 100 ações.",
+    "alerta": "Previsões não são garantia de resultado."
+  },
+  "aviso": "Este relatório é educacional e não é recomendação de investimento.",
+  "fontesCenario": [
+    { "nome": "B3", "url": "https://exemplo.com/b3" }
+  ]
+}
