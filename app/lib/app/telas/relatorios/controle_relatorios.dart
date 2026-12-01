@@ -273,6 +273,20 @@ class ControleRelatorios extends ChangeNotifier {
     return null;
   }
 
+  /// Abertura e fechamento do dia do relatório aberto.
+  DiaRelatorios? get diaAberto {
+    final item = itemAberto;
+    final v = visao;
+    return item == null || v == null ? null : diaDe(v.itens, item.data);
+  }
+
+  /// Abre o outro tipo do mesmo dia; tipo que o dia não tem não faz nada.
+  Future<void> abrirTipo(TipoRelatorio tipo) async {
+    final r = diaAberto?.doTipo(tipo);
+    if (r == null || r.nome == nomeAberto) return;
+    await abrir(r.nome);
+  }
+
   /// Login de novo com o escopo da pasta, sem sair da conta.
   Future<void> entrarDeNovo() async {
     try {

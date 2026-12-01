@@ -176,6 +176,71 @@ void main() {
     expect(e.relatorioPedido, isNull);
   });
 
+  group('abertura e fechamento do dia', () {
+    const a01 = ResumoRelatorio(
+      nome: 'relatorio-abertura-2026-12-01.json',
+      data: '2026-12-01',
+    );
+    const f01 = ResumoRelatorio(
+      nome: 'relatorio-fechamento-2026-12-01.json',
+      data: '2026-12-01',
+    );
+    const f30 = ResumoRelatorio(
+      nome: 'relatorio-fechamento-2026-11-30.json',
+      data: '2026-11-30',
+    );
+
+    /// Hoje 01/12 com [itens]; o aberto é A01.
+    Future<ControleRelatorios> controle(
+      ServicosFalsos s,
+      List<ResumoRelatorio> itens,
+    ) async {
+      s
+        ..estadoConta = const EstadoConta(email: 'a@b.com')
+        ..visaoRelatorios = VisaoRelatorios(
+          itens: itens,
+          hoje: '2026-12-01',
+          atual: Relatorio.deJson(fixtureAberturaV2()),
+          nomeAtual: a01.nome,
+          ehHoje: true,
+        )
+        ..relatoriosAbertos = {
+          a01.nome: Relatorio.deJson(fixtureAberturaV2()),
+          f01.nome: Relatorio.deJson(fixtureFechamentoV2()),
+        };
+      final (e, _) = await _estado(s);
+      final c = ControleRelatorios(s, e);
+      addTearDown(c.dispose);
+      await _soltar();
+      return c;
+    }
+
+    test('diaAberto traz os dois tipos do dia do aberto', () async {
+      final c = await controle(ServicosFalsos(), const [f01, a01, f30]);
+      expect(c.nomeAberto, a01.nome);
+      expect(c.diaAberto?.data, '2026-12-01');
+      expect(c.diaAberto?.abertura?.nome, a01.nome);
+      expect(c.diaAberto?.fechamento?.nome, f01.nome);
+    });
+
+    test('abrirTipo(fechamento) abre o fechamento do mesmo dia', () async {
+      final c = await controle(ServicosFalsos(), const [f01, a01, f30]);
+      await c.abrirTipo(TipoRelatorio.fechamento);
+      expect(c.nomeAberto, f01.nome);
+      expect(c.aberto?.tipo, TipoRelatorio.fechamento);
+    });
+
+    test('abrirTipo de um tipo ausente no dia não faz nada', () async {
+      final s = ServicosFalsos();
+      final c = await controle(s, const [a01, f30]);
+      final antes = s.chamadas.where((x) => x.startsWith('abrirRelatorio'));
+      final n = antes.length;
+      await c.abrirTipo(TipoRelatorio.fechamento);
+      expect(c.nomeAberto, a01.nome);
+      expect(antes.length, n);
+    });
+  });
+
   test('só a listagem da pasta decide a inscrição no push, não o cache', () async {
     final s = _servicos();
     final (e, p) = await _estado(s);

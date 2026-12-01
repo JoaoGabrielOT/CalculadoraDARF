@@ -26,8 +26,8 @@ const _celular = Size(360, 800);
 
 const _tituloFixture = 'Relatório de Abertura de Mercado — 26/11/2026';
 const _textoHoje =
-    'O relatório de hoje ainda não está disponível (fica pronto até 9h30 em '
-    'dias de pregão)';
+    'Os relatórios de hoje ainda não estão disponíveis (a abertura sai por '
+    'volta de 8h em dias de pregão)';
 const _textoSemConexao =
     'Sem conexão com o Google. Mostrando os relatórios salvos neste aparelho.';
 const _textoNovoLogin = 'Para ver os relatórios, entre de novo com o Google';
@@ -69,6 +69,66 @@ VisaoRelatorios _visao({
   ehHoje: ehHoje,
   situacao: situacao,
 );
+
+// --- abertura e fechamento (schema 2)
+
+String _nomeF(String data) => 'relatorio-fechamento-$data.json';
+
+final _a01 = _nome('2026-12-01');
+final _f01 = _nomeF('2026-12-01');
+final _a30 = _nome('2026-11-30');
+
+const _tituloAbertura01 = 'Relatório de Abertura de Mercado';
+const _tituloFechamento01 = 'Relatório de Fechamento de Mercado';
+
+/// O conteúdo de cada nome: as fixtures v2 em 01/12; nos outros dias, a
+/// fixture v1 com o título "Relatório abertura do dia 30" (tipo e dia).
+Relatorio _conteudo(String nome) {
+  final id = idDoNome(nome)!;
+  if (id.data == '2026-12-01') {
+    return Relatorio.deJson(
+      id.tipo == TipoRelatorio.abertura
+          ? fixtureAberturaV2()
+          : fixtureFechamentoV2(),
+    );
+  }
+  final j = fixtureRelatorio()..remove('tipo');
+  j['data'] = id.data;
+  j['titulo'] = 'Relatório ${id.tipo.name} do dia ${id.data.substring(8)}';
+  return Relatorio.deJson(j, tipoDoArquivo: id.tipo);
+}
+
+/// A pasta com [nomes] (em qualquer ordem) e o padrão da visão em [hoje].
+ServicosFalsos _servicosDia(
+  List<String> nomes, {
+  String hoje = '2026-12-01',
+  List<String> novos = const [],
+  String? gerado,
+}) {
+  final itens = ordenarRelatorios([
+    for (final n in nomes)
+      ResumoRelatorio(nome: n, data: dataDoNome(n)!, termometro: _termo),
+  ]);
+  final escolha = escolherRelatorio(itens, hoje);
+  return ServicosFalsos()
+    ..visaoRelatorios = VisaoRelatorios(
+      itens: itens,
+      hoje: hoje,
+      atual: _conteudo(escolha.escolhido!.nome),
+      nomeAtual: escolha.escolhido!.nome,
+      ehHoje: escolha.ehHoje,
+      novos: [
+        for (final n in novos)
+          ResumoRelatorio(
+            nome: n,
+            data: dataDoNome(n)!,
+            termometro: _termo,
+            geradoEm: gerado,
+          ),
+      ],
+    )
+    ..relatoriosAbertos = {for (final n in nomes) n: _conteudo(n)};
+}
 
 ServicosFalsos _servicos([VisaoRelatorios? visao]) => ServicosFalsos()
   ..visaoRelatorios = visao ?? _visao()
@@ -223,7 +283,7 @@ void main() {
     );
     expect(find.text(_textoHoje), findsOneWidget);
     final mostrando = find.text(
-      'Mostrando o relatório de Quinta-feira, 26 de novembro de 2026',
+      'Mostrando os relatórios de Quinta-feira, 26 de novembro de 2026',
     );
     expect(mostrando, findsOneWidget);
     expect(t.widget<Text>(mostrando).style?.fontWeight, FontWeight.bold);
@@ -450,7 +510,7 @@ void main() {
       expect(find.text(_textoHoje), findsOneWidget);
       expect(
         find.text(
-          'Mostrando o relatório de Quarta-feira, 25 de novembro de 2026',
+          'Mostrando os relatórios de Quarta-feira, 25 de novembro de 2026',
         ),
         findsOneWidget,
       );
@@ -608,7 +668,7 @@ void main() {
     );
     expect(t.takeException(), isNull);
     expect(find.descendant(of: _lista(), matching: find.text('xx')), findsOne);
-    expect(find.text('Mostrando o relatório de xx'), findsOneWidget);
+    expect(find.text('Mostrando os relatórios de xx'), findsOneWidget);
   });
 
   testWidgets('no celular, Anteriores abre a folha com os itens', (t) async {
@@ -976,6 +1036,95 @@ void main() {
       expect(find.text('1 de 22 ativos'), findsOneWidget);
       expect(find.byKey(const Key('grade-VALE3')), findsOneWidget);
       expect(find.byKey(const Key('grade-PETR4')), findsNothing);
+    });
+  });
+
+  group('seletor do dia', () {
+    final seletor = find.byKey(const Key('seletor-dia'));
+    final pendente = find.byKey(const Key('fechamento-pendente'));
+    Finder noSeletor(Finder f) => find.descendant(of: seletor, matching: f);
+
+    for (final (rotulo, tamanho) in [('PC', _pc), ('celular', _celular)]) {
+      testWidgets('$rotulo: hoje com os dois abre o fechamento e troca', (
+        t,
+      ) async {
+        await _montar(
+          t,
+          servicos: _servicosDia([_a01, _f01]),
+          tamanho: tamanho,
+        );
+        expect(t.takeException(), isNull);
+        expect(seletor, findsOneWidget);
+        expect(noSeletor(find.text('Relatórios de hoje')), findsOneWidget);
+        expect(
+          noSeletor(find.byKey(const Key('seletor-abertura'))),
+          findsOneWidget,
+        );
+        expect(
+          noSeletor(find.byKey(const Key('seletor-fechamento'))),
+          findsOneWidget,
+        );
+        expect(pendente, findsNothing);
+        expect(find.text(_tituloFechamento01), findsOneWidget);
+        await t.tap(find.byKey(const Key('seletor-abertura')));
+        await t.pumpAndSettle();
+        expect(find.text(_tituloAbertura01), findsOneWidget);
+        expect(find.text(_tituloFechamento01), findsNothing);
+        await t.tap(find.byKey(const Key('seletor-fechamento')));
+        await t.pumpAndSettle();
+        expect(find.text(_tituloFechamento01), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('hoje só com a abertura: o aviso do fechamento', (t) async {
+      final s = _servicosDia([_a01, _nomeF('2026-11-30')]);
+      await _montar(t, servicos: s);
+      expect(find.text(_tituloAbertura01), findsOneWidget);
+      expect(find.text('Fechamento disponível após ~18h40'), findsOneWidget);
+      expect(noSeletor(pendente), findsOneWidget);
+      expect(noSeletor(find.byType(Segmentado<TipoRelatorio>)), findsNothing);
+      expect(find.text(_textoHoje), findsNothing);
+    });
+
+    testWidgets('hoje sem nada: o dia mais recente, sem o aviso', (t) async {
+      await _montar(
+        t,
+        servicos: _servicosDia([_a01, _f01], hoje: '2026-12-02'),
+      );
+      expect(find.text(_textoHoje), findsOneWidget);
+      expect(
+        find.text(
+          'Mostrando os relatórios de Terça-feira, 1 de dezembro de 2026',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        noSeletor(find.text('Terça-feira, 1 de dezembro de 2026')),
+        findsOneWidget,
+      );
+      expect(noSeletor(find.text('Relatórios de hoje')), findsNothing);
+      expect(
+        noSeletor(find.byKey(const Key('seletor-fechamento'))),
+        findsOneWidget,
+      );
+      expect(pendente, findsNothing);
+      expect(find.text(_tituloFechamento01), findsOneWidget);
+    });
+
+    testWidgets('dia antigo aberto pelo histórico: a data, sem o aviso', (
+      t,
+    ) async {
+      await _montar(t, servicos: _servicosDia([_a01, _f01, _a30]));
+      await t.tap(_item('2026-11-30'));
+      await t.pumpAndSettle();
+      expect(find.text('Relatório abertura do dia 30'), findsOneWidget);
+      expect(
+        noSeletor(find.text('Segunda-feira, 30 de novembro de 2026')),
+        findsOneWidget,
+      );
+      expect(noSeletor(find.byType(Segmentado<TipoRelatorio>)), findsNothing);
+      expect(pendente, findsNothing);
     });
   });
 

@@ -19,11 +19,12 @@ import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
 import 'controle_relatorios.dart';
 import 'paleta_relatorio.dart';
+import 'seletor_dia.dart';
 import 'vista_relatorio.dart';
 
 const textoHojeIndisponivel =
-    'O relatório de hoje ainda não está disponível (fica pronto até 9h30 em '
-    'dias de pregão)';
+    'Os relatórios de hoje ainda não estão disponíveis (a abertura sai por '
+    'volta de 8h em dias de pregão)';
 const textoRelatoriosSemConexao =
     'Sem conexão com o Google. Mostrando os relatórios salvos neste aparelho.';
 const textoRelatoriosSemConexaoVazio =
@@ -174,6 +175,7 @@ class _Principal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final aberto = controle.aberto;
+    final dia = controle.diaAberto;
     final semConexao = visao.situacao == SituacaoRelatorios.semConexao;
     final topo = [
       if (semConexao)
@@ -186,6 +188,13 @@ class _Principal extends StatelessWidget {
       if (controle.erro case final e?) _Faixa(e, icone: Icons.error_outline),
       if (!visao.ehHoje && visao.itens.isNotEmpty && aberto != null)
         _HojeIndisponivel(controle.itemAberto?.data ?? aberto.data),
+      if (aberto != null && dia != null)
+        SeletorDia(
+          dia: dia,
+          tipoAberto: controle.itemAberto?.tipo ?? aberto.tipo,
+          ehHoje: dia.data == visao.hoje,
+          aoEscolher: (t) => unawaited(controle.abrirTipo(t)),
+        ),
     ];
     if (visao.itens.isEmpty) {
       // sem conexão, a pasta pode não estar vazia: só a faixa
@@ -230,7 +239,7 @@ class _HojeIndisponivel extends StatelessWidget {
             style: TextStyle(color: CoresApp.de(context).textoSuave),
           ),
           Text(
-            'Mostrando o relatório de ${dataPorExtenso(data)}',
+            'Mostrando os relatórios de ${dataPorExtenso(data)}',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
         ],
