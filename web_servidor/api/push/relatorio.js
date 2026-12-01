@@ -3,7 +3,7 @@ import { criarRota, depPadrao, json } from '../_lib/http.js';
 import { enviarTopico, ErroConfiguracao, lerContaServico } from '../_lib/fcm.js';
 
 const MAX_BYTES = 1024;
-const NOME = /^relatorio-abertura-(\d{4})-(\d{2})-(\d{2})\.json$/;
+const NOME = /^relatorio-(abertura|fechamento)-(\d{4})-(\d{2})-(\d{2})\.json$/;
 const SEM_CACHE = { 'cache-control': 'no-store' };
 
 const resposta = (status, objeto) => json(status, objeto, SEM_CACHE);
@@ -14,7 +14,7 @@ const sha256 = (texto) => createHash('sha256').update(texto).digest();
 function nomeValido(nome) {
   const m = typeof nome === 'string' ? NOME.exec(nome) : null;
   if (!m) return false;
-  const [, a, mes, d] = m.map(Number);
+  const [, , a, mes, d] = m.map(Number);
   const data = new Date(Date.UTC(a, mes - 1, d));
   return data.getUTCFullYear() === a && data.getUTCMonth() === mes - 1 && data.getUTCDate() === d;
 }
