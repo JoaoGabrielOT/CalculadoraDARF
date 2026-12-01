@@ -866,6 +866,16 @@ void main() {
       );
       expect(a.pregao!.variacao, '+3,10%');
       expect(a.pregao!.volumeVsMedia, '+80,00%');
+      String? vm(Object? v) =>
+          Pregao.deJson({'volumeVsMedia': v})!.volumeVsMedia;
+      expect(vm(1.8), '1,8× a média');
+      expect(vm(2), '2× a média');
+      expect(vm(0.5), '0,5× a média');
+      expect(vm(19.9), '19,9× a média');
+      expect(vm(20), '+20,00%');
+      expect(vm(-15), '-15,00%');
+      expect(vm(0), '0,00%');
+      expect(vm('1,8× a média'), '1,8× a média');
       expect(a.comparacaoManha!.variacaoDia, '-2,40%');
       final e = a.especialistas;
       expect((e.precoReferencia, e.alvoMedio), ('38,50', '45,00'));

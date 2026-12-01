@@ -112,6 +112,16 @@ String? _variacao(Object? v) {
   return t == '0,00' ? '0,00%' : '${n > 0 ? '+' : '-'}$t%';
 }
 
+/// Volume contra a média: texto como veio; número entre 0 e 20 (exclusivo) é
+/// razão (`1.8` -> `1,8× a média`, `2` -> `2× a média`); fora disso,
+/// percentual com sinal, como [_variacao].
+String? _volumeVsMedia(Object? v) {
+  final n = _numero(v);
+  if (n == null || n <= 0 || n >= 20) return _variacao(v);
+  final t = fixoPython(n, 1).replaceAll('.', ',');
+  return '${t.endsWith(',0') ? t.substring(0, t.length - 2) : t}× a média';
+}
+
 /// Como [_textoOuNumero], mas inteiro ganha ponto de milhar (`12.345.678`).
 String? _volume(Object? v) {
   final n = _inteiro(v);
@@ -637,7 +647,7 @@ class Pregao {
       minima: _textoOuNumero(m['minima']),
       maxima: _textoOuNumero(m['maxima']),
       volume: _volume(m['volume']),
-      volumeVsMedia: _variacao(m['volumeVsMedia']),
+      volumeVsMedia: _volumeVsMedia(m['volumeVsMedia']),
       motivo: _texto(m['motivo']),
     );
   }
