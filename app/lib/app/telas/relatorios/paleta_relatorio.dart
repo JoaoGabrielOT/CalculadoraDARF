@@ -253,6 +253,10 @@ class LinkRelatorio extends StatelessWidget {
   }
 }
 
+/// Título curto de uma seção da vista.
+Widget tituloSecao(String s) =>
+    Text(s, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold));
+
 /// Caixa de fundo fixo da paleta (âmbar, azul, aviso), com a [key] na própria
 /// caixa.
 Widget caixaRelatorio({

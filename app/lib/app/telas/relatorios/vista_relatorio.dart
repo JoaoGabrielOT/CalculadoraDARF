@@ -1,5 +1,7 @@
-// Vista do Relatório de Abertura, com as seções a–k do pedido na ordem e a
-// paleta fixa do e-mail dentro dos cartões do tema. Os ativos vêm numa grade
+// Vista do relatório (abertura ou fechamento), com as seções a–k do pedido na
+// ordem, os blocos do schema 2 (painéis, placar do Radar, Ibovespa, depois do
+// fechamento, agenda e glossário) e a paleta fixa do e-mail dentro dos
+// cartões do tema. Os ativos vêm numa grade
 // de cards com linhas preguiçosas (a quantidade muda a cada relatório); o card
 // abre o relatório completo do ativo. Campo de texto ausente: a linha some;
 // valor ausente numa linha que precisa existir: "—".
@@ -10,13 +12,17 @@ import '../../../nucleo/relatorios/destaques.dart';
 import '../../../nucleo/relatorios/filtros_relatorio.dart';
 import '../../../nucleo/relatorios/guia.dart';
 import '../../../nucleo/relatorios/relatorio.dart';
+import '../../../nucleo/relatorios/selecao.dart' as selecao show rotuloTipo;
 import '../../componentes/cartao.dart';
+import '../../componentes/controles.dart' show BotaoIcone, Selo;
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
 import 'ativo_aberto.dart';
 import 'barra_filtros_relatorio.dart';
 import 'especialistas_ativo.dart';
+import 'fechamento_relatorio.dart';
 import 'grade_ativos.dart';
+import 'paineis_relatorio.dart';
 import 'paleta_relatorio.dart';
 
 class VistaRelatorio extends StatefulWidget {
@@ -88,6 +94,7 @@ class _EstadoVista extends State<VistaRelatorio> {
         if (emDestaque(a)) a,
     ];
     final idDestaques = Set<AtivoRelatorio>.identity()..addAll(destaques);
+    final fechamento = r.destaques;
     final filtrados = filtrarAtivos(
       ativos,
       _filtro,
@@ -115,8 +122,42 @@ class _EstadoVista extends State<VistaRelatorio> {
               ),
             ),
           ),
+        if (PaineisRelatorio.temConteudo(
+          r.painelEspecialistas,
+          r.painelPrevisoes,
+        ))
+          bloco(
+            PaineisRelatorio(
+              especialistas: r.painelEspecialistas,
+              previsoes: r.painelPrevisoes,
+              ativos: ativos,
+              // A lista inteira, sem filtros, na ordem de exibição.
+              aoAbrir: (i) => abrirAtivo(
+                context,
+                ativos: ativos,
+                indice: i,
+                aoAbrirLink: aoAbrirLink,
+                aoVerNoRadar: widget.aoVerNoRadar,
+              ),
+            ),
+          ),
+        if (fechamento != null) ...[
+          if (fechamento.placarRadar.isNotEmpty)
+            bloco(PlacarRadar(fechamento.placarRadar)),
+          if (fechamento.maioresAltasIbovespa.isNotEmpty ||
+              fechamento.maioresBaixasIbovespa.isNotEmpty)
+            bloco(
+              IbovespaFechamento(
+                altas: fechamento.maioresAltasIbovespa,
+                baixas: fechamento.maioresBaixasIbovespa,
+              ),
+            ),
+          if (fechamento.aposFechamento.isNotEmpty)
+            bloco(AposFechamento(fechamento.aposFechamento)),
+        ],
         bloco(_Termometro(r.termometro, ativos)),
         if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
+        if (r.agenda.isNotEmpty) bloco(AgendaRelatorio(r.agenda, tipo: r.tipo)),
         if (r.ativos.isEmpty)
           bloco(
             Text(
@@ -202,8 +243,7 @@ String? _textoOrigem(OrigemAtivos? o) {
   return '$n ${n == 1 ? 'ativo' : 'ativos'} $lista';
 }
 
-Widget _titulo(String s) =>
-    Text(s, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold));
+Widget _titulo(String s) => tituloSecao(s);
 
 /// Título curto da seção e o conteúdo embaixo; a [key] marca o início dela.
 class _Secao extends StatelessWidget {
@@ -231,8 +271,7 @@ class _Cabecalho extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CoresApp.de(context);
     final data = r.dataExtenso ?? (r.data.isEmpty ? null : dataCurta(r.data));
-    return Column(
-      key: const Key('secao-a'),
+    final textos = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
@@ -241,11 +280,22 @@ class _Cabecalho extends StatelessWidget {
             t,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
-        if (data != null)
-          Text(
-            data,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (data != null)
+              Text(
+                data,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            Selo(texto: selecao.rotuloTipo(r.tipo), cor: c.destaque),
+          ],
+        ),
         if (_textoOrigem(r.origemAtivos) case final o?)
           Text(o, style: TextStyle(color: c.textoSuave, fontSize: 13)),
         if (r.versaoNova)
@@ -254,6 +304,21 @@ class _Cabecalho extends StatelessWidget {
             'algumas partes podem não aparecer.',
             key: const Key('versao-nova'),
             style: TextStyle(color: c.textoSuave, fontSize: 12),
+          ),
+      ],
+    );
+    return Row(
+      key: const Key('secao-a'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Expanded(child: textos),
+        if (r.glossario.isNotEmpty)
+          BotaoIcone(
+            key: const Key('glossario-abrir'),
+            icone: Icons.help_outline,
+            tooltip: 'Glossário',
+            onPressed: () => abrirGlossario(context, r.glossario),
           ),
       ],
     );
