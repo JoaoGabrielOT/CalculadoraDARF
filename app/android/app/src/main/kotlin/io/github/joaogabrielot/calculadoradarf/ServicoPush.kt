@@ -6,7 +6,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 /**
- * Recebe o push do relatório novo (só `data`, para rodar com o app fechado).
+ * Recebe o push do relatório novo, abertura ou fechamento (só `data`, para rodar com o app fechado).
  * App visível: encaminha ao Dart, que lista a pasta e mostra a faixa. Senão,
  * filtra repetição e notifica.
  */
@@ -15,7 +15,7 @@ class ServicoPush : FirebaseMessagingService() {
         val dados = mensagem.data
         if (dados["tipo"] != "relatorio" || dados["v"] != "1") return
         val nome = dados["nome"] ?: return
-        val (ano, mes, dia) = PushRelatorios.dataDoNome(nome) ?: return
+        val id = PushRelatorios.idDoNome(nome) ?: return
         val pasta = PushRelatorios.pastaDados(applicationContext)
 
         val canal = MainActivity.canal
@@ -26,7 +26,7 @@ class ServicoPush : FirebaseMessagingService() {
         }
         if (pasta != null && PushRelatorios.repetido(pasta, nome)) return
         // permissão negada: a faixa aparece quando o app listar a pasta
-        if (!PushRelatorios.notificar(applicationContext, nome, ano, mes, dia)) return
+        if (!PushRelatorios.notificar(applicationContext, nome, id)) return
         if (pasta != null) PushRelatorios.gravarNotificado(pasta, nome)
     }
 

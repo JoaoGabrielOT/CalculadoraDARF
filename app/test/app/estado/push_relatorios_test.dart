@@ -213,6 +213,14 @@ void main() {
       expect(e.tomarRelatorioPedido(), isNull);
     });
 
+    test('toque de fechamento abre a aba com o nome', () async {
+      const fechamento = 'relatorio-fechamento-2026-12-01.json';
+      final (e, _, p) = await _criar();
+      p.tocarRelatorio(fechamento);
+      expect(e.aba, Aba.relatorios);
+      expect(e.relatorioPedido, fechamento);
+    });
+
     test('relatorioDaPartida abre a aba Relatórios com o pedido', () async {
       final p = PlataformaFalsa(windows: false)..relatorioPartida = _nome;
       final (e, _, _) = await _criar(plataforma: p);

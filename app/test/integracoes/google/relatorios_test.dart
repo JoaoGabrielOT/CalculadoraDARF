@@ -62,7 +62,8 @@ void main() {
     expect(
       consultaRelatorios,
       "'1pIy2wYGucMq_1Jitg96yWy8Bxu4ytn5B' in parents and trashed = false "
-      "and name contains 'relatorio-abertura-'",
+      "and (name contains 'relatorio-abertura-' "
+      "or name contains 'relatorio-fechamento-')",
     );
   });
 

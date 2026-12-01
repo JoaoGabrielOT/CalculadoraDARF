@@ -1061,4 +1061,165 @@ void main() {
       expect(v.novos, isEmpty);
     });
   });
+  group('abertura e fechamento', () {
+    String nomeT(String tipo, String data) => 'relatorio-$tipo-$data.json';
+    ArquivoRelatorio arqT(String tipo, String data) => ArquivoRelatorio(
+      id: 'id-$tipo-$data',
+      nome: nomeT(tipo, data),
+      modificado: '2026-12-01T12:00:00.000Z',
+    );
+    Map<String, Object?> docT(String tipo, String data) =>
+        (tipo == 'fechamento' ? fixtureFechamentoV2() : fixtureAberturaV2())
+          ..['data'] = data;
+    FonteFalsa pastaT(List<(String, String)> itens) => FonteFalsa(
+      arquivos: [for (final (t, d) in itens) arqT(t, d)],
+      conteudos: {for (final (t, d) in itens) 'id-$t-$d': docT(t, d)},
+    );
+    final a01 = nomeT('abertura', '2026-12-01');
+    final f01 = nomeT('fechamento', '2026-12-01');
+    final a30 = nomeT('abertura', '2026-11-30');
+    bool temT(Armazenamento disco, String nome) =>
+        disco.existe('relatorios/$nome');
+
+    setUp(() => ambiente = Ambiente.fixo(agoraBr: '2026-12-01T10:00:00-03:00'));
+
+    test('lista abertura e fechamento', () async {
+      final f = pastaT([
+        ('abertura', '2026-12-01'),
+        ('fechamento', '2026-12-01'),
+        ('abertura', '2026-11-30'),
+      ]);
+      final v = await _local(f, ArmazenamentoMemoria()).atualizar();
+      expect(v.itens.map((i) => i.nome), [f01, a01, a30]);
+      expect(v.nomeAtual, f01);
+      expect(v.ehHoje, isTrue);
+      expect(v.atual!.tipo, TipoRelatorio.fechamento);
+    });
+
+    test('hoje mantém os dois no cache', () async {
+      final f = pastaT([
+        ('abertura', '2026-12-01'),
+        ('fechamento', '2026-12-01'),
+        ('abertura', '2026-11-30'),
+        ('abertura', '2026-11-29'),
+        ('abertura', '2026-11-28'),
+      ]);
+      final disco = ArmazenamentoMemoria();
+      await _local(f, disco, limite: 1).atualizar();
+      expect(temT(disco, f01), isTrue);
+      expect(temT(disco, a01), isTrue);
+      expect(temT(disco, nomeT('abertura', '2026-11-28')), isFalse);
+    });
+
+    test('novos entre tipos: índice da 2.17 com avisado = abertura', () async {
+      final disco = ArmazenamentoMemoria();
+      final antigo = pastaT([('abertura', '2026-11-30')]);
+      await _local(antigo, disco).atualizar();
+      // o índice da 2.17 tem só o `avisado` de uma abertura
+      expect(
+        (jsonDecode(disco.ler(arquivoIndiceRelatorios)!) as Map)['avisado'],
+        a30,
+      );
+      final f = pastaT([
+        ('abertura', '2026-11-30'),
+        ('abertura', '2026-12-01'),
+        ('fechamento', '2026-12-01'),
+      ]);
+      final v = await _local(f, disco).atualizar();
+      expect(v.novos.map((r) => r.nome), [f01, a01]);
+    });
+
+    test(
+      'pasta nova sem índice: nenhum aviso, avisado = o mais novo',
+      () async {
+        final f = pastaT([
+          ('abertura', '2026-11-30'),
+          ('abertura', '2026-12-01'),
+          ('fechamento', '2026-12-01'),
+        ]);
+        final disco = ArmazenamentoMemoria();
+        final v = await _local(f, disco).atualizar();
+        expect(v.novos, isEmpty);
+        expect(
+          (jsonDecode(disco.ler(arquivoIndiceRelatorios)!) as Map)['avisado'],
+          f01,
+        );
+      },
+    );
+
+    test('avisado = fechamento de hoje: a abertura de amanhã é nova', () async {
+      final f = pastaT([
+        ('abertura', '2026-12-01'),
+        ('fechamento', '2026-12-01'),
+      ]);
+      final disco = ArmazenamentoMemoria();
+      await _local(f, disco).atualizar();
+      f
+        ..arquivos = [...f.arquivos, arqT('abertura', '2026-12-02')]
+        ..conteudos['id-abertura-2026-12-02'] = docT('abertura', '2026-12-02');
+      final v = await _local(f, disco).atualizar();
+      expect(v.novos.map((r) => r.nome), [nomeT('abertura', '2026-12-02')]);
+    });
+
+    test('marcarAvisados grava o fechamento', () async {
+      final f = pastaT([
+        ('abertura', '2026-12-01'),
+        ('fechamento', '2026-12-01'),
+      ]);
+      final disco = ArmazenamentoMemoria();
+      final local = _local(f, disco);
+      await local.atualizar();
+      await local.marcarAvisados();
+      expect(
+        (jsonDecode(disco.ler(arquivoIndiceRelatorios)!) as Map)['avisado'],
+        f01,
+      );
+    });
+
+    test('campos v2 contam como relatório', () async {
+      final f = FonteFalsa(
+        arquivos: [arqT('abertura', '2026-12-01')],
+        conteudos: {
+          'id-abertura-2026-12-01': <String, Object?>{'destaques': {}},
+        },
+      );
+      final disco = ArmazenamentoMemoria();
+      final v = await _local(f, disco).atualizar();
+      expect(v.itens, hasLength(1));
+      expect(v.situacao, SituacaoRelatorios.ok);
+      expect((_indice(disco)[a01]! as Map)['invalido'], isNot(true));
+    });
+
+    test('cada chave nova de primeiro nível basta', () async {
+      for (final c in [
+        'agenda',
+        'glossario',
+        'painelEspecialistas',
+        'painelPrevisoes',
+        'destaques',
+      ]) {
+        final f = FonteFalsa(
+          arquivos: [arqT('abertura', '2026-12-01')],
+          conteudos: {
+            'id-abertura-2026-12-01': <String, Object?>{c: <Object?>[]},
+          },
+        );
+        final v = await _local(f, ArmazenamentoMemoria()).atualizar();
+        expect(v.itens, hasLength(1), reason: c);
+      }
+    });
+
+    test('tipo divergente: abre, usa o do nome e registra', () async {
+      final f = FonteFalsa(
+        arquivos: [arqT('fechamento', '2026-12-01')],
+        conteudos: {'id-fechamento-2026-12-01': fixtureAberturaV2()},
+      );
+      final disco = ArmazenamentoMemoria();
+      final v = await _local(f, disco).atualizar();
+      expect(v.atual, isNotNull);
+      expect(v.atual!.tipo, TipoRelatorio.abertura);
+      expect(registrados.any((t) => t.contains('diverge do nome')), isTrue);
+      expect((_indice(disco)[f01]! as Map)['invalido'], isNot(true));
+    });
+  });
 }

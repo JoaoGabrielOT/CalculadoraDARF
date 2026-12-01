@@ -72,15 +72,15 @@ export async function tokenAcesso(dep) {
   return token;
 }
 
-/** Envia uma mensagem só de dados (HIGH, TTL 24 h) ao tópico; lança ErroFcm se falhar. */
-export async function enviarTopico(dep, topico, data) {
+/** Envia uma mensagem só de dados (HIGH, TTL 24 h) ao tópico (`colapso` = collapse_key, padrão o tópico); lança ErroFcm se falhar. */
+export async function enviarTopico(dep, topico, data, colapso = topico) {
   const conta = lerContaServico(dep.env);
   const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(conta.projectId)}/messages:send`;
   const corpo = JSON.stringify({
     message: {
       topic: topico,
       data,
-      android: { priority: 'HIGH', ttl: '86400s', collapse_key: topico },
+      android: { priority: 'HIGH', ttl: '86400s', collapse_key: colapso },
     },
   });
   for (let tentativa = 0; ; tentativa++) {

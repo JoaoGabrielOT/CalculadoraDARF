@@ -93,4 +93,15 @@ void main() {
     expect(novos, ['relatorio-abertura-2026-11-28.json']);
     expect(tocados, ['relatorio-abertura-2026-11-27.json']);
   });
+
+  test('relatorioNovo de fechamento chega ao Dart', () async {
+    final novos = <String>[];
+    android().ouvirPush(
+      aoRelatorioNovo: novos.add,
+      aoTocarRelatorio: (_) {},
+    );
+    addTearDown(() => _canal.setMethodCallHandler(null));
+    await _doKotlin('relatorioNovo', 'relatorio-fechamento-2026-12-01.json');
+    expect(novos, ['relatorio-fechamento-2026-12-01.json']);
+  });
 }
