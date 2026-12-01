@@ -240,23 +240,27 @@ void main() {
       testWidgets('${tema.name} no PC: lista ao lado da vista', (t) async {
         await _montar(t, tema: tema);
         expect(t.takeException(), isNull);
-        expect(find.text('Relatórios anteriores'), findsOneWidget);
+        expect(find.text('Histórico'), findsOneWidget);
         expect(_lista(), findsOneWidget);
         expect(
           t.getTopLeft(_lista()).dx,
           greaterThan(t.getTopRight(find.byKey(const Key('secao-a'))).dx),
         );
         expect(t.getSize(_lista()).width, 320);
-        expect(find.text('Anteriores'), findsNothing);
+        expect(find.widgetWithText(BotaoSecundario, 'Histórico'), findsNothing);
+        expect(find.text('Relatórios anteriores'), findsNothing);
       });
 
-      testWidgets('${tema.name} no celular: botão Anteriores', (t) async {
+      testWidgets('${tema.name} no celular: botão Histórico', (t) async {
         await _montar(t, tema: tema, tamanho: _celular);
         expect(t.takeException(), isNull);
         expect(find.byKey(const Key('secao-a')), findsOneWidget);
-        expect(find.text('Anteriores'), findsOneWidget);
+        expect(
+          find.widgetWithText(BotaoSecundario, 'Histórico'),
+          findsOneWidget,
+        );
         expect(_lista(), findsNothing);
-        expect(find.text('Relatórios anteriores'), findsNothing);
+        expect(find.text('Anteriores'), findsNothing);
       });
     }
   });
@@ -671,12 +675,18 @@ void main() {
     expect(find.text('Mostrando os relatórios de xx'), findsOneWidget);
   });
 
-  testWidgets('no celular, Anteriores abre a folha com os itens', (t) async {
+  testWidgets('no celular, Histórico abre a folha com os itens', (t) async {
     final cena = await _montar(t, tamanho: _celular);
-    await t.tap(find.text('Anteriores'));
+    await t.tap(find.text('Histórico'));
     await t.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('Relatórios anteriores'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Histórico'),
+      ),
+      findsOneWidget,
+    );
     expect(_item('2026-11-24'), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.tap(_item('2026-11-25'));
@@ -796,7 +806,7 @@ void main() {
         tamanho: _celular,
         servicos: _servicos(_visao(ehHoje: false, itens: _itens(muitas))),
       );
-      await t.tap(find.text('Anteriores'));
+      await t.tap(find.text('Histórico'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       final lista = find.descendant(
@@ -821,7 +831,7 @@ void main() {
     t,
   ) async {
     await _montar(t);
-    final titulo = find.text('Relatórios anteriores');
+    final titulo = find.text('Histórico');
     final linha = t.renderObject<RenderParagraph>(titulo);
     expect(linha.didExceedMaxLines, isFalse);
     expect(
@@ -849,7 +859,11 @@ void main() {
     final seg = find.byType(Segmentado<int?>);
     expect(seg, findsOneWidget);
     for (final r in ['7 dias', '30 dias', '90 dias', 'Todos']) {
-      expect(t.getSize(find.text(r)).height, lessThan(22), reason: r);
+      final rotulo = find.descendant(
+        of: find.byKey(const Key('periodo-relatorios')),
+        matching: find.text(r),
+      );
+      expect(t.getSize(rotulo).height, lessThan(22), reason: r);
     }
     expect(
       t.getTopLeft(find.byKey(const Key('periodo-todos'))).dy,
@@ -867,21 +881,21 @@ void main() {
     t,
   ) async {
     await _montar(t, tamanho: _celular);
-    await t.tap(find.text('Anteriores'));
+    await t.tap(find.text('Histórico'));
     await t.pumpAndSettle();
     periodoNumaLinha(t);
   });
 
-  testWidgets('celular: Anteriores é BotaoSecundario e Atualizar é ícone', (
+  testWidgets('celular: Histórico é BotaoSecundario e Atualizar é ícone', (
     t,
   ) async {
     await _montar(t, tamanho: _celular);
-    expect(find.widgetWithText(BotaoSecundario, 'Anteriores'), findsOneWidget);
+    expect(find.widgetWithText(BotaoSecundario, 'Histórico'), findsOneWidget);
     final botao = find.byKey(const Key('relatorios-atualizar'));
     expect(t.widget(botao), isA<BotaoIcone>());
     expect(t.getSize(botao).height, 48);
     expect(
-      t.getSize(find.widgetWithText(BotaoSecundario, 'Anteriores')).height,
+      t.getSize(find.widgetWithText(BotaoSecundario, 'Histórico')).height,
       48,
     );
   });
@@ -928,7 +942,7 @@ void main() {
         ),
       );
       await _montar(t, servicos: s, tamanho: _celular);
-      await t.tap(find.text('Anteriores'));
+      await t.tap(find.text('Histórico'));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('periodo-30')));
       await t.pumpAndSettle();
@@ -1125,6 +1139,194 @@ void main() {
       );
       expect(noSeletor(find.byType(Segmentado<TipoRelatorio>)), findsNothing);
       expect(pendente, findsNothing);
+    });
+  });
+
+  group('histórico agrupado por dia', () {
+    final cinco = [_f01, _a01, _a30, _nomeF('2026-11-27'), _nome('2026-11-27')];
+    Finder selo(String data, TipoRelatorio tipo) =>
+        find.byKey(Key('selo-relatorio-$data-${tipo.name}'));
+    Finder selosDe(TipoRelatorio tipo) => find.byWidgetPredicate((w) {
+      final k = w.key;
+      return k is ValueKey<String> &&
+          k.value.startsWith('selo-relatorio-') &&
+          k.value.endsWith('-${tipo.name}');
+    });
+
+    testWidgets('uma linha por dia com os selos dos tipos presentes', (
+      t,
+    ) async {
+      await _montar(t, servicos: _servicosDia(cinco));
+      for (final d in ['2026-12-01', '2026-11-30', '2026-11-27']) {
+        expect(_item(d), findsOneWidget, reason: d);
+      }
+      final ys = [
+        for (final d in ['2026-12-01', '2026-11-30', '2026-11-27'])
+          t.getTopLeft(_item(d)).dy,
+      ];
+      expect(ys, orderedEquals([...ys]..sort()));
+      expect(
+        find.descendant(
+          of: _item('2026-12-01'),
+          matching: selo('2026-12-01', TipoRelatorio.abertura),
+        ),
+        findsOneWidget,
+      );
+      expect(selo('2026-12-01', TipoRelatorio.fechamento), findsOneWidget);
+      expect(selo('2026-11-30', TipoRelatorio.abertura), findsOneWidget);
+      expect(selo('2026-11-30', TipoRelatorio.fechamento), findsNothing);
+      // o aberto (F01) marcado na linha do dia
+      final linha = t.widget<ListTile>(
+        find.descendant(
+          of: _item('2026-12-01'),
+          matching: find.byType(ListTile),
+        ),
+      );
+      expect(linha.selected, isTrue);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('o selo abre aquele tipo; a linha abre o principal', (t) async {
+      final s = _servicosDia(cinco);
+      await _montar(t, servicos: s);
+      await t.tap(selo('2026-11-27', TipoRelatorio.abertura));
+      await t.pumpAndSettle();
+      expect(find.text('Relatório abertura do dia 27'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('seletor-dia')),
+          matching: find.byKey(const Key('seletor-fechamento')),
+        ),
+        findsOneWidget,
+      );
+      await t.tap(selo('2026-11-27', TipoRelatorio.fechamento));
+      await t.pumpAndSettle();
+      expect(find.text('Relatório fechamento do dia 27'), findsOneWidget);
+      await t.tap(selo('2026-11-30', TipoRelatorio.abertura));
+      await t.pumpAndSettle();
+      expect(find.text('Relatório abertura do dia 30'), findsOneWidget);
+      // fora dos selos: o principal do dia (o fechamento)
+      await t.tap(
+        find.descendant(
+          of: _item('2026-11-27'),
+          matching: find.text('Sexta-feira, 27 de novembro de 2026'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Relatório fechamento do dia 27'), findsOneWidget);
+      expect(_contar(s, 'abrirRelatorio(${_nomeF('2026-11-27')})'), 2);
+    });
+
+    testWidgets('filtro por tipo', (t) async {
+      await _montar(t, servicos: _servicosDia(cinco));
+      expect(find.byKey(const Key('tipo-relatorios')), findsOneWidget);
+      await t.tap(find.byKey(const Key('tipo-fechamento')));
+      await t.pumpAndSettle();
+      expect(_item('2026-12-01'), findsOneWidget);
+      expect(_item('2026-11-30'), findsNothing);
+      expect(_item('2026-11-27'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _lista(),
+          matching: selosDe(TipoRelatorio.abertura),
+        ),
+        findsNothing,
+      );
+      expect(selosDe(TipoRelatorio.fechamento), findsNWidgets(2));
+      await t.tap(find.byKey(const Key('tipo-abertura')));
+      await t.pumpAndSettle();
+      for (final d in ['2026-12-01', '2026-11-30', '2026-11-27']) {
+        expect(_item(d), findsOneWidget, reason: d);
+      }
+      expect(
+        find.descendant(
+          of: _lista(),
+          matching: selosDe(TipoRelatorio.fechamento),
+        ),
+        findsNothing,
+      );
+      // a linha abre o tipo filtrado
+      await t.tap(
+        find.descendant(
+          of: _item('2026-11-27'),
+          matching: find.text('Sexta-feira, 27 de novembro de 2026'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Relatório abertura do dia 27'), findsOneWidget);
+      await t.tap(find.byKey(const Key('tipo-todos')));
+      await t.pumpAndSettle();
+      expect(selosDe(TipoRelatorio.fechamento), findsNWidgets(2));
+      expect(selosDe(TipoRelatorio.abertura), findsNWidgets(3));
+    });
+
+    testWidgets('filtro por tipo somado ao período', (t) async {
+      await _montar(t, servicos: _servicosDia(cinco));
+      await t.tap(find.byKey(const Key('periodo-7')));
+      await t.tap(find.byKey(const Key('tipo-fechamento')));
+      await t.pumpAndSettle();
+      expect(_item('2026-12-01'), findsOneWidget);
+      expect(_item('2026-11-27'), findsOneWidget);
+      expect(_item('2026-11-30'), findsNothing);
+    });
+
+    testWidgets('período e tipo sem relatórios: a mensagem do tipo', (t) async {
+      await _montar(t, servicos: _servicosDia(cinco, hoje: '2026-12-10'));
+      await t.tap(find.byKey(const Key('periodo-7')));
+      await t.tap(find.byKey(const Key('tipo-fechamento')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('periodo-vazio')), findsOneWidget);
+      expect(
+        find.text('Nenhum relatório de fechamento neste período'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('só aberturas e o filtro Fechamento: a mensagem sem período', (
+      t,
+    ) async {
+      await _montar(t);
+      await t.tap(find.byKey(const Key('tipo-fechamento')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('periodo-vazio')), findsOneWidget);
+      expect(find.text('Nenhum relatório de fechamento'), findsOneWidget);
+    });
+
+    testWidgets('celular 360 px: filtros na folha sem overflow', (t) async {
+      await _montar(t, servicos: _servicosDia(cinco), tamanho: _celular);
+      await t.tap(find.text('Histórico'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('tipo-relatorios')), findsOneWidget);
+      await t.tap(find.byKey(const Key('tipo-fechamento')));
+      await t.pumpAndSettle();
+      expect(_item('2026-11-30'), findsNothing);
+      await t.tap(selo('2026-11-27', TipoRelatorio.fechamento));
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Relatório fechamento do dia 27'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('faixa do fechamento novo: o tipo e a hora', (t) async {
+      final s = _servicosDia(
+        [_f01, _a01],
+        novos: [_f01, _a01],
+        gerado: '2026-12-01T18:37:00-03:00',
+      );
+      await _montar(t, servicos: s);
+      expect(
+        find.text(
+          'Novo relatório de fechamento: Terça-feira, 1 de dezembro de 2026, '
+          'gerado às 18:37',
+        ),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const Key('abrir-novo-relatorio')));
+      await t.pumpAndSettle();
+      expect(_contar(s, 'abrirRelatorio($_f01)'), 1);
+      expect(_contar(s, 'marcarRelatoriosAvisados()'), 1);
+      expect(_estado(t).relatoriosNovos, isEmpty);
+      expect(find.text(_tituloFechamento01), findsOneWidget);
     });
   });
 

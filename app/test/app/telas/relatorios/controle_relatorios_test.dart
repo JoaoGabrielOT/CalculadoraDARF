@@ -230,6 +230,21 @@ void main() {
       expect(c.aberto?.tipo, TipoRelatorio.fechamento);
     });
 
+    test('definirTipoLista notifica só quando muda', () async {
+      final c = await controle(ServicosFalsos(), const [f01, a01, f30]);
+      var avisos = 0;
+      c.addListener(() => avisos++);
+      expect(c.tipoLista, isNull);
+      c.definirTipoLista(TipoRelatorio.abertura);
+      expect(c.tipoLista, TipoRelatorio.abertura);
+      expect(avisos, 1);
+      c.definirTipoLista(TipoRelatorio.abertura);
+      expect(avisos, 1);
+      c.definirTipoLista(null);
+      expect(c.tipoLista, isNull);
+      expect(avisos, 2);
+    });
+
     test('abrirTipo de um tipo ausente no dia não faz nada', () async {
       final s = ServicosFalsos();
       final c = await controle(s, const [a01, f30]);

@@ -1,7 +1,8 @@
-// Tela Relatórios: o Relatório de Abertura de hoje (ou o mais recente) e a
-// lista dos anteriores. No PC (>= 840) a lista fica numa coluna à direita; no
-// celular, numa folha inferior aberta pelo botão "Anteriores". Sem conta, sem
-// o escopo da pasta ou sem relatórios, a aba mostra só a mensagem.
+// Tela Relatórios: os relatórios de hoje (abertura e fechamento) ou os do dia
+// mais recente, com o seletor do dia, e o histórico agrupado por dia. No PC
+// (>= 840) o histórico fica numa coluna à direita; no celular, numa folha
+// inferior aberta pelo botão "Histórico". Sem conta, sem o escopo da pasta ou
+// sem relatórios, a aba mostra só a mensagem.
 
 import 'dart:async';
 
@@ -9,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../nucleo/nucleo.dart';
-import '../../../nucleo/relatorios/filtros_relatorio.dart';
 import '../../componentes/cartao.dart';
 import '../../componentes/controles.dart';
 import '../../componentes/carregando.dart';
@@ -18,7 +18,7 @@ import '../../servicos/api.dart';
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
 import 'controle_relatorios.dart';
-import 'paleta_relatorio.dart';
+import 'historico_relatorios.dart';
 import 'seletor_dia.dart';
 import 'vista_relatorio.dart';
 
@@ -124,7 +124,8 @@ class _FaixaNovoRelatorio extends StatelessWidget {
           (controle.nomeAberto == novo.nome ? controle.aberto?.geradoEm : null),
     );
     final texto =
-        'Novo relatório de abertura: ${dataPorExtenso(novo.data)}'
+        'Novo relatório de ${rotuloTipo(novo.tipo).toLowerCase()}: '
+        '${dataPorExtenso(novo.data)}'
         '${hora == null ? '' : ', gerado às $hora'}';
     return Padding(
       key: const Key('faixa-novo-relatorio'),
@@ -328,7 +329,7 @@ class _Mensagem extends StatelessWidget {
   }
 }
 
-// --- a lista
+// --- o histórico
 
 class _BotaoAtualizar extends StatelessWidget {
   const _BotaoAtualizar(this.controle);
@@ -346,134 +347,6 @@ class _BotaoAtualizar extends StatelessWidget {
     icone: controle.atualizando ? Icons.hourglass_top : Icons.refresh,
   );
 }
-
-/// Data por extenso e a contagem do termômetro nas cores da leitura.
-class _ItemRelatorio extends StatelessWidget {
-  const _ItemRelatorio(
-    this.item, {
-    required this.aberto,
-    required this.aoTocar,
-  });
-
-  final ResumoRelatorio item;
-  final bool aberto;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = CoresApp.de(context);
-    final t = item.termometro;
-    return Padding(
-      key: Key('item-relatorio-${item.data}'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      // Material próprio: o fundo do item aberto fica sobre o cartão
-      child: Material(
-        type: MaterialType.transparency,
-        child: ListTile(
-          selected: aberto,
-          selectedColor: c.texto,
-          selectedTileColor: c.navAtivo.withValues(alpha: .14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: aberto ? BorderSide(color: c.navAtivo) : BorderSide.none,
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          title: Text(
-            dataPorExtenso(item.data),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          subtitle: t == null
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 4),
-                  child: Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: [
-                      for (final l in Leitura.values)
-                        SeloLeitura(l, texto: contagemLeitura(l, t.de(l))),
-                    ],
-                  ),
-                ),
-          onTap: aoTocar,
-        ),
-      ),
-    );
-  }
-}
-
-/// Lista preguiçosa dos relatórios: só os itens à vista são construídos.
-ListView _lista(
-  ControleRelatorios controle,
-  VisaoRelatorios visao, {
-  ScrollController? rolagem,
-  EdgeInsetsGeometry? padding,
-  void Function()? antes,
-}) {
-  final itens = filtrarPorPeriodo(
-    visao.itens,
-    controle.periodoDias,
-    visao.hoje,
-  );
-  if (itens.isEmpty && controle.periodoDias != null) {
-    return ListView(
-      controller: rolagem,
-      padding: padding,
-      children: const [
-        Padding(
-          key: Key('periodo-vazio'),
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Text('Nenhum relatório neste período'),
-        ),
-      ],
-    );
-  }
-  return ListView.builder(
-    controller: rolagem,
-    padding: padding,
-    itemCount: itens.length,
-    itemBuilder: (_, n) {
-      final i = itens[n];
-      return _ItemRelatorio(
-        i,
-        aberto: i.nome == controle.nomeAberto,
-        aoTocar: () {
-          antes?.call();
-          unawaited(controle.abrir(i.nome));
-        },
-      );
-    },
-  );
-}
-
-/// "7 dias", "30 dias", "90 dias" e "Todos" (padrão), pela data do arquivo.
-class _ChipsPeriodo extends StatelessWidget {
-  const _ChipsPeriodo(this.controle);
-
-  final ControleRelatorios controle;
-
-  @override
-  Widget build(BuildContext context) => Segmentado<int?>(
-    key: const Key('periodo-relatorios'),
-    // compacto também no PC: na coluna da lista, com o ✓ os rótulos quebram
-    // em duas linhas
-    compacto: true,
-    opcoes: const [
-      (7, '7 dias'),
-      (30, '30 dias'),
-      (90, '90 dias'),
-      (null, 'Todos'),
-    ],
-    valor: controle.periodoDias,
-    aoMudar: controle.definirPeriodo,
-    chaveOpcao: (dias) => Key('periodo-${dias ?? 'todos'}'),
-  );
-}
-
-const _tituloLista = Text(
-  'Relatórios anteriores',
-  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-);
 
 // --- expandido (PC): vista + coluna da lista
 
@@ -508,18 +381,20 @@ class _Expandido extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Expanded(child: _tituloLista),
+                            const Expanded(child: textoTituloHistorico),
                             _BotaoAtualizar(controle),
                           ],
                         ),
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: _ChipsPeriodo(controle),
+                          child: FiltrosHistorico(controle),
                         ),
                       ],
                     ),
                   ),
-                  Expanded(child: _lista(controle, visao)),
+                  Expanded(
+                    child: ListaHistorico(controle: controle, visao: visao),
+                  ),
                 ],
               ),
             ),
@@ -551,7 +426,7 @@ class _Compacto extends StatelessWidget {
                     ? null
                     : () => unawaited(_abrirFolha(context)),
                 icone: Icons.history,
-                rotulo: 'Anteriores',
+                rotulo: tituloHistorico,
               ),
               const Spacer(),
               _BotaoAtualizar(controle),
@@ -586,13 +461,16 @@ class _Compacto extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
-                    children: [_tituloLista, _ChipsPeriodo(controle)],
+                    children: [
+                      textoTituloHistorico,
+                      FiltrosHistorico(controle),
+                    ],
                   ),
                 ),
                 Expanded(
-                  child: _lista(
-                    controle,
-                    visao,
+                  child: ListaHistorico(
+                    controle: controle,
+                    visao: visao,
                     rolagem: rolagem,
                     padding: const EdgeInsets.only(bottom: 16),
                     antes: () => Navigator.of(folha).pop(),

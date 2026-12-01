@@ -64,12 +64,21 @@ class ControleRelatorios extends ChangeNotifier {
   /// carregou ou se falhou (o filtro "Na minha carteira" some).
   Set<String>? carteira;
 
-  /// Período da lista dos anteriores em dias; null = todos.
+  /// Período do histórico em dias; null = todos.
   int? periodoDias;
 
   void definirPeriodo(int? dias) {
     if (dias == periodoDias) return;
     periodoDias = dias;
+    notifyListeners();
+  }
+
+  /// Tipo do histórico; null = todos.
+  TipoRelatorio? tipoLista;
+
+  void definirTipoLista(TipoRelatorio? tipo) {
+    if (tipo == tipoLista) return;
+    tipoLista = tipo;
     notifyListeners();
   }
 
