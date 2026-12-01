@@ -73,25 +73,43 @@ int? _inteiro(Object? v) => v is int
 
 double? _numero(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
 
-/// Primeiro número de um texto pt-BR: sinal opcional, milhar com ponto e
-/// decimal com vírgula.
-final _numeroTexto = RegExp(r'[+\-\u2212]?\d[\d.]*(?:,\d+)?');
+/// Primeiro número de um texto: sinal opcional (também antes de `R$`),
+/// dígitos com pontos e vírgula decimal opcional.
+final _numeroTexto = RegExp(r'([+\-−])?\s*(?:R\$\s*)?(\d+(?:\.\d+)*(?:,\d+)?)');
 
-/// Número JSON finito; ou o primeiro número de um texto pt-BR
-/// (`'R$ 1.234,56'` -> 1234.56, `'−2,3%'` -> -2.3); ilegível: null.
+/// Milhar pt-BR: `1.234`, `1.234.567,8`.
+final _milharPtBr = RegExp(r'^\d{1,3}(\.\d{3})+(,\d+)?$');
+
+/// Número JSON finito; ou o primeiro número de um texto (`'R$ 1.234,56'` ->
+/// 1234.56, `'-2,3%'` com o sinal U+2212 -> -2.3, `'-R$ 10'` -> -10). Ponto
+/// é milhar no padrão `1.234` ou com vírgula decimal; sem vírgula, fora dele,
+/// é decimal (`'0.5'` -> 0.5). Ilegível: null.
 double? valorDe(Object? v) {
   if (v is num) return _numero(v);
   final m = v is String ? _numeroTexto.firstMatch(v) : null;
   if (m == null) return null;
-  return double.tryParse(
-    m[0]!.replaceAll('\u2212', '-').replaceAll('.', '').replaceAll(',', '.'),
+  final t = m[2]!;
+  final x = double.tryParse(
+    _milharPtBr.hasMatch(t) || t.contains(',')
+        ? t.replaceAll('.', '').replaceAll(',', '.')
+        : t,
   );
+  return x == null || m[1] == null || m[1] == '+' ? x : -x;
 }
 
 /// Texto como veio; número com vírgula decimal e 2 casas (`38.5` -> `38,50`).
 String? _textoOuNumero(Object? v) {
   final n = _numero(v);
   return n == null ? _texto(v) : precoTexto(n);
+}
+
+/// Campo de variação: texto como veio; número vira percentual com sinal
+/// (`2.4` -> `+2,40%`, `-1.5` -> `-1,50%`, `0` -> `0,00%`).
+String? _variacao(Object? v) {
+  final n = _numero(v);
+  if (n == null) return _texto(v);
+  final t = precoTexto(n.abs());
+  return t == '0,00' ? '0,00%' : '${n > 0 ? '+' : '-'}$t%';
 }
 
 /// Como [_textoOuNumero], mas inteiro ganha ponto de milhar (`12.345.678`).
@@ -168,8 +186,8 @@ class Indicador {
     if (m == null) return null;
     return Indicador(
       nome: _texto(m['nome']) ?? '—',
-      valor: _texto(m['valor']) ?? '—',
-      variacao: _textoOuNumero(m['variacao']),
+      valor: _textoOuNumero(m['valor']) ?? '—',
+      variacao: _variacao(m['variacao']),
       direcao: direcaoDe(m['direcao']),
       contexto: _texto(m['contexto']),
     );
@@ -261,10 +279,10 @@ class Preco {
       valor: _numero(m['valor']),
       moeda: _texto(m['moeda']),
       data: _texto(m['data']),
-      variacao: _textoOuNumero(m['variacao']),
+      variacao: _variacao(m['variacao']),
       direcao: direcaoDe(m['direcao']),
-      variacaoSemana: _textoOuNumero(m['variacaoSemana']),
-      variacaoMes: _textoOuNumero(m['variacaoMes']),
+      variacaoSemana: _variacao(m['variacaoSemana']),
+      variacaoMes: _variacao(m['variacaoMes']),
       observacao: _texto(m['observacao']),
     );
   }
@@ -301,7 +319,7 @@ class PrecoExterior {
       valor: _numero(m['valor']),
       moeda: _texto(m['moeda']),
       data: _texto(m['data']),
-      variacao: _texto(m['variacao']),
+      variacao: _variacao(m['variacao']),
       direcao: direcaoDe(m['direcao']),
     );
   }
@@ -475,7 +493,7 @@ class ItemEspecialista {
       recomendacao: _texto(m['recomendacao']),
       classificacao: _normalizado(m['classificacao']),
       precoAlvo: _texto(m['precoAlvo']),
-      potencial: _texto(m['potencial']),
+      potencial: _variacao(m['potencial']),
       data: _texto(m['data']),
       url: _texto(m['url']),
       precoAlvoValor: _numero(m['precoAlvoValor']),
@@ -559,7 +577,7 @@ class Especialistas {
       alvoMedio: _textoOuNumero(m['alvoMedio']),
       alvoMin: _textoOuNumero(m['alvoMin']),
       alvoMax: _textoOuNumero(m['alvoMax']),
-      potencialMedio: _textoOuNumero(m['potencialMedio']),
+      potencialMedio: _variacao(m['potencialMedio']),
       precoReferenciaValor: valorDe(m['precoReferencia']),
       alvoMedioValor: valorDe(m['alvoMedio']),
       alvoMinValor: valorDe(m['alvoMin']),
@@ -614,12 +632,12 @@ class Pregao {
     if (m == null) return null;
     return Pregao(
       fechamento: _textoOuNumero(m['fechamento']),
-      variacao: _textoOuNumero(m['variacao']),
+      variacao: _variacao(m['variacao']),
       direcao: direcaoDe(m['direcao']),
       minima: _textoOuNumero(m['minima']),
       maxima: _textoOuNumero(m['maxima']),
       volume: _volume(m['volume']),
-      volumeVsMedia: _textoOuNumero(m['volumeVsMedia']),
+      volumeVsMedia: _variacao(m['volumeVsMedia']),
       motivo: _texto(m['motivo']),
     );
   }
@@ -650,7 +668,7 @@ class ComparacaoManha {
     return ComparacaoManha(
       leituraManha: _enumDe(Leitura.values, m['leituraManha']),
       consensoManha: _normalizado(m['consensoManha']),
-      variacaoDia: _textoOuNumero(m['variacaoDia']),
+      variacaoDia: _variacao(m['variacaoDia']),
       coerente: coerenciaDe(m['coerente']),
       explicacao: _texto(m['explicacao']),
     );
@@ -899,7 +917,7 @@ class VariacaoTicker {
     final p = valorDe(m['variacao']);
     return VariacaoTicker(
       ticker: ticker,
-      variacao: _textoOuNumero(m['variacao']),
+      variacao: _variacao(m['variacao']),
       percentual: p,
       direcao:
           _enumDe(Direcao.values, m['direcao']) ??

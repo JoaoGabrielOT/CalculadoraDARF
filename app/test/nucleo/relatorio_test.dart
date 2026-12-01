@@ -611,7 +611,7 @@ void main() {
       final bbas = d.maioresAltasIbovespa[2];
       expect(
         (bbas.ticker, bbas.variacao, bbas.percentual, bbas.direcao),
-        ('BBAS3', '2,10', 2.1, Direcao.alta),
+        ('BBAS3', '+2,10%', 2.1, Direcao.alta),
       );
       expect(d.maioresBaixasIbovespa.map((v) => v.direcao), [
         Direcao.queda,
@@ -793,7 +793,7 @@ void main() {
     test('variação por número e pelo sinal', () {
       VariacaoTicker? v(Map<String, Object?> m) => VariacaoTicker.deJson(m);
       expect(v({'ticker': 'A', 'variacao': -1.5})!.direcao, Direcao.queda);
-      expect(v({'ticker': 'A', 'variacao': -1.5})!.variacao, '-1,50');
+      expect(v({'ticker': 'A', 'variacao': -1.5})!.variacao, '-1,50%');
       expect(v({'ticker': 'A', 'variacao': '0,00%'})!.direcao, Direcao.neutra);
       expect(
         v({'ticker': 'A', 'variacao': '+1%', 'direcao': 'queda'})!.direcao,
@@ -818,9 +818,71 @@ void main() {
           },
         ],
       });
-      expect(r.indicadores.single.variacao, '0,50');
-      expect(r.ativos.single.preco!.variacao, '-2,00');
-      expect(r.ativos.single.preco!.variacaoSemana, '1,25');
+      expect(r.indicadores.single.variacao, '+0,50%');
+      expect(r.ativos.single.preco!.variacao, '-2,00%');
+      expect(r.ativos.single.preco!.variacaoSemana, '+1,25%');
+    });
+
+    test('número nos campos de variação vira percentual com sinal', () {
+      final r = Relatorio.deJson({
+        'indicadores': [
+          {'nome': 'X', 'valor': 128450.5, 'variacao': 0},
+          {'nome': 'Y', 'valor': 3, 'variacao': -0.001},
+        ],
+        'ativos': [
+          {
+            'ticker': 'A',
+            'preco': {'variacaoMes': -3.4},
+            'precoExterior': {'variacao': 1.1},
+            'pregao': {
+              'fechamento': 39.69,
+              'minima': 38.4,
+              'maxima': 39.9,
+              'variacao': 3.1,
+              'volumeVsMedia': 80,
+            },
+            'comparacaoManha': {'variacaoDia': -2.4},
+            'especialistas': {
+              'precoReferencia': 38.5,
+              'alvoMedio': 45,
+              'potencialMedio': 16.9,
+              'itens': [
+                {'potencial': 24.7},
+              ],
+            },
+          },
+        ],
+      });
+      expect(r.indicadores[0].valor, '128450,50');
+      expect(r.indicadores[0].variacao, '0,00%');
+      expect(r.indicadores[1].valor, '3,00');
+      expect(r.indicadores[1].variacao, '0,00%');
+      final a = r.ativos.single;
+      expect(a.preco!.variacaoMes, '-3,40%');
+      expect(a.precoExterior!.variacao, '+1,10%');
+      expect(
+        (a.pregao!.fechamento, a.pregao!.minima, a.pregao!.maxima),
+        ('39,69', '38,40', '39,90'),
+      );
+      expect(a.pregao!.variacao, '+3,10%');
+      expect(a.pregao!.volumeVsMedia, '+80,00%');
+      expect(a.comparacaoManha!.variacaoDia, '-2,40%');
+      final e = a.especialistas;
+      expect((e.precoReferencia, e.alvoMedio), ('38,50', '45,00'));
+      expect(e.potencialMedio, '+16,90%');
+      expect(e.itens.single.potencial, '+24,70%');
+      // Texto continua como veio.
+      expect(
+        Relatorio.deJson({
+          'ativos': [
+            {
+              'ticker': 'B',
+              'precoExterior': {'variacao': '-1,10%'},
+            },
+          ],
+        }).ativos.single.precoExterior!.variacao,
+        '-1,10%',
+      );
     });
 
     test('enums novos', () {
@@ -861,6 +923,24 @@ void main() {
       expect(valorDe('45.678.900'), 45678900);
       // Só o primeiro número do texto: a data do fim não entra no valor.
       expect(valorDe('R\$ 56,90 em 26/11'), 56.9);
+      expect(valorDe('56,90 em 26/11'), 56.9);
+    });
+
+    test('valorDe: ponto decimal e milhar', () {
+      expect(valorDe('0.5'), 0.5);
+      expect(valorDe('-3.2%'), -3.2);
+      expect(valorDe('R\$ 56.90'), 56.9);
+      expect(valorDe('1.5%'), 1.5);
+      expect(valorDe('1.234'), 1234);
+      expect(valorDe('1.234.567,8'), 1234567.8);
+      expect(valorDe('Subiu 3.'), 3);
+    });
+
+    test('valorDe: sinal antes do símbolo', () {
+      expect(valorDe('-R\$ 10'), -10);
+      expect(valorDe('−R\$ 1.234,56'), -1234.56);
+      expect(valorDe('+R\$ 10'), 10);
+      expect(valorDe('- R\$ 2,5'), -2.5);
     });
   });
 }
