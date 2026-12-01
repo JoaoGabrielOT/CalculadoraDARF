@@ -1,6 +1,7 @@
 // Cartão de um ativo do relatório (seção h): faixa lateral na cor da leitura,
-// ticker, descrição, selo, explicação na caixa azul e os campos do dia. Campo
-// ausente: a linha some.
+// ticker, descrição, selos (leitura, consenso e previsão das casas),
+// explicação na caixa azul e os campos do dia, com o pregão e a comparação
+// com a manhã no fechamento. Campo ausente: a linha some.
 
 import 'package:flutter/material.dart';
 
@@ -10,8 +11,11 @@ import '../../componentes/cartao.dart';
 import '../../componentes/controles.dart' show Segmentado;
 import '../../tema/cores_app.dart';
 import 'especialistas_ativo.dart';
+import 'fechamento_ativo.dart';
 import 'graficos_ativo.dart';
 import 'paleta_relatorio.dart';
+import 'previsoes_ativo.dart';
+import 'selos_relatorio.dart';
 
 class CartaoAtivo extends StatefulWidget {
   const CartaoAtivo(
@@ -47,6 +51,8 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
     final preco = a.preco, exterior = a.precoExterior;
     final destaque = emDestaque(a);
     final placar = placarDe(esp);
+    final pregao = a.pregao, comparacao = a.comparacaoManha;
+    final regua = ReguaAlvos.desenhavel(esp, preco?.valor);
     return Cartao(
       key: Key('cartao-${a.ticker}'),
       padding: EdgeInsets.zero,
@@ -92,6 +98,15 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                         ),
                       ),
                     SeloLeitura(a.leitura),
+                    if (esp.temDados)
+                      seloConsenso(
+                        consensoDe(esp),
+                        key: Key('consenso-${a.ticker}'),
+                      ),
+                    ?seloPrevisao(
+                      esp.previsaoConsenso,
+                      key: Key('previsao-${a.ticker}'),
+                    ),
                     if (destaque) _SeloDestaqueCartao(a.ticker),
                   ],
                 ),
@@ -118,6 +133,12 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                         ),
                       ),
                     ),
+                  if (pregao != null && !pregao.vazio)
+                    _Campo('Pregão de hoje', [PregaoAtivo(a.ticker, pregao)]),
+                  if (comparacao != null)
+                    _Campo('Comparação com a manhã', [
+                      ComparacaoManhaAtivo(a.ticker, comparacao),
+                    ]),
                   if (a.dono case final d?) _Campo('Quem é dono', [_texto(d)]),
                   if (preco != null || exterior != null)
                     _Campo('Preço', [
@@ -126,6 +147,31 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                           textoPreco(preco),
                           preco.variacao,
                           preco.direcao,
+                        ),
+                      if (preco != null &&
+                          (preco.variacaoSemana != null ||
+                              preco.variacaoMes != null))
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 2,
+                          children: [
+                            if (preco.variacaoSemana case final v?)
+                              Text(
+                                'Semana: $v',
+                                style: TextStyle(
+                                  color: c.textoSuave,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            if (preco.variacaoMes case final v?)
+                              Text(
+                                'Mês: $v',
+                                style: TextStyle(
+                                  color: c.textoSuave,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
                         ),
                       if (preco?.observacao case final o?)
                         Text(
@@ -144,15 +190,30 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                       esp.guiaLeigo != null ||
                       esp.alvoMedio != null ||
                       esp.itens.isNotEmpty ||
-                      placar.total > 0)
-                    _Campo('Especialistas', [
+                      placar.total > 0 ||
+                      esp.consensoTexto != null ||
+                      esp.fontePlacar != null ||
+                      esp.mudancasRecentes.isNotEmpty)
+                    _Campo('O que dizem os especialistas', [
                       if (esp.guiaLeigo case final g?)
                         GuiaAtivo(a.ticker, g)
                       else if (esp.resumo case final r?)
                         _texto(r),
-                      if (esp.alvoMedio != null)
+                      if (regua)
+                        ReguaAlvos(
+                          a.ticker,
+                          esp,
+                          precoAtual: preco?.valor,
+                          precoTexto: textoPreco(preco),
+                        )
+                      else if (esp.alvoMedio != null)
                         ComparacaoAlvo(a.ticker, esp, textoPreco(preco)),
                       if (placar.total > 0) _PlacarCartao(a.ticker, placar),
+                      if (esp.consensoTexto != null || esp.fontePlacar != null)
+                        Text(
+                          juntar([esp.consensoTexto, esp.fontePlacar]),
+                          style: TextStyle(color: c.textoSuave, fontSize: 12),
+                        ),
                       for (final (n, i) in esp.itens.indexed)
                         if (itemComGuia(i))
                           CasaEspecialista(
@@ -183,6 +244,20 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
                                 ),
                             ],
                           ),
+                      if (esp.mudancasRecentes.isNotEmpty)
+                        MudancasRecentes(a.ticker, esp.mudancasRecentes),
+                    ]),
+                  if (esp.previsoes.isNotEmpty)
+                    _Campo('Previsões dos analistas', [
+                      PrevisoesAtivo(
+                        a.ticker,
+                        esp.previsoes,
+                        aoAbrirLink: aoAbrirLink,
+                      ),
+                    ]),
+                  if (a.proximosEventos.isNotEmpty)
+                    _Campo('Próximos eventos', [
+                      for (final e in a.proximosEventos) _texto(e),
                     ]),
                   if (a.riscos case final r?) _Campo('Riscos', [_texto(r)]),
                   if (a.fontes.isNotEmpty)
