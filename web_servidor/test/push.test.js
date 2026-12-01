@@ -120,7 +120,7 @@ test('sucesso: 204, token e messages:send com o corpo exato do payload', async (
     message: {
       topic: 'relatorios',
       data: { tipo: 'relatorio', v: '1', nome: NOME },
-      android: { priority: 'HIGH', ttl: '86400s', collapse_key: 'relatorios' },
+      android: { priority: 'HIGH', ttl: '86400s', collapse_key: 'relatorios-abertura' },
     },
   });
 });
@@ -131,6 +131,17 @@ test('aceita o relatório de fechamento com o payload inalterado', async () => {
   const r = await enviar(rota, { corpo: JSON.stringify({ nome }) });
   assert.equal(r.status, 204);
   assert.deepEqual(JSON.parse(f.chamadas[1].body).message.data, { tipo: 'relatorio', v: '1', nome });
+});
+
+test('collapse_key por tipo, para o fechamento não descartar a abertura pendente', async () => {
+  for (const [nome, chave] of [
+    ['relatorio-abertura-2026-12-01.json', 'relatorios-abertura'],
+    ['relatorio-fechamento-2026-12-01.json', 'relatorios-fechamento'],
+  ]) {
+    const { rota, f } = montar();
+    await enviar(rota, { corpo: JSON.stringify({ nome }) });
+    assert.equal(JSON.parse(f.chamadas[1].body).message.android.collapse_key, chave);
+  }
 });
 
 test('recusa fechamento com data falsa, caixa errada, prefixo errado ou sem extensão', async () => {

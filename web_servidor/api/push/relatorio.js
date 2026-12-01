@@ -58,7 +58,7 @@ export function criar(dep) {
           }
 
           try {
-            await enviarTopico(dep, 'relatorios', { tipo: 'relatorio', v: '1', nome: corpo.nome });
+            await enviarTopico(dep, 'relatorios', { tipo: 'relatorio', v: '1', nome: corpo.nome }, `relatorios-${corpo.nome.startsWith('relatorio-fechamento-') ? 'fechamento' : 'abertura'}`);
           } catch (e) {
             if (e instanceof ErroConfiguracao) return resposta(500, { erro: 'configuracao' });
             return resposta(502, { erro: 'fcm' });
