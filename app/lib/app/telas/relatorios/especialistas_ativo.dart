@@ -333,8 +333,9 @@ class _BarraAlvos extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, caixa) {
       final largura = caixa.maxWidth - 2 * _margem;
-      final lo = preco < min ? preco : min;
-      final hi = preco > max ? preco : max;
+      // preço e alvo médio também entram no intervalo: nenhum marcador sai
+      final lo = [preco, medio, min].reduce((a, b) => a < b ? a : b);
+      final hi = [preco, medio, max].reduce((a, b) => a > b ? a : b);
       final extensao = hi - lo;
       // Tudo no mesmo valor: os marcadores no meio.
       double x(double v) =>

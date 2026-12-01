@@ -273,6 +273,30 @@ void main() {
       expect(find.byKey(const Key('regua-ZZZ3')), findsOneWidget);
       expect(_em('regua-ZZZ3', 'Faixa dos alvos: 10,00'), findsOneWidget);
     });
+
+    testWidgets('alvo médio fora da faixa não sai da régua', (t) async {
+      for (final (ticker, medio) in [('AAA3', 60), ('BBB3', 30)]) {
+        final a = _de({
+          'ativos': [
+            {
+              'ticker': ticker,
+              'especialistas': {
+                'precoReferencia': 45,
+                'alvoMedio': medio,
+                'alvoMin': 40,
+                'alvoMax': 50,
+              },
+            },
+          ],
+        }, ticker);
+        await _montar(t, a, tamanho: _celular);
+        expect(t.takeException(), isNull);
+        final regua = t.getRect(find.byKey(Key('regua-$ticker')));
+        final alvo = t.getRect(find.byKey(Key('regua-alvo-$ticker')));
+        expect(alvo.left, greaterThanOrEqualTo(regua.left), reason: ticker);
+        expect(alvo.right, lessThanOrEqualTo(regua.right), reason: ticker);
+      }
+    });
   });
 
   group('previsões', () {
