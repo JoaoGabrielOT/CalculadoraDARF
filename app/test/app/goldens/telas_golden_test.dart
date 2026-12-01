@@ -171,7 +171,11 @@ VisaoCaixa _caixa() {
   );
 }
 
-ServicosFalsos _servicos({bool guia = false}) {
+ServicosFalsos _servicos({
+  bool guia = false,
+  bool v2 = false,
+  bool fechamento = false,
+}) {
   final s = _ServicosGolden()
     ..visoes['2026-10'] = visaoExemplo(_outubro())
     ..visaoCaixa = _caixa()
@@ -197,7 +201,11 @@ ServicosFalsos _servicos({bool guia = false}) {
         ),
     }
     ..metasAtivasFalsas = 2
-    ..visaoRelatorios = _visaoRelatorios(guia: guia)
+    ..visaoRelatorios = _visaoRelatorios(
+      guia: guia,
+      v2: v2,
+      fechamento: fechamento,
+    )
     ..estadoConta = const EstadoConta(
       email: 'investidor@gmail.com',
       temCredencial: true,
@@ -289,7 +297,42 @@ ServicosFalsos _servicos({bool guia = false}) {
 }
 
 /// A fixture como o relatório de hoje e três itens na lista (24 a 26/11).
-VisaoRelatorios _visaoRelatorios({bool guia = false}) {
+/// Com [v2], as fixtures do schema 2: hoje 01/12 com a abertura e o
+/// fechamento (o aberto é o fechamento, ou a abertura sem [fechamento]),
+/// 30/11 só com a abertura e 27/11 com os dois.
+VisaoRelatorios _visaoRelatorios({
+  bool guia = false,
+  bool v2 = false,
+  bool fechamento = false,
+}) {
+  if (v2) {
+    final atual = Relatorio.deJson(
+      fechamento ? fixtureFechamentoV2() : fixtureAberturaV2(),
+    );
+    const outro = Termometro(positiva: 9, mista: 6, neutra: 4, negativa: 3);
+    return VisaoRelatorios(
+      itens: [
+        for (final (d, tipo) in [
+          ('2026-12-01', TipoRelatorio.fechamento),
+          ('2026-12-01', TipoRelatorio.abertura),
+          ('2026-11-30', TipoRelatorio.abertura),
+          ('2026-11-27', TipoRelatorio.fechamento),
+          ('2026-11-27', TipoRelatorio.abertura),
+        ])
+          ResumoRelatorio(
+            nome: nomeRelatorio(d, tipo),
+            data: d,
+            termometro: d == atual.data && tipo == atual.tipo
+                ? atual.termometro
+                : outro,
+          ),
+      ],
+      hoje: '2026-12-01',
+      atual: atual,
+      nomeAtual: nomeRelatorio(atual.data, atual.tipo),
+      ehHoje: true,
+    );
+  }
   final atual = Relatorio.deJson(
     guia ? fixtureRelatorioGuia() : fixtureRelatorio(),
   );
@@ -587,12 +630,17 @@ void main() {
 
     // Aba Relatórios rolada até os destaques (com a tabela) e até a grade dos
     // ativos; `cartao` e `guia` abrem pela grade o relatório de um ativo em
-    // destaque.
+    // destaque. Schema 2: `fechamento` rola até o placar do Radar,
+    // `cartao_fechamento` e `cartao_v2` abrem o PETR4 do fechamento e da
+    // abertura de 01/12.
     for (final (variante, chave) in [
       ('destaques', 'secao-destaques'),
       ('grade', 'secao-h'),
       ('cartao', 'grade-RENT3'),
       ('guia', 'grade-BPAC11'),
+      ('fechamento', 'secao-placar-radar'),
+      ('cartao_fechamento', 'grade-PETR4'),
+      ('cartao_v2', 'grade-PETR4'),
     ]) {
       for (final tema in _temas.entries) {
         if (tema.key == 'moderno' && variante != 'grade') continue;
@@ -603,7 +651,15 @@ void main() {
             try {
               await montarApp(
                 t,
-                servicos: _servicos(guia: variante == 'guia'),
+                servicos: _servicos(
+                  guia: variante == 'guia',
+                  v2: const {
+                    'fechamento',
+                    'cartao_fechamento',
+                    'cartao_v2',
+                  }.contains(variante),
+                  fechamento: variante != 'cartao_v2',
+                ),
                 tema: tema.value,
                 tamanho: tamanho.value,
               );

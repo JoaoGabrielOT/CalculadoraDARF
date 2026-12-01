@@ -1580,4 +1580,318 @@ void main() {
       });
     }
   });
+
+  group('schema 2', () {
+    Relatorio abertura() => Relatorio.deJson(fixtureAberturaV2());
+    Relatorio fechamento() => Relatorio.deJson(fixtureFechamentoV2());
+    double y(WidgetTester t, String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+    Finder em(String k, String s) =>
+        find.descendant(of: find.byKey(Key(k)), matching: find.text(s));
+    const novas = [
+      'secao-paineis',
+      'secao-agenda',
+      'secao-placar-radar',
+      'secao-ibovespa',
+      'secao-apos-fechamento',
+      'glossario-abrir',
+    ];
+
+    testWidgets('abertura: painéis de consenso e previsões', (t) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      for (final k in [
+        'painel-compra-PETR4',
+        'painel-venda-VALE3',
+        'painel-dividido-ITUB4',
+        'painel-sem-dados-WEGE3',
+        'painel-subida-PETR4',
+        'painel-queda-VALE3',
+        'painel-divididas-ITUB4',
+        'painel-sem-previsao-MGLU3',
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('secao-paineis')),
+            matching: find.byKey(Key(k)),
+          ),
+          findsOneWidget,
+          reason: k,
+        );
+      }
+      for (final s in [
+        'Consenso das casas',
+        'Previsões das casas',
+        'Compra',
+        'Venda',
+        'Dividido',
+        'Sem recomendação',
+        '▲ Subida',
+        '▼ Queda',
+        'Divididas',
+        'Sem previsão',
+      ]) {
+        expect(em('secao-paineis', s), findsOneWidget, reason: s);
+      }
+      // grupos vazios (Manter, Estável) somem
+      expect(em('secao-paineis', 'Manter'), findsNothing);
+      expect(em('secao-paineis', '■ Estável'), findsNothing);
+    });
+
+    testWidgets(
+      'tocar o chip do painel abre o ativo; ‹ › pela ordem da grade',
+      (t) async {
+        await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+        await t.tap(find.byKey(const Key('painel-compra-PETR4')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('cartao-PETR4')), findsOneWidget);
+        // ordem de exibição: positiva, mista, neutras, negativa
+        await t.tap(find.byTooltip('Próximo ativo'));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('cartao-ITUB4')), findsOneWidget);
+        await _fechar(t);
+        await t.tap(find.byKey(const Key('painel-queda-VALE3')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('cartao-VALE3')), findsOneWidget);
+        await t.tap(find.byTooltip('Ativo anterior'));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('cartao-MGLU3')), findsOneWidget);
+      },
+    );
+
+    testWidgets('ticker fora dos ativos vira chip sem toque', (t) async {
+      final j = fixtureAberturaV2();
+      (j['painelEspecialistas']! as Map)['compra'] = ['PETR4', 'XXXX3'];
+      await montarComponente(t, _vista(Relatorio.deJson(j)), tamanho: _pcAlto);
+      await t.tap(find.byKey(const Key('painel-compra-XXXX3')));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Fechar'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('painéis vazios somem', (t) async {
+      final j = fixtureAberturaV2()
+        ..['painelEspecialistas'] = {'compra': <String>[], 'neutra': <String>[]}
+        ..['painelPrevisoes'] = null;
+      await montarComponente(t, _vista(Relatorio.deJson(j)), tamanho: _pcAlto);
+      expect(find.byKey(const Key('secao-paineis')), findsNothing);
+    });
+
+    testWidgets('abertura: agenda de hoje, glossário e selo do tipo', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      expect(em('secao-agenda', 'Agenda de hoje'), findsOneWidget);
+      expect(em('secao-agenda', 'Decisão do Copom'), findsOneWidget);
+      expect(em('secao-agenda', '18:30'), findsOneWidget);
+      expect(em('secao-agenda', 'ITUB4'), findsOneWidget);
+      expect(find.byKey(const Key('secao-placar-radar')), findsNothing);
+      expect(find.byKey(const Key('secao-ibovespa')), findsNothing);
+      expect(find.byKey(const Key('secao-apos-fechamento')), findsNothing);
+      expect(em('secao-a', 'Abertura'), findsOneWidget);
+      expect(find.byTooltip('Glossário'), findsOneWidget);
+      await t.tap(find.byKey(const Key('glossario-abrir')));
+      await t.pumpAndSettle();
+      expect(em('glossario', 'Preço-alvo'), findsOneWidget);
+      expect(em('glossario', 'Consenso'), findsOneWidget);
+      expect(
+        em(
+          'glossario',
+          'A recomendação mais comum entre as casas que cobrem a ação.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('celular: glossário numa folha inferior', (t) async {
+      await montarComponente(
+        t,
+        _vista(abertura()),
+        tamanho: const Size(360, 4000),
+      );
+      await t.tap(find.byKey(const Key('glossario-abrir')));
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(em('glossario', 'Preço-alvo'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('fechamento: placar do Radar em barras, na ordem do JSON', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      expect(em('secao-placar-radar', 'Placar do Radar'), findsOneWidget);
+      final ordem = ['PETR4', 'ITUB4', 'WEGE3', 'MGLU3', 'VALE3'];
+      for (var i = 1; i < ordem.length; i++) {
+        expect(
+          y(t, 'barra-${ordem[i]}'),
+          greaterThan(y(t, 'barra-${ordem[i - 1]}')),
+          reason: ordem[i],
+        );
+      }
+      double largura(String tk) =>
+          t.getSize(find.byKey(Key('barra-$tk'))).width;
+      expect(largura('PETR4'), greaterThan(largura('ITUB4')));
+      expect(largura('VALE3'), lessThan(largura('PETR4')));
+      expect(largura('VALE3'), greaterThan(largura('MGLU3')));
+      expect(em('secao-placar-radar', '▲ +3,10%'), findsOneWidget);
+      expect(em('secao-placar-radar', '▼ −2,40%'), findsOneWidget);
+    });
+
+    testWidgets('fechamento: Ibovespa, depois do fechamento e agenda', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      for (final s in [
+        'Maiores altas do Ibovespa',
+        'EMBR3',
+        'Maiores baixas do Ibovespa',
+        'CSNA3',
+      ]) {
+        expect(em('secao-ibovespa', s), findsOneWidget, reason: s);
+      }
+      // PC: as duas listas lado a lado
+      expect(y(t, 'ibovespa-altas'), y(t, 'ibovespa-baixas'));
+      expect(
+        em(
+          'secao-apos-fechamento',
+          'Petrobras divulga a produção de '
+              'novembro às 19h.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        em('secao-apos-fechamento', 'Depois do fechamento'),
+        findsOneWidget,
+      );
+      expect(em('secao-agenda', 'Agenda do próximo pregão'), findsOneWidget);
+      expect(em('secao-agenda', 'IPCA-15'), findsOneWidget);
+      expect(find.byKey(const Key('glossario-abrir')), findsNothing);
+      expect(em('secao-a', 'Fechamento'), findsOneWidget);
+      // só o consenso (o painel de previsões é null)
+      expect(em('secao-paineis', 'Consenso das casas'), findsOneWidget);
+      expect(em('secao-paineis', 'Previsões das casas'), findsNothing);
+    });
+
+    testWidgets('celular: listas do Ibovespa uma embaixo da outra', (t) async {
+      await montarComponente(
+        t,
+        _vista(fechamento()),
+        tamanho: const Size(360, 8000),
+      );
+      expect(y(t, 'ibovespa-baixas'), greaterThan(y(t, 'ibovespa-altas')));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('ordem dos blocos', (t) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      expect(y(t, 'secao-paineis'), greaterThan(y(t, 'secao-e')));
+      expect(y(t, 'secao-paineis'), lessThan(y(t, 'secao-f')));
+      expect(y(t, 'secao-agenda'), greaterThan(y(t, 'secao-f')));
+      expect(y(t, 'secao-agenda'), lessThan(y(t, 'secao-h')));
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      final ordem = [
+        'secao-e',
+        'secao-paineis',
+        'secao-placar-radar',
+        'secao-ibovespa',
+        'secao-apos-fechamento',
+        'secao-f',
+        'secao-agenda',
+        'secao-h',
+        'secao-i',
+        'secao-j',
+      ];
+      for (var i = 1; i < ordem.length; i++) {
+        expect(
+          y(t, ordem[i]),
+          greaterThan(y(t, ordem[i - 1])),
+          reason: ordem[i],
+        );
+      }
+    });
+
+    testWidgets('schemaVersion 3: aviso e blocos reconhecidos', (t) async {
+      await montarComponente(
+        t,
+        _vista(
+          Relatorio.deJson({
+            ...fixtureFechamentoV2(),
+            'schemaVersion': 3,
+            'novidade': <String, Object?>{},
+          }),
+        ),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('versao-nova')), findsOneWidget);
+      expect(find.byKey(const Key('secao-placar-radar')), findsOneWidget);
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      expect(find.byKey(const Key('versao-nova')), findsNothing);
+    });
+
+    testWidgets('placar com variação ilegível: só o texto, sem barra', (
+      t,
+    ) async {
+      final j = fixtureFechamentoV2();
+      (j['destaques']! as Map)['placarRadar'] = [
+        {'ticker': 'X', 'variacao': 'n/d'},
+      ];
+      await montarComponente(t, _vista(Relatorio.deJson(j)), tamanho: _pcAlto);
+      expect(t.takeException(), isNull);
+      expect(em('secao-placar-radar', 'X'), findsOneWidget);
+      expect(em('secao-placar-radar', 'n/d'), findsOneWidget);
+      expect(find.byKey(const Key('barra-X')), findsNothing);
+    });
+
+    testWidgets('destaques vazios e tipos errados: nada quebra', (t) async {
+      final j = fixtureFechamentoV2()
+        ..['destaques'] = {
+          'maioresAltasIbovespa': 'x',
+          'placarRadar': <Object?>[],
+          'aposFechamento': <Object?>[],
+        }
+        ..['agenda'] = [
+          1,
+          {'evento': null},
+        ]
+        ..['glossario'] = [
+          {'explicacao': 'sem termo'},
+        ];
+      await montarComponente(t, _vista(Relatorio.deJson(j)), tamanho: _pcAlto);
+      expect(t.takeException(), isNull);
+      for (final k in [
+        'secao-placar-radar',
+        'secao-ibovespa',
+        'secao-apos-fechamento',
+        'secao-agenda',
+        'glossario-abrir',
+      ]) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+    });
+
+    testWidgets('v1 (26/11): nenhum bloco novo', (t) async {
+      await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
+      for (final k in novas) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+      expect(em('secao-a', 'Abertura'), findsOneWidget);
+    });
+
+    for (final tema in TemaVisual.values) {
+      for (final (nome, rel) in [
+        ('abertura', abertura),
+        ('fechamento', fechamento),
+      ]) {
+        testWidgets('360 px sem overflow: $nome, ${tema.chave}', (t) async {
+          await montarComponente(
+            t,
+            _vista(rel()),
+            tamanho: const Size(360, 8000),
+            tema: tema,
+          );
+          expect(t.takeException(), isNull);
+          expect(find.byKey(const Key('secao-paineis')), findsOneWidget);
+        });
+      }
+    }
+  });
 }
