@@ -44,6 +44,7 @@ export 'planilha/reconstrucao.dart';
 export 'planilha/sincronizacao.dart';
 export 'posicoes.dart';
 export 'radar.dart';
+export 'relatorios/regua_precos.dart';
 export 'relatorios/relatorio.dart';
 export 'relatorios/selecao.dart';
 export 'relatorios/trading.dart';
