@@ -231,6 +231,13 @@ git add app/lib/app/telas/relatorios/ativo_aberto.dart app/lib/app/telas/relator
 git commit -m "Relatórios: parâmetro tipoRelatorio no ativo aberto e variantes de golden do schema 3 (só código)"
 ```
 
+### Desvio da Etapa 0 (notas do implementador; nenhuma assinatura pública mudou)
+- **Contraste dos tons (Task 0.4):** `corDoTom` e o teste medem o contraste contra a superfície real do chip, `Color.alphaBlend(cartao, fundo)`, e não contra `cartao` cru: no tema Moderno o `cartao` é branco a 5% de opacidade, e a razão contra o branco puro exigiria cores escuras num fundo escuro. Nos outros três temas o cartão é opaco e as duas medidas coincidem.
+- **Alerta sem texto (Task 0.1):** `AlertaTrading`/`AlertaRadar` com código válido (maior que 0) e sem `texto` são mantidos com `texto == ''`; só sem os dois (código inválido e sem texto) viram null. Código 0 significa ausente ou ilegível.
+- **`ComparacaoManha` (Task 0.1):** não tinha regra de "vazio"; o campo `pivosManha` só foi acrescentado.
+- **`textoPosicaoMedia` (Task 0.3):** o exemplo `abaixo (-2,0%)` do texto da task é ilustrativo; o valor real de `compararComMedia(38.0, 38.8)` é -2,06%, que vira `abaixo (-2,1%)` (o teste usa isso).
+- **Testes do filtro `soComAlertas`** ficaram em `relatorios_filtros_test.dart`, como o plano manda; `relatorios_trading_test.dart` cobre o resto da Task 0.2.
+
 ### Fecho da Etapa 0
 - [ ] `flutter test --exclude-tags golden,vivo` e `flutter analyze` na `migracao-flutter`: PASS. `git status` sem arquivo proibido staged. Revisão rápida da Etapa 0 (`revisor`, sonnet) contra o spec, itens 1, 8 e 10: assinaturas, tolerância a null, contraste.
 - [ ] Criar as worktrees das frentes: `frentes.cmd nova rel-v migracao-flutter` e `frentes.cmd nova rel-t migracao-flutter` (na raiz do repositório principal). A Etapa 0 vira "congelada": interfaces das Tasks 0.1 a 0.5 não mudam sem acordo.
