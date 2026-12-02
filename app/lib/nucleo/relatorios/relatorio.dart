@@ -92,6 +92,9 @@ double? _numero(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
 /// dígitos com pontos e vírgula decimal opcional.
 final _numeroTexto = RegExp(r'([+\-−])?\s*(?:R\$\s*)?(\d+(?:\.\d+)*(?:,\d+)?)');
 
+/// Texto que é só um número (sinal e `%` opcionais).
+final _soNumero = RegExp(r'^[+\-−]?\d+(?:[.,]\d+)?\s*%?$');
+
 /// Milhar pt-BR: `1.234`, `1.234.567,8`.
 final _milharPtBr = RegExp(r'^\d{1,3}(\.\d{3})+(,\d+)?$');
 
@@ -717,37 +720,49 @@ class ComparacaoManha {
 /// (régua, ordenação, selos) leem como [valor]. Os construtores nomeados
 /// devolvem null quando não há texto nem número.
 class Medida {
-  const Medida({this.texto, this.valor});
+  const Medida({this.texto, this.valor, this.deTexto = false});
 
   final String? texto;
   final double? valor;
 
-  static Medida? _de(String? texto, double? valor) =>
-      texto == null && valor == null ? null : Medida(texto: texto, valor: valor);
+  /// O [valor] foi lido de um texto do JSON, não de um número.
+  final bool deTexto;
+
+  static Medida? _de(String? texto, double? valor, Object? origem) =>
+      texto == null && valor == null
+      ? null
+      : Medida(texto: texto, valor: valor, deTexto: origem is String);
 
   /// `38.5` -> `38,50`; texto como veio.
-  static Medida? preco(Object? v) => _de(_textoOuNumero(v), valorDe(v));
+  static Medida? preco(Object? v) => _de(_textoOuNumero(v), valorDe(v), v);
 
   /// Com sinal: `2.4` -> `+2,40%`; texto como veio.
-  static Medida? percentual(Object? v) => _de(_variacao(v), valorDe(v));
+  static Medida? percentual(Object? v) => _de(_variacao(v), valorDe(v), v);
 
   /// Sem sinal: `4.2` -> `4,20%`; texto como veio.
   static Medida? amplitude(Object? v) {
     final n = _numero(v);
-    return _de(n == null ? _texto(v) : '${precoTexto(n.abs())}%', valorDe(v));
+    return _de(
+      n == null ? _texto(v) : '${precoTexto(n.abs())}%',
+      valorDe(v),
+      v,
+    );
   }
 
   /// Inteiro com milhar: `12345678` -> `12.345.678`; texto como veio.
-  static Medida? volume(Object? v) => _de(_volume(v), valorDe(v));
+  static Medida? volume(Object? v) => _de(_volume(v), valorDe(v), v);
 
-  /// Razão contra a média: `2.1` -> `2,1× a média`. O valor é a razão (número
-  /// entre 0 e 20, ou texto sem `%`); percentual ou fora da faixa: null.
+  /// Razão contra a média: `2.1` -> `2,1× a média`. O valor é a razão (entre
+  /// 0 e 20, de número ou de texto sem `%`); percentual ou fora da faixa:
+  /// null, e o texto vira percentual (`"25"` e `25` dão o mesmo).
   static Medida? razao(Object? v) {
-    final n = _numero(v);
-    final double? valor = v is num
+    // Texto que é só o número vale como o número.
+    final x = v is String && _soNumero.hasMatch(v.trim()) ? valorDe(v) : v;
+    final n = x is num ? _numero(x) : null;
+    final double? valor = x is num
         ? (n != null && n > 0 && n < 20 ? n : null)
-        : (v is String && !v.contains('%') ? valorDe(v) : null);
-    return _de(_volumeVsMedia(v), valor);
+        : (x is String && !x.contains('%') ? valorDe(x) : null);
+    return _de(_volumeVsMedia(x), valor, v);
   }
 }
 
@@ -871,6 +886,13 @@ class Volatilidade {
   }
 }
 
+/// IFR de 0 a 100: número JSON ou texto que é só o número (com `%` opcional);
+/// outro texto ou valor fora da faixa: null.
+double? _ifr(Object? v) {
+  final n = v is String && !_soNumero.hasMatch(v.trim()) ? null : valorDe(v);
+  return n != null && n >= 0 && n <= 100 ? n : null;
+}
+
 /// IFR, médias e faixa de 52 semanas (`trading.indicadores`).
 class IndicadoresTrading {
   const IndicadoresTrading({
@@ -924,7 +946,7 @@ class IndicadoresTrading {
     if (m == null) return null;
     final raw = m['precoVsMedias'];
     final i = IndicadoresTrading(
-      ifr14: valorDe(m['ifr14']),
+      ifr14: _ifr(m['ifr14']),
       ifrLeitura: _texto(m['ifrLeitura']),
       mm9: Medida.preco(m['mm9']),
       mm21: Medida.preco(m['mm21']),

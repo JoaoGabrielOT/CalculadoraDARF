@@ -1,4 +1,5 @@
 import 'package:calculadoradarf/nucleo/relatorios/filtros_relatorio.dart';
+import 'package:calculadoradarf/nucleo/relatorios/regua_precos.dart';
 import 'package:calculadoradarf/nucleo/relatorios/relatorio.dart';
 import 'package:calculadoradarf/nucleo/relatorios/trading.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,6 +72,116 @@ void main() {
         },
       ]);
       expect(r.ativos.single.trading!.alertas.single.codigo, 3);
+    });
+  });
+
+  group('ifr14', () {
+    double? ifr(Object? v) =>
+        IndicadoresTrading.deJson({'ifr14': v, 'fonte': 'x'})!.ifr14;
+
+    test('número ou texto só com o número', () {
+      expect(ifr(28.5), 28.5);
+      expect(ifr('28,5'), 28.5);
+      expect(ifr(' 28.5% '), 28.5);
+    });
+
+    test('fora de 0 a 100 ou com texto em volta vira null', () {
+      expect(ifr(150), isNull);
+      expect(ifr(-3), isNull);
+      expect(ifr('IFR14: 28,5'), isNull);
+      expect(ifr('abc'), isNull);
+    });
+
+    test('faixaIfr fora de 0 a 100 não classifica', () {
+      expect(faixaIfr(150), isNull);
+      expect(faixaIfr(-1), isNull);
+      expect(faixaIfr(0), FaixaIfr.sobrevendido);
+      expect(faixaIfr(100), FaixaIfr.sobrecomprado);
+    });
+  });
+
+  group('Medida.razao', () {
+    test('"25" e 25 dão o mesmo resultado', () {
+      final a = Medida.razao('25')!, b = Medida.razao(25)!;
+      expect((a.texto, a.valor), (b.texto, b.valor));
+      expect(a.valor, isNull);
+      expect(Medida.razao('2,1')!.valor, 2.1);
+    });
+  });
+
+  group('volumeRelativoDe', () {
+    double? vol(Object? dia, Object? media) => volumeRelativoDe(
+      Relatorio.deJson({
+        'schemaVersion': 3,
+        'data': '2026-01-02',
+        'ativos': [
+          {
+            'ticker': 'A',
+            'trading': {
+              'volume': {'dia': dia, 'media20': media},
+            },
+          },
+        ],
+      }).ativos.single,
+    );
+
+    test('fallback só com os dois como número JSON', () {
+      expect(vol(3000000, 1500000), closeTo(2, 1e-9));
+      expect(vol('3.000.000', 1500000), isNull);
+      expect(vol(3000000, '1.500.000'), isNull);
+    });
+  });
+
+  group('textoRanking baixas', () {
+    test('número positivo aparece negativo', () {
+      expect(
+        textoRanking(
+          RankingTrading.baixas,
+          const ParRanking(ticker: 'A', bruto: 2.4),
+        ),
+        '-2,40%',
+      );
+      expect(
+        textoRanking(
+          RankingTrading.baixas,
+          const ParRanking(ticker: 'A', bruto: -2.4),
+        ),
+        '-2,40%',
+      );
+      expect(
+        textoRanking(
+          RankingTrading.altas,
+          const ParRanking(ticker: 'A', bruto: 2.4),
+        ),
+        '+2,40%',
+      );
+    });
+  });
+
+  group('régua', () {
+    const preco = Medida(texto: '38,50', valor: 38.5);
+
+    test('só uma ponta de 52 semanas monta a escala com o preço', () {
+      final r = montarRegua(preco: preco, maximo52: Medida.preco(42.0));
+      expect(r, isNotNull);
+      expect(r!.marcas.map((m) => m.rotulo), contains('Máx. 52s'));
+      expect(r.dominioMax, greaterThan(42.0));
+    });
+
+    test('analista a 3x do preço fica fora da escala', () {
+      final r = montarRegua(
+        preco: preco,
+        pivos: PivosTrading(s1: Medida.preco(37.0), r1: Medida.preco(40.0)),
+        niveis: [
+          NivelAnalista(tipo: TipoNivel.alvoTecnico, valor: Medida.preco(115.5)),
+          NivelAnalista(tipo: TipoNivel.resistencia, valor: Medida.preco(41.0)),
+        ],
+      )!;
+      expect(r.dominioMax, lessThan(50));
+      expect(r.marcas.any((m) => m.tipo == TipoMarca.alvoTecnico), isFalse);
+      expect(r.foraDaEscala.map((m) => m.tipo), [TipoMarca.alvoTecnico]);
+      expect(r.foraDaEscala.single.valor, 115.5);
+      expect(r.foraDaEscala.single.texto, 'R\$ 115,50');
     });
   });
 }
