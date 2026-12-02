@@ -960,6 +960,8 @@ void main() {
 
     Relatorio comAtivo(String ticker, void Function(Map<String, Object?>) f) {
       final j = fixtureAberturaV3();
+      // Os alertas do Radar entram no trading do ativo; aqui isolam-se.
+      (j['radarTrading'] as Map)['alertas'] = <Object?>[];
       final m = (j['ativos'] as List)
           .cast<Map<String, Object?>>()
           .firstWhere((a) => a['ticker'] == ticker);

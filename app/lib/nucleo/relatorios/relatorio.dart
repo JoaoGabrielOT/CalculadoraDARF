@@ -1039,7 +1039,9 @@ class ResumoTecnico {
 /// Código do alerta: inteiro, inteiro-decimal (`3.0`) ou texto numérico
 /// (`"3"`), maior que 0; ausente ou ilegível: 0.
 int _codigoAlerta(Object? v) {
-  final n = v is String ? int.tryParse(v.trim()) : _inteiro(v);
+  final n = v is String
+      ? (int.tryParse(v.trim()) ?? _inteiro(double.tryParse(v.trim())))
+      : _inteiro(v);
   return n == null || n < 1 ? 0 : n;
 }
 
@@ -1321,6 +1323,27 @@ class AtivoRelatorio {
   final List<String> proximosEventos;
   final List<Fonte> fontes;
 
+  AtivoRelatorio _comTrading(Trading t) => AtivoRelatorio(
+    posicao: posicao,
+    ticker: ticker,
+    empresa: empresa,
+    descricao: descricao,
+    tipoAtivo: tipoAtivo,
+    leitura: leitura,
+    explicacao: explicacao,
+    dono: dono,
+    preco: preco,
+    precoExterior: precoExterior,
+    pregao: pregao,
+    comparacaoManha: comparacaoManha,
+    trading: t,
+    noticias: noticias,
+    especialistas: especialistas,
+    riscos: riscos,
+    proximosEventos: proximosEventos,
+    fontes: fontes,
+  );
+
   static AtivoRelatorio? deJson(Object? json) {
     final m = _mapa(json);
     if (m == null) return null;
@@ -1560,6 +1583,52 @@ class DestaquesFechamento {
   }
 }
 
+/// Une aos alertas de cada ativo os do Radar para o mesmo ticker (sem caixa),
+/// sem repetir o código (sem código, o texto). Ativo sem trading ganha um só
+/// com esses alertas.
+List<AtivoRelatorio> _comAlertasDoRadar(
+  List<AtivoRelatorio> ativos,
+  RadarTrading? radar,
+) {
+  if (radar == null || radar.alertas.isEmpty) return ativos;
+  return [
+    for (final a in ativos)
+      () {
+        final doRadar = [
+          for (final r in radar.alertas)
+            if (r.ticker.toUpperCase() == a.ticker.toUpperCase())
+              AlertaTrading(codigo: r.codigo, texto: r.texto),
+        ];
+        if (doRadar.isEmpty) return a;
+        final t = a.trading ?? const Trading();
+        final vistos = {
+          for (final x in t.alertas) x.codigo > 0 ? '#${x.codigo}' : x.texto,
+        };
+        final novos = [
+          for (final x in doRadar)
+            if (vistos.add(x.codigo > 0 ? '#${x.codigo}' : x.texto)) x,
+        ];
+        if (novos.isEmpty) return a;
+        return a._comTrading(
+          Trading(
+            resumoTrader: t.resumoTrader,
+            liquidez: t.liquidez,
+            ultimoPregao: t.ultimoPregao,
+            variacoes: t.variacoes,
+            volume: t.volume,
+            volatilidade: t.volatilidade,
+            indicadores: t.indicadores,
+            pivos: t.pivos,
+            niveisAnalistas: t.niveisAnalistas,
+            resumoTecnicoTerceiros: t.resumoTecnicoTerceiros,
+            alertas: [...t.alertas, ...novos],
+            catalisadoresCurtoPrazo: t.catalisadoresCurtoPrazo,
+          ),
+        );
+      }(),
+  ];
+}
+
 class Relatorio {
   const Relatorio({
     required this.schemaVersion,
@@ -1666,6 +1735,7 @@ class Relatorio {
         !Leitura.values.any((l) => _inteiro(tj![l.name]) != null)) {
       tj = null;
     }
+    final radar = RadarTrading.deJson(m['radarTrading']);
     return Relatorio(
       schemaVersion: _inteiro(m['schemaVersion']) ?? 1,
       tipo:
@@ -1675,7 +1745,7 @@ class Relatorio {
       geradoEm: _texto(m['geradoEm']),
       titulo: _texto(m['titulo']),
       foco: _texto(m['foco']),
-      radarTrading: RadarTrading.deJson(m['radarTrading']),
+      radarTrading: radar,
       origemAtivos: OrigemAtivos.deJson(m['origemAtivos']),
       avisosTopo: _textos(m['avisosTopo']),
       alertas: _textos(m['alertas']),
@@ -1691,7 +1761,7 @@ class Relatorio {
       painelPrevisoes: PainelPrevisoes.deJson(m['painelPrevisoes']),
       destaques: DestaquesFechamento.deJson(m['destaques']),
       agenda: [for (final e in _lista(m['agenda'])) ?EventoAgenda.deJson(e)],
-      ativos: ativos,
+      ativos: _comAlertasDoRadar(ativos, radar),
       glossario: [
         for (final e in _lista(m['glossario'])) ?TermoGlossario.deJson(e),
       ],
