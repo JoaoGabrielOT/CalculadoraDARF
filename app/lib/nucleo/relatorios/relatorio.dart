@@ -1,4 +1,4 @@
-// Modelo tolerante dos relatórios (abertura e fechamento, schema 1 e 2; JSON
+// Modelo tolerante dos relatórios (abertura e fechamento, schema 1 a 3; JSON
 // gerado por uma automação externa). Campo ausente ou de tipo errado vira
 // null ou lista vazia; enum desconhecido vira o valor neutro (ou null, quando
 // o campo é opcional); campos extras são ignorados.
@@ -8,7 +8,7 @@ import '../compat/ordenacao.dart';
 import '../formatacao.dart';
 
 /// Maior `schemaVersion` que o app conhece; acima disso, aviso discreto.
-const int versaoSchemaConhecida = 2;
+const int versaoSchemaConhecida = 3;
 
 /// Leitura do ativo, na ordem do termômetro.
 enum Leitura { positiva, mista, neutra, negativa }
@@ -27,6 +27,12 @@ enum DirecaoPrevista { subida, queda, estavel }
 enum Coerencia { sim, nao, inconclusivo }
 
 enum TipoPrevisao { precoAlvo, analiseTecnica, projecaoResultado, comentario }
+
+/// Tendência das médias móveis (`indicadores.tendenciaMedias`).
+enum TendenciaMedias { alta, baixa, lateral }
+
+/// Tipo de um nível citado por analista (`niveisAnalistas[].tipo`).
+enum TipoNivel { suporte, resistencia, alvoTecnico, stopCitado, outro }
 
 String? _chave(Object? v) => v is String ? v.trim().toLowerCase() : null;
 
@@ -54,6 +60,15 @@ Coerencia coerenciaDe(Object? v) => _chave(v) == 'não'
 
 TipoPrevisao tipoPrevisaoDe(Object? v) =>
     _enumDe(TipoPrevisao.values, v) ?? TipoPrevisao.comentario;
+
+/// `alta`, `baixa` ou `lateral` (sem caixa); outro valor: null.
+TendenciaMedias? tendenciaDe(Object? v) => _enumDe(TendenciaMedias.values, v);
+
+/// `suporte`, `resistencia`, `alvo_tecnico`, `stop_citado` ou `outro` (sem
+/// caixa, sem `_` e sem acento); desconhecido ou null: `outro`.
+TipoNivel tipoNivelDe(Object? v) =>
+    _enumDe(TipoNivel.values, v is String ? v.replaceAll('ê', 'e') : v) ??
+    TipoNivel.outro;
 
 Leitura leituraDe(Object? v) => Leitura.values.firstWhere(
   (l) => l.name == _chave(v),
@@ -308,6 +323,7 @@ class PrecoExterior {
     this.data,
     this.variacao,
     this.direcao = Direcao.neutra,
+    this.preMercado,
   });
 
   final String? ticker;
@@ -318,6 +334,9 @@ class PrecoExterior {
   final String? data;
   final String? variacao;
   final Direcao direcao;
+
+  /// Pré-mercado (abertura) ou after-hours (fechamento) nos EUA, em texto.
+  final String? preMercado;
 
   static PrecoExterior? deJson(Object? json) {
     final m = _mapa(json);
@@ -331,6 +350,7 @@ class PrecoExterior {
       data: _texto(m['data']),
       variacao: _variacao(m['variacao']),
       direcao: direcaoDe(m['direcao']),
+      preMercado: _textoOuNumero(m['preMercado']),
     );
   }
 }
@@ -661,6 +681,7 @@ class ComparacaoManha {
     this.variacaoDia,
     this.coerente = Coerencia.inconclusivo,
     this.explicacao,
+    this.pivosManha,
   });
 
   /// Null quando ausente ou desconhecida (não cai em neutra).
@@ -672,6 +693,9 @@ class ComparacaoManha {
   final Coerencia coerente;
   final String? explicacao;
 
+  /// Como o preço se comportou frente aos pivôs da manhã (texto).
+  final String? pivosManha;
+
   static ComparacaoManha? deJson(Object? json) {
     final m = _mapa(json);
     if (m == null) return null;
@@ -681,7 +705,562 @@ class ComparacaoManha {
       variacaoDia: _variacao(m['variacaoDia']),
       coerente: coerenciaDe(m['coerente']),
       explicacao: _texto(m['explicacao']),
+      pivosManha: _texto(m['pivosManha']),
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Schema 3: trading por ativo e Radar de trading.
+
+/// Valor numérico que a tela mostra como [texto] e que as funções puras
+/// (régua, ordenação, selos) leem como [valor]. Os construtores nomeados
+/// devolvem null quando não há texto nem número.
+class Medida {
+  const Medida({this.texto, this.valor});
+
+  final String? texto;
+  final double? valor;
+
+  static Medida? _de(String? texto, double? valor) =>
+      texto == null && valor == null ? null : Medida(texto: texto, valor: valor);
+
+  /// `38.5` -> `38,50`; texto como veio.
+  static Medida? preco(Object? v) => _de(_textoOuNumero(v), valorDe(v));
+
+  /// Com sinal: `2.4` -> `+2,40%`; texto como veio.
+  static Medida? percentual(Object? v) => _de(_variacao(v), valorDe(v));
+
+  /// Sem sinal: `4.2` -> `4,20%`; texto como veio.
+  static Medida? amplitude(Object? v) {
+    final n = _numero(v);
+    return _de(n == null ? _texto(v) : '${precoTexto(n.abs())}%', valorDe(v));
+  }
+
+  /// Inteiro com milhar: `12345678` -> `12.345.678`; texto como veio.
+  static Medida? volume(Object? v) => _de(_volume(v), valorDe(v));
+
+  /// Razão contra a média: `2.1` -> `2,1× a média`. O valor é a razão (número
+  /// entre 0 e 20, ou texto sem `%`); percentual ou fora da faixa: null.
+  static Medida? razao(Object? v) {
+    final n = _numero(v);
+    final double? valor = v is num
+        ? (n != null && n > 0 && n < 20 ? n : null)
+        : (v is String && !v.contains('%') ? valorDe(v) : null);
+    return _de(_volumeVsMedia(v), valor);
+  }
+}
+
+/// Último pregão do ativo (`trading.ultimoPregao`).
+class UltimoPregao {
+  const UltimoPregao({
+    this.data,
+    this.abertura,
+    this.maxima,
+    this.minima,
+    this.fechamento,
+    this.variacao,
+    this.amplitude,
+    this.gapAbertura,
+  });
+
+  final String? data;
+  final Medida? abertura;
+  final Medida? maxima;
+  final Medida? minima;
+  final Medida? fechamento;
+  final Medida? variacao;
+  final Medida? amplitude;
+  final Medida? gapAbertura;
+
+  bool get vazio => [
+    data,
+    abertura,
+    maxima,
+    minima,
+    fechamento,
+    variacao,
+    amplitude,
+    gapAbertura,
+  ].every((e) => e == null);
+
+  static UltimoPregao? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final u = UltimoPregao(
+      data: _texto(m['data']),
+      abertura: Medida.preco(m['abertura']),
+      maxima: Medida.preco(m['maxima']),
+      minima: Medida.preco(m['minima']),
+      fechamento: Medida.preco(m['fechamento']),
+      variacao: Medida.percentual(m['variacao']),
+      amplitude: Medida.amplitude(m['amplitude']),
+      gapAbertura: Medida.percentual(m['gapAbertura']),
+    );
+    return u.vazio ? null : u;
+  }
+}
+
+/// Variações por período (`trading.variacoes`).
+class VariacoesTrading {
+  const VariacoesTrading({this.dia, this.semana, this.mes, this.ano});
+
+  final Medida? dia;
+  final Medida? semana;
+  final Medida? mes;
+  final Medida? ano;
+
+  bool get vazio => [dia, semana, mes, ano].every((e) => e == null);
+
+  static VariacoesTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final v = VariacoesTrading(
+      dia: Medida.percentual(m['dia']),
+      semana: Medida.percentual(m['semana']),
+      mes: Medida.percentual(m['mes']),
+      ano: Medida.percentual(m['ano']),
+    );
+    return v.vazio ? null : v;
+  }
+}
+
+/// Volume negociado (`trading.volume`).
+class VolumeTrading {
+  const VolumeTrading({this.dia, this.media20, this.relacao});
+
+  final Medida? dia;
+  final Medida? media20;
+
+  /// Razão contra a média de 20 dias.
+  final Medida? relacao;
+
+  bool get vazio => [dia, media20, relacao].every((e) => e == null);
+
+  static VolumeTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final v = VolumeTrading(
+      dia: Medida.volume(m['dia']),
+      media20: Medida.volume(m['media20']),
+      relacao: Medida.razao(m['relacao']),
+    );
+    return v.vazio ? null : v;
+  }
+}
+
+/// Volatilidade (`trading.volatilidade`).
+class Volatilidade {
+  const Volatilidade({this.atr14, this.atrPercentual, this.texto});
+
+  final Medida? atr14;
+  final Medida? atrPercentual;
+  final String? texto;
+
+  bool get vazio => [atr14, atrPercentual, texto].every((e) => e == null);
+
+  static Volatilidade? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final v = Volatilidade(
+      atr14: Medida.preco(m['atr14']),
+      atrPercentual: Medida.amplitude(m['atrPercentual']),
+      texto: _texto(m['texto']),
+    );
+    return v.vazio ? null : v;
+  }
+}
+
+/// IFR, médias e faixa de 52 semanas (`trading.indicadores`).
+class IndicadoresTrading {
+  const IndicadoresTrading({
+    this.ifr14,
+    this.ifrLeitura,
+    this.mm9,
+    this.mm21,
+    this.mm200,
+    this.precoVsMedias,
+    this.tendenciaMedias,
+    this.maxima52s,
+    this.minima52s,
+    this.distanciaMax52s,
+    this.distanciaMin52s,
+    this.fonte,
+    this.dataReferencia,
+  });
+
+  final double? ifr14;
+  final String? ifrLeitura;
+  final Medida? mm9;
+  final Medida? mm21;
+  final Medida? mm200;
+  final String? precoVsMedias;
+  final TendenciaMedias? tendenciaMedias;
+  final Medida? maxima52s;
+  final Medida? minima52s;
+  final Medida? distanciaMax52s;
+  final Medida? distanciaMin52s;
+  final String? fonte;
+  final String? dataReferencia;
+
+  bool get vazio => [
+    ifr14,
+    ifrLeitura,
+    mm9,
+    mm21,
+    mm200,
+    precoVsMedias,
+    tendenciaMedias,
+    maxima52s,
+    minima52s,
+    distanciaMax52s,
+    distanciaMin52s,
+    fonte,
+    dataReferencia,
+  ].every((e) => e == null);
+
+  static IndicadoresTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final raw = m['precoVsMedias'];
+    final i = IndicadoresTrading(
+      ifr14: valorDe(m['ifr14']),
+      ifrLeitura: _texto(m['ifrLeitura']),
+      mm9: Medida.preco(m['mm9']),
+      mm21: Medida.preco(m['mm21']),
+      mm200: Medida.preco(m['mm200']),
+      precoVsMedias: raw is List ? _juntar(_textos(raw)) : _texto(raw),
+      tendenciaMedias: tendenciaDe(m['tendenciaMedias']),
+      maxima52s: Medida.preco(m['maxima52s']),
+      minima52s: Medida.preco(m['minima52s']),
+      distanciaMax52s: Medida.percentual(m['distanciaMax52s']),
+      distanciaMin52s: Medida.percentual(m['distanciaMin52s']),
+      fonte: _texto(m['fonte']),
+      dataReferencia: _texto(m['dataReferencia']),
+    );
+    return i.vazio ? null : i;
+  }
+}
+
+/// Pivôs clássicos (`trading.pivos`).
+class PivosTrading {
+  const PivosTrading({this.base, this.pivo, this.r1, this.r2, this.s1, this.s2});
+
+  /// Descrição da base do cálculo (texto ou número).
+  final String? base;
+  final Medida? pivo;
+  final Medida? r1;
+  final Medida? r2;
+  final Medida? s1;
+  final Medida? s2;
+
+  /// Nenhum nível (só a base não basta).
+  bool get vazio => [pivo, r1, r2, s1, s2].every((e) => e == null);
+
+  static PivosTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final p = PivosTrading(
+      base: _textoOuNumero(m['base']),
+      pivo: Medida.preco(m['pivo']),
+      r1: Medida.preco(m['r1']),
+      r2: Medida.preco(m['r2']),
+      s1: Medida.preco(m['s1']),
+      s2: Medida.preco(m['s2']),
+    );
+    return p.vazio ? null : p;
+  }
+}
+
+/// Nível de preço citado por um analista (`trading.niveisAnalistas`).
+class NivelAnalista {
+  const NivelAnalista({
+    this.fonte,
+    this.tipo = TipoNivel.outro,
+    this.valor,
+    this.texto,
+    this.data,
+    this.url,
+  });
+
+  final String? fonte;
+  final TipoNivel tipo;
+
+  /// Null quando o nível veio só em texto.
+  final Medida? valor;
+  final String? texto;
+  final String? data;
+
+  /// Como veio; quem desenha filtra com `linkSeguro`.
+  final String? url;
+
+  static NivelAnalista? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final n = NivelAnalista(
+      fonte: _texto(m['fonte']),
+      tipo: tipoNivelDe(m['tipo']),
+      valor: Medida.preco(m['valor']),
+      texto: _texto(m['texto']),
+      data: _texto(m['data']),
+      url: _texto(m['url']),
+    );
+    final vazio =
+        [n.fonte, n.valor, n.texto, n.data, n.url].every((e) => e == null) &&
+        _texto(m['tipo']) == null;
+    return vazio ? null : n;
+  }
+}
+
+/// Resumo técnico de terceiros (`trading.resumoTecnicoTerceiros`).
+class ResumoTecnico {
+  const ResumoTecnico({this.fonte, this.prazo, this.resumo, this.url});
+
+  final String? fonte;
+  final String? prazo;
+  final String? resumo;
+  final String? url;
+
+  static ResumoTecnico? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final r = ResumoTecnico(
+      fonte: _texto(m['fonte']),
+      prazo: _texto(m['prazo']),
+      resumo: _texto(m['resumo']),
+      url: _texto(m['url']),
+    );
+    return [r.fonte, r.prazo, r.resumo, r.url].every((e) => e == null)
+        ? null
+        : r;
+  }
+}
+
+/// Código do alerta: inteiro, inteiro-decimal (`3.0`) ou texto numérico
+/// (`"3"`), maior que 0; ausente ou ilegível: 0.
+int _codigoAlerta(Object? v) {
+  final n = v is String ? int.tryParse(v.trim()) : _inteiro(v);
+  return n == null || n < 1 ? 0 : n;
+}
+
+/// Alerta do ativo (`trading.alertas`). Código 0: ausente ou ilegível.
+class AlertaTrading {
+  const AlertaTrading({required this.codigo, required this.texto});
+
+  final int codigo;
+  final String texto;
+
+  /// Sem texto e sem código válido: null (com código e sem texto, texto
+  /// vazio).
+  static AlertaTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final codigo = _codigoAlerta(m['codigo']);
+    final texto = _texto(m['texto']);
+    if (texto == null && codigo == 0) return null;
+    return AlertaTrading(codigo: codigo, texto: texto ?? '');
+  }
+}
+
+/// Catalisador de curto prazo (`trading.catalisadoresCurtoPrazo`).
+class CatalisadorCurto {
+  const CatalisadorCurto({this.data, this.evento});
+
+  final String? data;
+  final String? evento;
+
+  static CatalisadorCurto? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final c = CatalisadorCurto(
+      data: _texto(m['data']),
+      evento: _texto(m['evento']),
+    );
+    return c.data == null && c.evento == null ? null : c;
+  }
+}
+
+/// Dados de operação de curto prazo de um ativo (schema 3).
+class Trading {
+  const Trading({
+    this.resumoTrader,
+    this.liquidez,
+    this.ultimoPregao,
+    this.variacoes,
+    this.volume,
+    this.volatilidade,
+    this.indicadores,
+    this.pivos,
+    this.niveisAnalistas = const [],
+    this.resumoTecnicoTerceiros = const [],
+    this.alertas = const [],
+    this.catalisadoresCurtoPrazo = const [],
+  });
+
+  final String? resumoTrader;
+  final String? liquidez;
+  final UltimoPregao? ultimoPregao;
+  final VariacoesTrading? variacoes;
+  final VolumeTrading? volume;
+  final Volatilidade? volatilidade;
+  final IndicadoresTrading? indicadores;
+  final PivosTrading? pivos;
+  final List<NivelAnalista> niveisAnalistas;
+  final List<ResumoTecnico> resumoTecnicoTerceiros;
+  final List<AlertaTrading> alertas;
+  final List<CatalisadorCurto> catalisadoresCurtoPrazo;
+
+  bool get vazio =>
+      resumoTrader == null &&
+      liquidez == null &&
+      ultimoPregao == null &&
+      variacoes == null &&
+      volume == null &&
+      volatilidade == null &&
+      indicadores == null &&
+      pivos == null &&
+      niveisAnalistas.isEmpty &&
+      resumoTecnicoTerceiros.isEmpty &&
+      alertas.isEmpty &&
+      catalisadoresCurtoPrazo.isEmpty;
+
+  /// Não é mapa ou não tem nenhum conteúdo: null.
+  static Trading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final t = Trading(
+      resumoTrader: _texto(m['resumoTrader']),
+      liquidez: _texto(m['liquidez']),
+      ultimoPregao: UltimoPregao.deJson(m['ultimoPregao']),
+      variacoes: VariacoesTrading.deJson(m['variacoes']),
+      volume: VolumeTrading.deJson(m['volume']),
+      volatilidade: Volatilidade.deJson(m['volatilidade']),
+      indicadores: IndicadoresTrading.deJson(m['indicadores']),
+      pivos: PivosTrading.deJson(m['pivos']),
+      niveisAnalistas: [
+        for (final e in _lista(m['niveisAnalistas'])) ?NivelAnalista.deJson(e),
+      ],
+      resumoTecnicoTerceiros: [
+        for (final e in _lista(m['resumoTecnicoTerceiros']))
+          ?ResumoTecnico.deJson(e),
+      ],
+      alertas: [
+        for (final e in _lista(m['alertas'])) ?AlertaTrading.deJson(e),
+      ],
+      catalisadoresCurtoPrazo: [
+        for (final e in _lista(m['catalisadoresCurtoPrazo']))
+          ?CatalisadorCurto.deJson(e),
+      ],
+    );
+    return t.vazio ? null : t;
+  }
+}
+
+/// Item de um ranking do Radar de trading.
+class ParRanking {
+  const ParRanking({required this.ticker, this.bruto});
+
+  final String ticker;
+
+  /// O `valor` cru: texto não vazio ou número finito; senão null.
+  final Object? bruto;
+
+  double? get numero => valorDe(bruto);
+
+  static ParRanking? deJson(Object? json) {
+    final m = _mapa(json);
+    final ticker = _texto(m?['ticker']);
+    if (m == null || ticker == null) return null;
+    final v = m['valor'];
+    return ParRanking(
+      ticker: ticker,
+      bruto: v is String ? _texto(v) : _numero(v),
+    );
+  }
+}
+
+/// Alerta do Radar de trading (`radarTrading.alertas`).
+class AlertaRadar {
+  const AlertaRadar({
+    required this.ticker,
+    required this.codigo,
+    required this.texto,
+  });
+
+  final String ticker;
+  final int codigo;
+  final String texto;
+
+  static AlertaRadar? deJson(Object? json) {
+    final m = _mapa(json);
+    final ticker = _texto(m?['ticker']);
+    if (m == null || ticker == null) return null;
+    final codigo = _codigoAlerta(m['codigo']);
+    final texto = _texto(m['texto']);
+    if (texto == null && codigo == 0) return null;
+    return AlertaRadar(ticker: ticker, codigo: codigo, texto: texto ?? '');
+  }
+}
+
+List<ParRanking> _pares(Object? v) => [
+  for (final e in _lista(v)) ?ParRanking.deJson(e),
+];
+
+/// Rankings e alertas do Radar inteiro (schema 3).
+class RadarTrading {
+  const RadarTrading({
+    this.maioresAltas = const [],
+    this.maioresBaixas = const [],
+    this.maiorVolumeRelativo = const [],
+    this.maiorAmplitude = const [],
+    this.ifrSobrevendidos = const [],
+    this.ifrSobrecomprados = const [],
+    this.pertoMaxima52s = const [],
+    this.pertoMinima52s = const [],
+    this.alertas = const [],
+    this.observacao,
+  });
+
+  final List<ParRanking> maioresAltas;
+  final List<ParRanking> maioresBaixas;
+  final List<ParRanking> maiorVolumeRelativo;
+  final List<ParRanking> maiorAmplitude;
+  final List<ParRanking> ifrSobrevendidos;
+  final List<ParRanking> ifrSobrecomprados;
+  final List<ParRanking> pertoMaxima52s;
+  final List<ParRanking> pertoMinima52s;
+  final List<AlertaRadar> alertas;
+  final String? observacao;
+
+  bool get vazio =>
+      maioresAltas.isEmpty &&
+      maioresBaixas.isEmpty &&
+      maiorVolumeRelativo.isEmpty &&
+      maiorAmplitude.isEmpty &&
+      ifrSobrevendidos.isEmpty &&
+      ifrSobrecomprados.isEmpty &&
+      pertoMaxima52s.isEmpty &&
+      pertoMinima52s.isEmpty &&
+      alertas.isEmpty &&
+      observacao == null;
+
+  /// Não é mapa ou não tem nada: null.
+  static RadarTrading? deJson(Object? json) {
+    final m = _mapa(json);
+    if (m == null) return null;
+    final r = RadarTrading(
+      maioresAltas: _pares(m['maioresAltas']),
+      maioresBaixas: _pares(m['maioresBaixas']),
+      maiorVolumeRelativo: _pares(m['maiorVolumeRelativo']),
+      maiorAmplitude: _pares(m['maiorAmplitude']),
+      ifrSobrevendidos: _pares(m['ifrSobrevendidos']),
+      ifrSobrecomprados: _pares(m['ifrSobrecomprados']),
+      pertoMaxima52s: _pares(m['pertoMaxima52s']),
+      pertoMinima52s: _pares(m['pertoMinima52s']),
+      alertas: [for (final e in _lista(m['alertas'])) ?AlertaRadar.deJson(e)],
+      observacao: _texto(m['observacao']),
+    );
+    return r.vazio ? null : r;
   }
 }
 
@@ -713,6 +1292,7 @@ class AtivoRelatorio {
     this.precoExterior,
     this.pregao,
     this.comparacaoManha,
+    this.trading,
     this.noticias,
     this.especialistas = const Especialistas(),
     this.riscos,
@@ -732,6 +1312,9 @@ class AtivoRelatorio {
   final PrecoExterior? precoExterior;
   final Pregao? pregao;
   final ComparacaoManha? comparacaoManha;
+
+  /// Dados de trading do schema 3; null nos schemas 1 e 2.
+  final Trading? trading;
   final String? noticias;
   final Especialistas especialistas;
   final String? riscos;
@@ -754,6 +1337,7 @@ class AtivoRelatorio {
       precoExterior: PrecoExterior.deJson(m['precoExterior']),
       pregao: Pregao.deJson(m['pregao']),
       comparacaoManha: ComparacaoManha.deJson(m['comparacaoManha']),
+      trading: Trading.deJson(m['trading']),
       noticias: _texto(m['noticias']),
       especialistas: Especialistas.deJson(m['especialistas']),
       riscos: _texto(m['riscos']),
@@ -984,6 +1568,8 @@ class Relatorio {
     this.dataExtenso,
     this.geradoEm,
     this.titulo,
+    this.foco,
+    this.radarTrading,
     this.origemAtivos,
     this.avisosTopo = const [],
     this.alertas = const [],
@@ -1008,6 +1594,12 @@ class Relatorio {
   final String? dataExtenso;
   final String? geradoEm;
   final String? titulo;
+
+  /// `day_trade_swing_trade` no schema 3.
+  final String? foco;
+
+  /// Rankings e alertas do Radar (schema 3); null quando ausente ou vazio.
+  final RadarTrading? radarTrading;
   final OrigemAtivos? origemAtivos;
   final List<String> avisosTopo;
   final List<String> alertas;
@@ -1031,6 +1623,12 @@ class Relatorio {
 
   /// Schema mais novo que o conhecido: renderiza mesmo assim, com aviso.
   bool get versaoNova => schemaVersion > versaoSchemaConhecida;
+
+  /// Layout de trading: Radar de trading preenchido ou algum ativo com
+  /// `trading`.
+  bool get temTrading =>
+      (radarTrading != null && !radarTrading!.vazio) ||
+      ativos.any((a) => a.trading != null);
 
   Termometro get contagemAtivos =>
       Termometro.contar(ativos.map((a) => a.leitura));
@@ -1076,6 +1674,8 @@ class Relatorio {
       dataExtenso: _texto(m['dataExtenso']),
       geradoEm: _texto(m['geradoEm']),
       titulo: _texto(m['titulo']),
+      foco: _texto(m['foco']),
+      radarTrading: RadarTrading.deJson(m['radarTrading']),
       origemAtivos: OrigemAtivos.deJson(m['origemAtivos']),
       avisosTopo: _textos(m['avisosTopo']),
       alertas: _textos(m['alertas']),

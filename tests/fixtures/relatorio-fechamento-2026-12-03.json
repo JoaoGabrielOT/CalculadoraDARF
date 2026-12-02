@@ -1,0 +1,761 @@
+{
+  "schemaVersion": 3,
+  "foco": "day_trade_swing_trade",
+  "tipo": "fechamento",
+  "data": "2026-12-03",
+  "dataExtenso": "Quinta-feira, 3 de dezembro de 2026",
+  "geradoEm": "2026-12-03T18:37:00-03:00",
+  "titulo": "Relatório de Fechamento de Mercado",
+  "origemAtivos": {
+    "planilha": "Radar B3",
+    "aba": "Radar",
+    "quantidade": 7
+  },
+  "avisosTopo": [],
+  "alertas": [],
+  "indicadores": [
+    {
+      "nome": "Ibovespa",
+      "valor": "129.310 pts",
+      "variacao": "+0,67%",
+      "direcao": "alta",
+      "contexto": "fechamento"
+    },
+    {
+      "nome": "Dólar",
+      "valor": "R$ 5,4012",
+      "variacao": "-0,37%",
+      "direcao": "queda",
+      "contexto": "fechamento"
+    }
+  ],
+  "resumo": "Resumo sintético do dia para teste de layout de trading.",
+  "termometro": {
+    "positiva": 2,
+    "mista": 1,
+    "neutra": 3,
+    "negativa": 1
+  },
+  "painelEspecialistas": {
+    "compra": [
+      "PETR4"
+    ],
+    "neutra": [],
+    "venda": [
+      "VALE3"
+    ],
+    "dividido": [
+      "ITUB4"
+    ],
+    "sem_dados": [
+      "WEGE3",
+      "MGLU3"
+    ]
+  },
+  "painelPrevisoes": null,
+  "radarTrading": {
+    "maioresAltas": [
+      {
+        "ticker": "T1TW34",
+        "valor": 3.5
+      },
+      {
+        "ticker": "PETR4",
+        "valor": 1.2
+      },
+      {
+        "ticker": "ITUB4",
+        "valor": "+0,40%"
+      }
+    ],
+    "maioresBaixas": [
+      {
+        "ticker": "VALE3",
+        "valor": "−2,40%"
+      }
+    ],
+    "maiorVolumeRelativo": [
+      {
+        "ticker": "PETR4",
+        "valor": 2.1
+      },
+      {
+        "ticker": "T1TW34",
+        "valor": 1.6
+      }
+    ],
+    "maiorAmplitude": [
+      {
+        "ticker": "PETR4",
+        "valor": 2.6
+      },
+      {
+        "ticker": "VALE3",
+        "valor": "3,10%"
+      }
+    ],
+    "ifrSobrevendidos": [
+      {
+        "ticker": "PETR4",
+        "valor": 27.8
+      }
+    ],
+    "ifrSobrecomprados": [
+      {
+        "ticker": "VALE3",
+        "valor": 74.1
+      }
+    ],
+    "pertoMaxima52s": [
+      {
+        "ticker": "WEGE3",
+        "valor": "1,2%"
+      }
+    ],
+    "pertoMinima52s": [],
+    "alertas": [
+      {
+        "ticker": "VALE3",
+        "codigo": 1,
+        "texto": "IFR(14) em 74,1: região de sobrecompra."
+      },
+      {
+        "ticker": "PETR4",
+        "codigo": 2,
+        "texto": "Volume 2,1 vezes a média de 20 dias."
+      },
+      {
+        "ticker": "PETR4",
+        "codigo": 1,
+        "texto": "IFR(14) em 27,8: região de sobrevenda."
+      },
+      {
+        "ticker": "ZZZZ3",
+        "codigo": 3,
+        "texto": "Gap de abertura relevante."
+      },
+      {
+        "ticker": "T1TW34",
+        "codigo": "3",
+        "texto": "Gap de abertura no BDR."
+      },
+      {
+        "ticker": "PETR4",
+        "codigo": 1,
+        "texto": "IFR(14) em 27,8: região de sobrevenda."
+      }
+    ],
+    "observacao": "Rankings calculados sobre os 7 ativos do Radar."
+  },
+  "agenda": [
+    {
+      "horario": "10:00",
+      "evento": "Produção industrial (IBGE)",
+      "ativos": []
+    },
+    {
+      "horario": "18:30",
+      "evento": "Decisão do Copom",
+      "ativos": [
+        "ITUB4"
+      ]
+    }
+  ],
+  "ativos": [
+    {
+      "posicao": 0,
+      "ticker": "PETR4",
+      "empresa": "Petrobras",
+      "descricao": "Petróleo e gás",
+      "tipoAtivo": "acao",
+      "leitura": "positiva",
+      "explicacao": "Leitura sintética de PETR4 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 38,50",
+        "valor": 38.5,
+        "moeda": "BRL",
+        "variacao": "+1,20%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de PETR4.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/petr4"
+        }
+      ],
+      "trading": {
+        "resumoTrader": "PETR4 em alta com volume forte e IFR em sobrevenda; o preço está entre o pivô e o R1.",
+        "ultimoPregao": {
+          "data": "2026-12-03",
+          "abertura": 38.2,
+          "maxima": 38.9,
+          "minima": 37.9,
+          "fechamento": 38.5,
+          "variacao": 1.2,
+          "amplitude": 2.6,
+          "gapAbertura": 0.3
+        },
+        "variacoes": {
+          "dia": 1.2,
+          "semana": "+2,10%",
+          "mes": "−3,40%",
+          "ano": 8.5
+        },
+        "volume": {
+          "dia": 45678900,
+          "media20": 21750000,
+          "relacao": 2.1
+        },
+        "volatilidade": {
+          "atr14": 0.85,
+          "atrPercentual": 2.21,
+          "texto": "Volatilidade moderada: o ativo se move cerca de 2,2% por dia."
+        },
+        "indicadores": {
+          "ifr14": 27.8,
+          "ifrLeitura": "sobrevendido",
+          "mm9": 38.1,
+          "mm21": 38.9,
+          "mm200": 36.5,
+          "precoVsMedias": "acima da MM9, abaixo da MM21",
+          "tendenciaMedias": "alta",
+          "maxima52s": 42.0,
+          "minima52s": 28.0,
+          "distanciaMax52s": "−8,3%",
+          "distanciaMin52s": 37.5,
+          "fonte": "Yahoo Finance",
+          "dataReferencia": "2026-12-02"
+        },
+        "pivos": {
+          "base": "Fechamento, máxima e mínima de 02/12/2026",
+          "s2": 36.0,
+          "s1": 37.2,
+          "pivo": 38.0,
+          "r1": 38.8,
+          "r2": 40.0
+        },
+        "niveisAnalistas": [
+          {
+            "fonte": "XP",
+            "tipo": "suporte",
+            "valor": 37.0,
+            "texto": "Suporte em R$ 37,00",
+            "data": "2026-12-01",
+            "url": "https://exemplo.com/xp"
+          },
+          {
+            "fonte": "BTG",
+            "tipo": "resistencia",
+            "valor": "R$ 41,00",
+            "texto": "Resistência em R$ 41,00",
+            "data": "2026-12-01",
+            "url": "https://exemplo.com/btg"
+          },
+          {
+            "fonte": "Genial",
+            "tipo": "alvo_tecnico",
+            "valor": null,
+            "texto": "Alvo técnico na região de R$ 43",
+            "data": "2026-11-30",
+            "url": "javascript:alert(1)"
+          }
+        ],
+        "resumoTecnicoTerceiros": [
+          {
+            "fonte": "TradingView",
+            "prazo": "curto prazo",
+            "resumo": "Compra",
+            "url": "https://exemplo.com/tv"
+          },
+          {
+            "fonte": "Investing",
+            "prazo": "diário",
+            "resumo": "Compra forte",
+            "url": "https://exemplo.com/inv"
+          }
+        ],
+        "alertas": [
+          {
+            "codigo": 1,
+            "texto": "IFR(14) em 27,8: região de sobrevenda."
+          },
+          {
+            "codigo": 2,
+            "texto": "Volume 2,1 vezes a média de 20 dias."
+          }
+        ],
+        "catalisadoresCurtoPrazo": [
+          {
+            "data": "2026-12-03",
+            "evento": "Produção de novembro"
+          },
+          {
+            "data": "2026-12-05",
+            "evento": "Reunião da Opep"
+          }
+        ],
+        "liquidez": "Alta: negocia em média R$ 1,2 bilhão por dia."
+      },
+      "pregao": {
+        "fechamento": "R$ 38,50",
+        "variacao": "+1,20%",
+        "direcao": "alta",
+        "minima": "R$ 37,90",
+        "maxima": "R$ 38,90",
+        "volume": 45678900,
+        "volumeVsMedia": "2,1× a média",
+        "motivo": "Alta com o petróleo e o dólar."
+      },
+      "comparacaoManha": {
+        "leituraManha": "positiva",
+        "consensoManha": "compra",
+        "variacaoDia": "+1,20%",
+        "coerente": "sim",
+        "explicacao": "A manhã apontava alta e a ação subiu.",
+        "pivosManha": "Pivô da manhã R$ 38,00; o preço fechou acima do R1 (R$ 38,80)."
+      }
+    },
+    {
+      "posicao": 1,
+      "ticker": "VALE3",
+      "empresa": "Vale",
+      "descricao": "Mineração",
+      "tipoAtivo": "acao",
+      "leitura": "negativa",
+      "explicacao": "Leitura sintética de VALE3 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 53,78",
+        "valor": 53.78,
+        "moeda": "BRL",
+        "variacao": "−2,40%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de VALE3.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/vale3"
+        }
+      ],
+      "trading": {
+        "resumoTrader": "VALE3 em queda e IFR em sobrecompra.",
+        "ultimoPregao": {
+          "data": "2026-12-03",
+          "fechamento": 53.78,
+          "variacao": "−2,40%",
+          "amplitude": "3,10%"
+        },
+        "variacoes": {
+          "dia": "−2,40%",
+          "semana": "+1,00%"
+        },
+        "volume": {
+          "relacao": "0,8× a média"
+        },
+        "indicadores": {
+          "ifr14": 74.1,
+          "tendenciaMedias": "baixa",
+          "maxima52s": 62.0,
+          "minima52s": 48.0,
+          "fonte": "Yahoo Finance"
+        },
+        "pivos": null,
+        "niveisAnalistas": [
+          {
+            "fonte": "XP",
+            "tipo": "suporte",
+            "valor": 52.0,
+            "texto": "Suporte em R$ 52,00"
+          },
+          {
+            "fonte": "BTG",
+            "tipo": "resistencia",
+            "valor": 56.0,
+            "texto": "Resistência em R$ 56,00"
+          }
+        ],
+        "resumoTecnicoTerceiros": [],
+        "alertas": [
+          {
+            "codigo": 1,
+            "texto": "IFR(14) em 74,1: região de sobrecompra."
+          }
+        ],
+        "catalisadoresCurtoPrazo": []
+      },
+      "comparacaoManha": {
+        "coerente": "nao"
+      }
+    },
+    {
+      "posicao": 2,
+      "ticker": "ITUB4",
+      "empresa": "Itaú Unibanco",
+      "descricao": "Bancos",
+      "tipoAtivo": "acao",
+      "leitura": "mista",
+      "explicacao": "Leitura sintética de ITUB4 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 32,10",
+        "valor": 32.1,
+        "moeda": "BRL",
+        "variacao": "+0,40%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de ITUB4.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/itub4"
+        }
+      ],
+      "trading": {
+        "ultimoPregao": {
+          "fechamento": "R$ 32,10",
+          "variacao": "+0,40%"
+        },
+        "variacoes": {
+          "dia": "+0,40%"
+        },
+        "indicadores": {
+          "ifr14": "55,2",
+          "tendenciaMedias": "lateral",
+          "fonte": "Yahoo Finance"
+        },
+        "pivos": {
+          "pivo": 32.0,
+          "r1": 32.8
+        }
+      }
+    },
+    {
+      "posicao": 3,
+      "ticker": "WEGE3",
+      "empresa": "WEG",
+      "descricao": "Bens de capital",
+      "tipoAtivo": "acao",
+      "leitura": "neutra",
+      "explicacao": "Leitura sintética de WEGE3 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 45,00",
+        "valor": 45.0,
+        "moeda": "BRL",
+        "variacao": "0,00%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de WEGE3.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/wege3"
+        }
+      ],
+      "trading": {
+        "variacoes": {
+          "dia": 0
+        },
+        "volume": {
+          "relacao": "1,0× a média"
+        },
+        "indicadores": {
+          "ifr14": 50,
+          "tendenciaMedias": "lateral"
+        },
+        "alertas": []
+      }
+    },
+    {
+      "posicao": 4,
+      "ticker": "T1TW34",
+      "empresa": "Take-Two (BDR)",
+      "descricao": "Jogos eletrônicos",
+      "tipoAtivo": "bdr",
+      "leitura": "positiva",
+      "explicacao": "Leitura sintética de T1TW34 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 62,00",
+        "valor": 62.0,
+        "moeda": "BRL",
+        "variacao": "+3,50%"
+      },
+      "precoExterior": {
+        "ticker": "TTWO",
+        "bolsa": "Nasdaq",
+        "texto": "US$ 216,54",
+        "valor": 216.54,
+        "moeda": "USD",
+        "preMercado": "US$ 219,80 (−0,9%) no after-hours"
+      },
+      "noticias": "Notícia sintética de T1TW34.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/t1tw34"
+        }
+      ],
+      "trading": {
+        "variacoes": {
+          "dia": 3.5
+        },
+        "volume": {
+          "dia": 8000000,
+          "media20": 5000000
+        },
+        "indicadores": {
+          "ifr14": 61.3,
+          "tendenciaMedias": "alta"
+        },
+        "alertas": [
+          {
+            "codigo": 4,
+            "texto": "Variação de 3,5% no dia."
+          },
+          {
+            "codigo": 9,
+            "texto": "BDR acompanha a ação nos EUA."
+          }
+        ]
+      }
+    },
+    {
+      "posicao": 5,
+      "ticker": "RURA11",
+      "empresa": "Fundo Rural",
+      "descricao": "Fundo imobiliário",
+      "tipoAtivo": "fundo",
+      "leitura": "neutra",
+      "explicacao": "Leitura sintética de RURA11 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 9,80",
+        "valor": 9.8,
+        "moeda": "BRL",
+        "variacao": "-0,10%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de RURA11.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/rura11"
+        }
+      ],
+      "trading": {
+        "variacoes": {
+          "dia": -0.1
+        },
+        "volume": {
+          "relacao": 0.3
+        },
+        "indicadores": {
+          "ifr14": 44.0
+        },
+        "alertas": [],
+        "liquidez": "Baixa: negocia em média R$ 120 mil por dia; spreads largos."
+      }
+    },
+    {
+      "posicao": 6,
+      "ticker": "MGLU3",
+      "empresa": "Magazine Luiza",
+      "descricao": "Varejo",
+      "tipoAtivo": "acao",
+      "leitura": "neutra",
+      "explicacao": "Leitura sintética de MGLU3 para teste.",
+      "dono": null,
+      "preco": {
+        "texto": "R$ 7,50",
+        "valor": 7.5,
+        "moeda": "BRL",
+        "variacao": "+5,10%"
+      },
+      "precoExterior": null,
+      "noticias": "Notícia sintética de MGLU3.",
+      "riscos": "Risco sintético.",
+      "proximosEventos": [],
+      "especialistas": {
+        "consenso": "neutra",
+        "placar": {
+          "compra": 1,
+          "neutra": 1,
+          "venda": 1
+        },
+        "previsaoConsenso": "dividido",
+        "itens": [],
+        "previsoes": []
+      },
+      "fontes": [
+        {
+          "nome": "Fonte de teste",
+          "url": "https://exemplo.com/mglu3"
+        }
+      ],
+      "trading": null
+    }
+  ],
+  "glossario": [
+    {
+      "termo": "IFR",
+      "explicacao": "Índice de força relativa, de 0 a 100; abaixo de 30 indica sobrevenda e acima de 70, sobrecompra."
+    },
+    {
+      "termo": "Pivô",
+      "explicacao": "Nível de referência calculado a partir do pregão anterior."
+    }
+  ],
+  "educacaoRisco": {
+    "titulo": "Como limitar o risco a 1% do capital",
+    "formula": "quantidade = (capital × 1%) ÷ (entrada − stop)",
+    "exemplo": "Com R$ 10.000 e stop de R$ 1,00, compre até 100 ações.",
+    "alerta": "Previsões não são garantia de resultado."
+  },
+  "aviso": "Este relatório é educacional e não é recomendação de investimento.",
+  "fontesCenario": [
+    {
+      "nome": "B3",
+      "url": "https://exemplo.com/b3"
+    }
+  ],
+  "destaques": {
+    "maioresAltasIbovespa": [
+      {
+        "ticker": "PETR4",
+        "variacao": "+3,10%"
+      },
+      {
+        "ticker": "EMBR3",
+        "variacao": "+2,80%"
+      }
+    ],
+    "maioresBaixasIbovespa": [
+      {
+        "ticker": "VALE3",
+        "variacao": "−2,40%"
+      }
+    ],
+    "placarRadar": [
+      {
+        "ticker": "MGLU3",
+        "variacao": "+5,10%",
+        "direcao": "alta"
+      },
+      {
+        "ticker": "T1TW34",
+        "variacao": "+3,50%",
+        "direcao": "alta"
+      },
+      {
+        "ticker": "PETR4",
+        "variacao": "+1,20%",
+        "direcao": "alta"
+      },
+      {
+        "ticker": "ITUB4",
+        "variacao": "+0,40%",
+        "direcao": "alta"
+      },
+      {
+        "ticker": "WEGE3",
+        "variacao": "0,00%",
+        "direcao": "neutra"
+      },
+      {
+        "ticker": "RURA11",
+        "variacao": "-0,10%",
+        "direcao": "queda"
+      },
+      {
+        "ticker": "VALE3",
+        "variacao": "−2,40%",
+        "direcao": "queda"
+      }
+    ],
+    "aposFechamento": [
+      "Petrobras divulga a produção de novembro às 19h."
+    ]
+  }
+}

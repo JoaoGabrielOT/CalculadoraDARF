@@ -533,10 +533,10 @@ void main() {
     expect(find.text('—'), findsWidgets);
   });
 
-  testWidgets('schemaVersion 3 mostra o aviso de versão nova', (t) async {
+  testWidgets('schemaVersion 4 mostra o aviso de versão nova', (t) async {
     await montarComponente(
       t,
-      _vista(Relatorio.deJson({...fixtureRelatorio(), 'schemaVersion': 3})),
+      _vista(Relatorio.deJson({...fixtureRelatorio(), 'schemaVersion': 4})),
       tamanho: _pc,
     );
     expect(find.byKey(const Key('versao-nova')), findsOneWidget);
@@ -1809,13 +1809,13 @@ void main() {
       }
     });
 
-    testWidgets('schemaVersion 3: aviso e blocos reconhecidos', (t) async {
+    testWidgets('schemaVersion 4: aviso e blocos reconhecidos', (t) async {
       await montarComponente(
         t,
         _vista(
           Relatorio.deJson({
             ...fixtureFechamentoV2(),
-            'schemaVersion': 3,
+            'schemaVersion': 4,
             'novidade': <String, Object?>{},
           }),
         ),

@@ -171,8 +171,8 @@ void main() {
     expect(r.ativos.first.preco!.texto, base.ativos.first.preco!.texto);
   });
 
-  test('schemaVersion 3 renderiza com aviso', () {
-    final f = fixtureRelatorio()..['schemaVersion'] = 3;
+  test('schemaVersion 4 renderiza com aviso', () {
+    final f = fixtureRelatorio()..['schemaVersion'] = 4;
     final r = Relatorio.deJson(f);
     expect(r.versaoNova, isTrue);
     expect(r.ativos.length, 22);
@@ -691,9 +691,9 @@ void main() {
       );
     });
 
-    test('schema 3', () {
+    test('schema 4', () {
       final f = fixtureFechamentoV2()
-        ..['schemaVersion'] = 3
+        ..['schemaVersion'] = 4
         ..['novidade'] = <String, Object?>{};
       final r = Relatorio.deJson(f);
       expect(r.versaoNova, isTrue);
@@ -703,7 +703,7 @@ void main() {
             .versaoNova,
         isFalse,
       );
-      expect(versaoSchemaConhecida, 2);
+      expect(versaoSchemaConhecida, 3);
     });
 
     test('tipos errados', () {
@@ -951,6 +951,228 @@ void main() {
       expect(valorDe('−R\$ 1.234,56'), -1234.56);
       expect(valorDe('+R\$ 10'), 10);
       expect(valorDe('- R\$ 2,5'), -2.5);
+    });
+  });
+
+  group('schema 3', () {
+    AtivoRelatorio ativo(Relatorio r, String ticker) =>
+        r.ativos.firstWhere((a) => a.ticker == ticker);
+
+    Relatorio comAtivo(String ticker, void Function(Map<String, Object?>) f) {
+      final j = fixtureAberturaV3();
+      final m = (j['ativos'] as List)
+          .cast<Map<String, Object?>>()
+          .firstWhere((a) => a['ticker'] == ticker);
+      f(m);
+      return Relatorio.deJson(j);
+    }
+
+    test('Medida', () {
+      expect(Medida.preco(38.5)!.texto, '38,50');
+      expect(Medida.preco('R\$ 38,50')!.valor, 38.5);
+      expect(Medida.percentual(2.4)!.texto, '+2,40%');
+      expect(Medida.percentual('−2,40%')!.valor, -2.4);
+      expect(Medida.amplitude(4.2)!.texto, '4,20%');
+      expect(Medida.volume(12345678)!.texto, '12.345.678');
+      expect(Medida.razao(2.1)!.texto, '2,1× a média');
+      expect(Medida.razao(2.1)!.valor, 2.1);
+      expect(Medida.razao('0,8× a média')!.valor, 0.8);
+      expect(Medida.razao('+80%')!.valor, isNull);
+      expect(Medida.preco(null), isNull);
+      expect(Medida.preco(<String, Object?>{}), isNull);
+      expect(Medida.preco(double.nan), isNull);
+    });
+
+    test('abertura v3', () {
+      final r = Relatorio.deJson(fixtureAberturaV3());
+      expect(
+        (r.schemaVersion, r.tipo, r.data, r.foco, r.versaoNova, r.temTrading),
+        (
+          3,
+          TipoRelatorio.abertura,
+          '2026-12-03',
+          'day_trade_swing_trade',
+          false,
+          true,
+        ),
+      );
+      final radar = r.radarTrading!;
+      expect(radar.maioresAltas.map((p) => p.ticker), [
+        'T1TW34',
+        'PETR4',
+        'ITUB4',
+      ]);
+      expect(radar.ifrSobrecomprados.single.numero, 74.1);
+      expect(radar.pertoMinima52s, isEmpty);
+      expect(radar.alertas, hasLength(6));
+      expect(radar.alertas.map((a) => a.codigo), [1, 2, 1, 3, 3, 1]);
+      expect(radar.observacao, 'Rankings calculados sobre os 7 ativos do Radar.');
+    });
+
+    test('PETR4', () {
+      final t = ativo(Relatorio.deJson(fixtureAberturaV3()), 'PETR4').trading!;
+      final up = t.ultimoPregao!;
+      expect(up.fechamento!.texto, '38,50');
+      expect(up.fechamento!.valor, 38.5);
+      expect(up.variacao!.texto, '+1,20%');
+      expect(up.amplitude!.texto, '2,60%');
+      expect(up.gapAbertura!.texto, '+0,30%');
+      expect(t.volume!.dia!.texto, '45.678.900');
+      expect(t.volume!.relacao!.valor, 2.1);
+      final i = t.indicadores!;
+      expect(i.ifr14, 27.8);
+      expect(i.tendenciaMedias, TendenciaMedias.alta);
+      expect(i.mm21!.valor, 38.9);
+      expect(i.distanciaMax52s!.texto, '−8,3%');
+      expect(i.distanciaMin52s!.texto, '+37,50%');
+      expect(t.pivos!.s2!.valor, 36.0);
+      expect(t.pivos!.r2!.valor, 40.0);
+      expect(t.niveisAnalistas, hasLength(3));
+      expect(t.niveisAnalistas[0].tipo, TipoNivel.suporte);
+      expect(t.niveisAnalistas[1].valor!.valor, 41.0);
+      expect(t.niveisAnalistas[2].valor, isNull);
+      expect(t.niveisAnalistas[2].tipo, TipoNivel.alvoTecnico);
+      expect(t.niveisAnalistas[2].url, 'javascript:alert(1)');
+      expect(t.alertas.map((a) => a.codigo), [1, 2]);
+      expect(t.catalisadoresCurtoPrazo, hasLength(2));
+      expect(t.resumoTecnicoTerceiros, hasLength(2));
+      expect(t.liquidez, isNotNull);
+      expect(t.resumoTrader, isNotNull);
+    });
+
+    test('VALE3, ITUB4, WEGE3, RURA11, T1TW34 e MGLU3', () {
+      final r = Relatorio.deJson(fixtureAberturaV3());
+      final vale = ativo(r, 'VALE3').trading!;
+      expect(vale.pivos, isNull);
+      expect(vale.niveisAnalistas, hasLength(2));
+      expect(vale.indicadores!.tendenciaMedias, TendenciaMedias.baixa);
+      expect(vale.indicadores!.ifr14, 74.1);
+      expect(vale.variacoes!.dia!.valor, -2.4);
+
+      final itub = ativo(r, 'ITUB4').trading!;
+      expect(itub.indicadores!.ifr14, 55.2);
+      expect(itub.indicadores!.mm9, isNull);
+      expect(itub.indicadores!.mm200, isNull);
+      expect(itub.indicadores!.tendenciaMedias, TendenciaMedias.lateral);
+      expect(itub.pivos!.pivo!.valor, 32.0);
+      expect(itub.pivos!.s1, isNull);
+      expect(itub.alertas, isEmpty);
+      expect(itub.vazio, isFalse);
+
+      expect(ativo(r, 'WEGE3').trading!.alertas, isEmpty);
+      final rura = ativo(r, 'RURA11');
+      expect(rura.tipoAtivo, 'fundo');
+      expect(rura.trading!.liquidez!.startsWith('Baixa'), isTrue);
+      expect(
+        ativo(r, 'T1TW34').precoExterior!.preMercado,
+        'US\$ 221,40 (+2,1%) no pré-mercado',
+      );
+      expect(ativo(r, 'MGLU3').trading, isNull);
+    });
+
+    test('fechamento v3', () {
+      final r = Relatorio.deJson(fixtureFechamentoV3());
+      expect(r.tipo, TipoRelatorio.fechamento);
+      expect(
+        ativo(r, 'PETR4').comparacaoManha!.pivosManha!.startsWith(
+          'Pivô da manhã',
+        ),
+        isTrue,
+      );
+      final vale = ativo(r, 'VALE3').comparacaoManha!;
+      expect(vale.pivosManha, isNull);
+      expect(vale.coerente, Coerencia.nao);
+      expect(
+        ativo(r, 'T1TW34').precoExterior!.preMercado!.contains('after-hours'),
+        isTrue,
+      );
+      expect(r.destaques!.placarRadar, hasLength(7));
+    });
+
+    test('tipos trocados', () {
+      expect(
+        comAtivo('PETR4', (a) => a['trading'] = 'x').ativos.first.trading,
+        isNull,
+      );
+      expect(
+        comAtivo(
+          'PETR4',
+          (a) => a['trading'] = <String, Object?>{},
+        ).ativos.first.trading,
+        isNull,
+      );
+      final j = fixtureAberturaV3()..['radarTrading'] = <Object?>[];
+      expect(Relatorio.deJson(j).radarTrading, isNull);
+      final k = fixtureAberturaV3();
+      (k['radarTrading'] as Map)['alertas'] = [
+        {'ticker': 'A', 'codigo': '3', 'texto': 't'},
+        {'ticker': null},
+        5,
+      ];
+      final al = Relatorio.deJson(k).radarTrading!.alertas;
+      expect((al.length, al.single.codigo), (1, 3));
+      Trading petr(void Function(Map<String, Object?>) f) => comAtivo(
+        'PETR4',
+        (a) => f(a['trading'] as Map<String, Object?>),
+      ).ativos.first.trading!;
+      expect(petr((t) => t['niveisAnalistas'] = <String, Object?>{})
+          .niveisAnalistas, isEmpty);
+      expect(
+        petr(
+          (t) => (t['indicadores'] as Map)['tendenciaMedias'] = 'sideways',
+        ).indicadores!.tendenciaMedias,
+        isNull,
+      );
+      expect(
+        petr(
+          (t) => ((t['niveisAnalistas'] as List)[0] as Map)['tipo'] = 'banana',
+        ).niveisAnalistas[0].tipo,
+        TipoNivel.outro,
+      );
+      expect(petr((t) => t['pivos'] = <Object?>[]).pivos, isNull);
+      expect(petr((t) => t['pivos'] = {'base': 'x'}).pivos, isNull);
+      expect(petr((t) => t['ultimoPregao'] = 5).ultimoPregao, isNull);
+      expect(
+        petr((t) => (t['indicadores'] as Map)['ifr14'] = 'abc')
+            .indicadores!
+            .ifr14,
+        isNull,
+      );
+      expect(
+        petr((t) => t['alertas'] = [
+          {'codigo': 'x', 'texto': 'sem código'},
+          {'codigo': 3.0},
+          {'codigo': 5},
+        ]).alertas.map((a) => (a.codigo, a.texto)),
+        [(0, 'sem código'), (3, ''), (5, '')],
+      );
+    });
+
+    test('schemaVersion 4 avisa e 3 não', () {
+      final quatro = Relatorio.deJson(fixtureAberturaV3()..['schemaVersion'] = 4);
+      expect(quatro.versaoNova, isTrue);
+      expect(quatro.radarTrading, isNotNull);
+      expect(Relatorio.deJson(fixtureAberturaV3()).versaoNova, isFalse);
+    });
+
+    test('reais v2 abrem no layout v2 (sem trading)', () {
+      final a = Relatorio.deJson(fixtureRealAberturaV2());
+      expect(
+        (a.schemaVersion, a.tipo, a.data),
+        (2, TipoRelatorio.abertura, '2026-12-02'),
+      );
+      expect(a.ativos, hasLength(23));
+      expect(a.radarTrading, isNull);
+      expect(a.temTrading, isFalse);
+      expect(a.ativos.every((x) => x.trading == null), isTrue);
+      expect(a.foco, isNull);
+
+      final f = Relatorio.deJson(fixtureRealFechamentoV2());
+      expect((f.tipo, f.data), (TipoRelatorio.fechamento, '2026-12-01'));
+      expect(f.ativos.first.ticker, 'CSNA3');
+      expect(f.ativos.first.pregao!.variacao, '-4,99%');
+      expect(f.destaques!.maioresAltasIbovespa.first.ticker, 'BBAS3');
+      expect(f.temTrading, isFalse);
     });
   });
 }
