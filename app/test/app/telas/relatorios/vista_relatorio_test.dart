@@ -1958,4 +1958,113 @@ void main() {
       }
     }
   });
+
+  group('radar de trading na vista', () {
+    double y(WidgetTester t, String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+
+    testWidgets('abertura v3: depois do resumo, antes da agenda e dos ativos', (
+      t,
+    ) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+      expect(y(t, 'secao-radar-trading'), greaterThan(y(t, 'secao-e')));
+      expect(
+        y(t, 'secao-radar-trading'),
+        lessThan(y(t, 'secao-agenda')),
+      );
+      expect(y(t, 'secao-radar-trading'), lessThan(y(t, 'secao-h')));
+    });
+
+    testWidgets('fechamento v3: radar, agenda, placar, ativos', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureFechamentoV3())),
+        tamanho: _pcAlto,
+      );
+      final ordem = [
+        'secao-radar-trading',
+        'secao-agenda',
+        'secao-placar-radar',
+        'secao-h',
+      ];
+      for (final k in ordem) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+      for (var i = 1; i < ordem.length; i++) {
+        expect(
+          y(t, ordem[i]),
+          greaterThan(y(t, ordem[i - 1])),
+          reason: ordem[i],
+        );
+      }
+    });
+
+    testWidgets('v1, v2 sintética e reais v2: sem radar', (t) async {
+      for (final f in [
+        fixtureRelatorio(),
+        fixtureAberturaV2(),
+        fixtureFechamentoV2(),
+        fixtureRealAberturaV2(),
+        fixtureRealFechamentoV2(),
+      ]) {
+        await montarComponente(t, _vista(Relatorio.deJson(f)), tamanho: _pcAlto);
+        expect(find.byKey(const Key('secao-radar-trading')), findsNothing);
+        expect(t.takeException(), isNull);
+      }
+    });
+
+    testWidgets('tocar num ticker do Radar abre o ativo certo', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      await t.tap(find.byKey(const Key('radar-item-altas-ITUB4')));
+      await t.pumpAndSettle();
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      expect(aberto, findsOneWidget);
+      expect(
+        find.descendant(of: aberto, matching: find.text('ITUB4')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o Radar abre pela ordem escolhida, sem filtros', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      await t.tap(find.byKey(const Key('ordem-variacao')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('filtro-com-alertas')));
+      await t.pumpAndSettle();
+      // WEGE3 não passa no filtro, mas o Radar abre pela lista inteira
+      await t.tap(find.byKey(const Key('radar-aba-semanas52')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('radar-item-semanas52-WEGE3')));
+      await t.pumpAndSettle();
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      expect(
+        find.descendant(of: aberto, matching: find.text('WEGE3')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('360 px sem overflow (abertura e fechamento v3)', (t) async {
+      for (final f in [fixtureAberturaV3(), fixtureFechamentoV3()]) {
+        await montarComponente(
+          t,
+          _vista(Relatorio.deJson(f)),
+          tamanho: const Size(360, 8000),
+        );
+        expect(t.takeException(), isNull);
+        expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+      }
+    });
+  });
 }

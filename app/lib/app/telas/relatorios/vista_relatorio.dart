@@ -26,6 +26,7 @@ import 'grade_ativos.dart';
 import 'ordem_ativos.dart';
 import 'paineis_relatorio.dart';
 import 'paleta_relatorio.dart';
+import 'radar_trading.dart';
 
 class VistaRelatorio extends StatefulWidget {
   const VistaRelatorio({
@@ -108,6 +109,59 @@ class _EstadoVista extends State<VistaRelatorio> {
     ];
     final idDestaques = Set<AtivoRelatorio>.identity()..addAll(destaques);
     final fechamento = r.destaques;
+    // Os blocos que mudam de lugar no layout de trading.
+    void abrir(int i) => abrirAtivo(
+      context,
+      ativos: ativos,
+      indice: i,
+      aoAbrirLink: aoAbrirLink,
+      aoVerNoRadar: widget.aoVerNoRadar,
+      tipoRelatorio: r.tipo,
+    );
+    final radarW = [
+      if (RadarTradingWidget.temConteudo(r.radarTrading))
+        // A lista inteira, sem filtros, na ordem de exibição.
+        bloco(
+          RadarTradingWidget(
+            radar: r.radarTrading!,
+            ativos: ativos,
+            aoAbrir: abrir,
+          ),
+        ),
+    ];
+    final agendaW = [
+      if (r.agenda.isNotEmpty) bloco(AgendaRelatorio(r.agenda, tipo: r.tipo)),
+    ];
+    final fechamentoW = [
+      if (fechamento != null) ...[
+        if (fechamento.placarRadar.isNotEmpty)
+          bloco(PlacarRadar(fechamento.placarRadar)),
+        if (fechamento.maioresAltasIbovespa.isNotEmpty ||
+            fechamento.maioresBaixasIbovespa.isNotEmpty)
+          bloco(
+            IbovespaFechamento(
+              altas: fechamento.maioresAltasIbovespa,
+              baixas: fechamento.maioresBaixasIbovespa,
+            ),
+          ),
+        if (fechamento.aposFechamento.isNotEmpty)
+          bloco(AposFechamento(fechamento.aposFechamento)),
+      ],
+    ];
+    final paineisW = [
+      if (PaineisRelatorio.temConteudo(
+        r.painelEspecialistas,
+        r.painelPrevisoes,
+      ))
+        bloco(
+          PaineisRelatorio(
+            especialistas: r.painelEspecialistas,
+            previsoes: r.painelPrevisoes,
+            ativos: ativos,
+            aoAbrir: abrir,
+          ),
+        ),
+    ];
     final filtrados = filtrarAtivos(
       ativos,
       _filtro,
@@ -135,42 +189,12 @@ class _EstadoVista extends State<VistaRelatorio> {
               ),
             ),
           ),
-        if (PaineisRelatorio.temConteudo(
-          r.painelEspecialistas,
-          r.painelPrevisoes,
-        ))
-          bloco(
-            PaineisRelatorio(
-              especialistas: r.painelEspecialistas,
-              previsoes: r.painelPrevisoes,
-              ativos: ativos,
-              // A lista inteira, sem filtros, na ordem de exibição.
-              aoAbrir: (i) => abrirAtivo(
-                context,
-                ativos: ativos,
-                indice: i,
-                aoAbrirLink: aoAbrirLink,
-                aoVerNoRadar: widget.aoVerNoRadar,
-              ),
-            ),
-          ),
-        if (fechamento != null) ...[
-          if (fechamento.placarRadar.isNotEmpty)
-            bloco(PlacarRadar(fechamento.placarRadar)),
-          if (fechamento.maioresAltasIbovespa.isNotEmpty ||
-              fechamento.maioresBaixasIbovespa.isNotEmpty)
-            bloco(
-              IbovespaFechamento(
-                altas: fechamento.maioresAltasIbovespa,
-                baixas: fechamento.maioresBaixasIbovespa,
-              ),
-            ),
-          if (fechamento.aposFechamento.isNotEmpty)
-            bloco(AposFechamento(fechamento.aposFechamento)),
-        ],
+        if (trading) ...[...radarW, ...agendaW, ...fechamentoW],
+        ...paineisW,
+        if (!trading) ...fechamentoW,
         bloco(_Termometro(r.termometro, ativos)),
         if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
-        if (r.agenda.isNotEmpty) bloco(AgendaRelatorio(r.agenda, tipo: r.tipo)),
+        if (!trading) ...agendaW,
         if (r.ativos.isEmpty)
           bloco(
             Text(
@@ -220,6 +244,7 @@ class _EstadoVista extends State<VistaRelatorio> {
                 indice: i,
                 aoAbrirLink: aoAbrirLink,
                 aoVerNoRadar: widget.aoVerNoRadar,
+                tipoRelatorio: r.tipo,
               ),
             ),
           ),
