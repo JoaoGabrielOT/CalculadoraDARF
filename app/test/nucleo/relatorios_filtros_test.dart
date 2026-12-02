@@ -116,4 +116,32 @@ void main() {
       expect(datas(null), hasLength(4));
     });
   });
+
+  group('filtro soComAlertas', () {
+    final ativos = Relatorio.deJson(fixtureAberturaV3()).ativos;
+
+    test('deixa só quem tem alertas no trading', () {
+      final f = filtrarAtivos(ativos, const FiltroAtivos(soComAlertas: true));
+      expect(_tickers(f), ['PETR4', 'VALE3', 'T1TW34']);
+      expect(const FiltroAtivos(soComAlertas: true).vazio, isFalse);
+      expect(const FiltroAtivos().soComAlertas, isFalse);
+      expect(
+        const FiltroAtivos().copiar(soComAlertas: true).soComAlertas,
+        isTrue,
+      );
+    });
+
+    test('combina com a busca e o vazio devolve a lista', () {
+      expect(
+        _tickers(
+          filtrarAtivos(
+            ativos,
+            const FiltroAtivos(texto: 'vale', soComAlertas: true),
+          ),
+        ),
+        ['VALE3'],
+      );
+      expect(filtrarAtivos(ativos, const FiltroAtivos()), same(ativos));
+    });
+  });
 }

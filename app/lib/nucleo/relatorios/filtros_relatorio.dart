@@ -16,6 +16,7 @@ class FiltroAtivos {
     this.comAnalise,
     this.soDestaque = false,
     this.soCarteira = false,
+    this.soComAlertas = false,
   });
 
   /// Busca em ticker, empresa e descrição, sem acento e sem caixa.
@@ -30,13 +31,17 @@ class FiltroAtivos {
   final bool soDestaque;
   final bool soCarteira;
 
+  /// Só ativos com ao menos um alerta de trading.
+  final bool soComAlertas;
+
   bool get vazio =>
       texto.trim().isEmpty &&
       tipos.isEmpty &&
       leituras.isEmpty &&
       comAnalise == null &&
       !soDestaque &&
-      !soCarteira;
+      !soCarteira &&
+      !soComAlertas;
 
   FiltroAtivos copiar({
     String? texto,
@@ -45,6 +50,7 @@ class FiltroAtivos {
     bool? Function()? comAnalise,
     bool? soDestaque,
     bool? soCarteira,
+    bool? soComAlertas,
   }) => FiltroAtivos(
     texto: texto ?? this.texto,
     tipos: tipos ?? this.tipos,
@@ -52,6 +58,7 @@ class FiltroAtivos {
     comAnalise: comAnalise != null ? comAnalise() : this.comAnalise,
     soDestaque: soDestaque ?? this.soDestaque,
     soCarteira: soCarteira ?? this.soCarteira,
+    soComAlertas: soComAlertas ?? this.soComAlertas,
   );
 }
 
@@ -95,6 +102,9 @@ List<AtivoRelatorio> filtrarAtivos(
     if (f.comAnalise != null && temAnalise(a) != f.comAnalise) return false;
     if (f.soDestaque && !emDestaque(a)) return false;
     if (f.soCarteira && !carteiraMaiuscula.contains(a.ticker.toUpperCase())) {
+      return false;
+    }
+    if (f.soComAlertas && !(a.trading?.alertas.isNotEmpty ?? false)) {
       return false;
     }
     return true;
