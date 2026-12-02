@@ -7,12 +7,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../nucleo/compat/numeros.dart' show fixoPython;
 import '../../../nucleo/relatorios/destaques.dart';
 import '../../../nucleo/relatorios/relatorio.dart';
+import '../../../nucleo/relatorios/trading.dart';
 import '../../componentes/cartao.dart';
 import '../../tema/cores_app.dart';
 import '../../tema/layout.dart';
 import 'paleta_relatorio.dart';
+import 'selos_trading.dart';
 
 /// "Maioria compra", "Opiniões divididas", "Sem análise"…
 String textoConsenso(Consenso c) => switch (c) {
@@ -29,6 +32,7 @@ class SliverGradeAtivos extends StatelessWidget {
     required this.ativos,
     required this.destaques,
     required this.aoAbrir,
+    this.trading = false,
   });
 
   /// Largura mínima do card no PC.
@@ -45,6 +49,9 @@ class SliverGradeAtivos extends StatelessWidget {
 
   /// Recebe a posição do ativo em [ativos].
   final void Function(int) aoAbrir;
+
+  /// Relatório com trading: o ativo que tem `trading` ganha o card enriquecido.
+  final bool trading;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +82,7 @@ class SliverGradeAtivos extends StatelessWidget {
                           ativos[i],
                           destaque: destaques.contains(ativos[i]),
                           detalhado: pc,
+                          trading: trading && ativos[i].trading != null,
                           aoTocar: () => aoAbrir(i),
                         ),
                         _ => const SizedBox.shrink(),
@@ -100,12 +108,17 @@ class _CardAtivo extends StatelessWidget {
     required this.destaque,
     required this.detalhado,
     required this.aoTocar,
+    this.trading = false,
   });
 
   final AtivoRelatorio ativo;
   final bool destaque;
   final bool detalhado;
   final VoidCallback aoTocar;
+
+  /// Card de trading: fechamento, variação, tendência, IFR e alertas no lugar
+  /// do selo da leitura.
+  final bool trading;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +129,7 @@ class _CardAtivo extends StatelessWidget {
     final preco = a.preco;
     final variacao = preco?.variacao;
     final empresa = a.empresa ?? a.descricao;
+    final ct = trading ? cardTradingDe(a) : null;
     Widget linha(String s, TextStyle estilo, {Key? key}) => Text(
       s,
       key: key,
@@ -128,10 +142,17 @@ class _CardAtivo extends StatelessWidget {
       a.ticker,
       rotuloLeitura(a.leitura),
       if (destaque) 'em destaque',
-      if (variacao != null) 'variação $variacao',
+      if (ct != null) ...[
+        if (ct.fechamento != null) 'fechamento ${ct.fechamento}',
+        if (ct.variacao != null) 'variação ${ct.variacao}',
+        if (ct.tendencia != null) 'tendência ${_falaTendencia(ct.tendencia!)}',
+        if (ct.ifr != null) 'IFR ${_ifrTexto(ct.ifr!)}',
+        if (ct.alertas > 0) _textoAlertas(ct.alertas),
+      ] else if (variacao != null)
+        'variação $variacao',
       if (detalhado) ...[
         ?empresa,
-        preco?.texto ?? '—',
+        if (ct == null) preco?.texto ?? '—',
         textoConsenso(consensoDe(a.especialistas)),
       ],
     ].join(', ');
@@ -204,27 +225,31 @@ class _CardAtivo extends StatelessWidget {
                           empresa,
                           TextStyle(color: c.textoSuave, fontSize: 12),
                         ),
-                      if (detalhado)
-                        linha(
-                          preco?.texto ?? '—',
-                          const TextStyle(fontSize: 13),
-                        ),
-                      if (variacao != null)
-                        linha(
-                          textoVariacao(variacao, preco!.direcao),
-                          TextStyle(
-                            color: corDirecao(context, preco.direcao),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                      if (ct != null)
+                        ..._linhasTrading(context, a.ticker, ct, linha)
+                      else ...[
+                        if (detalhado)
+                          linha(
+                            preco?.texto ?? '—',
+                            const TextStyle(fontSize: 13),
                           ),
-                        ),
+                        if (variacao != null)
+                          linha(
+                            textoVariacao(variacao, preco!.direcao),
+                            TextStyle(
+                              color: corDirecao(context, preco.direcao),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
                       const Spacer(),
                       if (detalhado)
                         linha(
                           textoConsenso(consensoDe(a.especialistas)),
                           TextStyle(color: c.textoSuave, fontSize: 12),
                         ),
-                      SeloLeitura(a.leitura),
+                      if (ct == null) SeloLeitura(a.leitura),
                     ],
                   ),
                 ),
@@ -235,4 +260,58 @@ class _CardAtivo extends StatelessWidget {
       ),
     );
   }
+}
+
+String _ifrTexto(double ifr) => fixoPython(ifr, 1).replaceAll('.', ',');
+
+String _falaTendencia(TendenciaMedias t) => switch (t) {
+  TendenciaMedias.alta => 'alta',
+  TendenciaMedias.baixa => 'baixa',
+  TendenciaMedias.lateral => 'lateral',
+};
+
+String _textoAlertas(int n) => n == 1 ? '1 alerta' : '$n alertas';
+
+/// As linhas do card de trading, do fechamento aos alertas; o que falta some.
+List<Widget> _linhasTrading(
+  BuildContext context,
+  String ticker,
+  CardTrading ct,
+  Widget Function(String, TextStyle, {Key? key}) linha,
+) {
+  final c = CoresApp.de(context);
+  return [
+    if (ct.fechamento != null)
+      linha(ct.fechamento!, const TextStyle(fontSize: 13)),
+    if (ct.variacao != null)
+      linha(
+        textoVariacao(ct.variacao!, ct.direcao),
+        TextStyle(
+          color: corDirecao(context, ct.direcao),
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        key: Key('grade-variacao-$ticker'),
+      ),
+    if (ct.tendencia != null)
+      seloTendencia(ct.tendencia!, key: Key('grade-tendencia-$ticker')),
+    if (ct.ifr != null)
+      linha(
+        'IFR ${_ifrTexto(ct.ifr!)}',
+        TextStyle(
+          color: ct.faixaIfr == null
+              ? c.textoSuave
+              : corFaixaIfr(context, ct.faixaIfr!),
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        key: Key('grade-ifr-$ticker'),
+      ),
+    if (ct.alertas > 0)
+      linha(
+        _textoAlertas(ct.alertas),
+        TextStyle(color: c.textoSuave, fontSize: 12),
+        key: Key('grade-alertas-$ticker'),
+      ),
+  ];
 }
