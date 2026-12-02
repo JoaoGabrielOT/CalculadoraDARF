@@ -244,8 +244,8 @@ class AgendaRelatorio extends StatelessWidget {
 }
 
 /// Lista do glossário: termo em negrito e a explicação embaixo.
-class _ConteudoGlossario extends StatelessWidget {
-  const _ConteudoGlossario(this.termos);
+class ConteudoGlossario extends StatelessWidget {
+  const ConteudoGlossario(this.termos, {super.key});
 
   final List<TermoGlossario> termos;
 
@@ -282,7 +282,7 @@ Future<void> abrirGlossario(BuildContext context, List<TermoGlossario> termos) {
         title: const Text('Glossário'),
         content: SizedBox(
           width: 520,
-          child: SingleChildScrollView(child: _ConteudoGlossario(termos)),
+          child: SingleChildScrollView(child: ConteudoGlossario(termos)),
         ),
         actions: [
           TextButton(
@@ -308,7 +308,7 @@ Future<void> abrirGlossario(BuildContext context, List<TermoGlossario> termos) {
         children: [
           tituloSecao('Glossário'),
           const SizedBox(height: 12),
-          _ConteudoGlossario(termos),
+          ConteudoGlossario(termos),
         ],
       ),
     ),

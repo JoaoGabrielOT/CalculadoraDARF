@@ -1,4 +1,4 @@
-// Barra de pesquisa e filtros antes do "Resumo por ativo": busca por texto e
+// Barra de pesquisa e filtros antes da grade de ativos: busca por texto e
 // chips de tipo e de status. No celular os chips ficam recolhidos atrás do
 // botão "Filtros (N)". O estado do filtro fica em quem usa a barra; ela só
 // mostra o filtro e avisa a mudança.
@@ -41,6 +41,7 @@ class BarraFiltrosRelatorio extends StatefulWidget {
     required this.aoMudar,
     required this.tipos,
     required this.mostrarCarteira,
+    this.mostrarAlertas = false,
     required this.exibidos,
     required this.total,
   });
@@ -51,6 +52,9 @@ class BarraFiltrosRelatorio extends StatefulWidget {
 
   /// false quando as posições não carregaram: o chip some.
   final bool mostrarCarteira;
+
+  /// true só no relatório com trading: aparece o chip "Com alertas".
+  final bool mostrarAlertas;
   final int exibidos;
   final int total;
 
@@ -86,7 +90,8 @@ class _EstadoBarra extends State<BarraFiltrosRelatorio> {
       _f.leituras.length +
       (_f.comAnalise != null ? 1 : 0) +
       (_f.soDestaque ? 1 : 0) +
-      (_f.soCarteira ? 1 : 0);
+      (_f.soCarteira ? 1 : 0) +
+      (_f.soComAlertas ? 1 : 0);
 
   Set<T> _alternar<T>(Set<T> s, T v) =>
       s.contains(v) ? ({...s}..remove(v)) : {...s, v};
@@ -148,6 +153,13 @@ class _EstadoBarra extends State<BarraFiltrosRelatorio> {
             _f.copiar(comAnalise: () => _f.comAnalise == false ? null : false),
           ),
         ),
+        if (widget.mostrarAlertas)
+          _chip(
+            'filtro-com-alertas',
+            'Com alertas',
+            _f.soComAlertas,
+            () => widget.aoMudar(_f.copiar(soComAlertas: !_f.soComAlertas)),
+          ),
         if (widget.mostrarCarteira)
           _chip(
             'chip-carteira',

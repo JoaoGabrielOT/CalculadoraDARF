@@ -1,3 +1,4 @@
+import 'package:calculadoradarf/app/componentes/cartao.dart';
 import 'package:calculadoradarf/app/tema/tema_visual.dart';
 import 'package:calculadoradarf/app/telas/relatorios/cartao_ativo.dart';
 import 'package:calculadoradarf/app/telas/relatorios/paleta_relatorio.dart';
@@ -34,6 +35,7 @@ Finder _card(String tk) => find.byKey(Key('grade-$tk'));
 
 final _cards = find.byWidgetPredicate(
   (w) =>
+      w is Cartao &&
       w.key is ValueKey<String> &&
       (w.key! as ValueKey<String>).value.startsWith('grade-'),
 );
@@ -736,6 +738,109 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('card de trading', () {
+    Relatorio v3() => Relatorio.deJson(fixtureAberturaV3());
+
+    Color? corDe(WidgetTester t, Finder f) => t.widget<Text>(f).style?.color;
+
+    testWidgets('PETR4: fechamento, variação, tendência, IFR e alertas', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      expect(_em('PETR4', find.text('R\$ 38,50')), findsOneWidget);
+      final variacao = _em('PETR4', find.text('▲ +1,20%'));
+      expect(variacao, findsOneWidget);
+      expect(
+        corDe(t, variacao),
+        corDirecao(t.element(variacao), Direcao.alta),
+      );
+      expect(find.byKey(const Key('grade-variacao-PETR4')), findsOneWidget);
+      expect(_em('PETR4', find.text('↗ Alta')), findsOneWidget);
+      expect(find.byKey(const Key('grade-tendencia-PETR4')), findsOneWidget);
+      final ifr = _em('PETR4', find.text('IFR 27,8'));
+      expect(ifr, findsOneWidget);
+      expect(
+        corDe(t, ifr),
+        corLeitura(t.element(ifr), Leitura.positiva),
+      );
+      expect(find.byKey(const Key('grade-ifr-PETR4')), findsOneWidget);
+      expect(_em('PETR4', find.text('2 alertas')), findsOneWidget);
+      expect(find.byKey(const Key('grade-alertas-PETR4')), findsOneWidget);
+      // o selo da leitura sai do card de trading
+      expect(_em('PETR4', find.byType(SeloLeitura)), findsNothing);
+    });
+
+    testWidgets('VALE3: IFR sobrecomprado na cor negativa, tendência de baixa, '
+        '1 alerta', (t) async {
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      final ifr = _em('VALE3', find.text('IFR 74,1'));
+      expect(ifr, findsOneWidget);
+      expect(corDe(t, ifr), corLeitura(t.element(ifr), Leitura.negativa));
+      expect(_em('VALE3', find.text('↘ Baixa')), findsOneWidget);
+      expect(_em('VALE3', find.text('1 alerta')), findsOneWidget);
+      expect(_em('VALE3', find.text('▼ −2,40%')), findsOneWidget);
+    });
+
+    testWidgets('WEGE3: IFR neutro sem linha de alertas; RURA11 sem tendência', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      final ifr = _em('WEGE3', find.text('IFR 50,0'));
+      expect(ifr, findsOneWidget);
+      expect(corDe(t, ifr), corLeitura(t.element(ifr), Leitura.neutra));
+      expect(find.byKey(const Key('grade-alertas-WEGE3')), findsNothing);
+      expect(find.byKey(const Key('grade-alertas-ITUB4')), findsNothing);
+      expect(find.byKey(const Key('grade-tendencia-RURA11')), findsNothing);
+      expect(find.byKey(const Key('grade-tendencia-WEGE3')), findsOneWidget);
+    });
+
+    testWidgets('MGLU3 sem trading: card antigo com o selo da leitura', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      expect(_em('MGLU3', find.byType(SeloLeitura)), findsOneWidget);
+      expect(find.byKey(const Key('grade-ifr-MGLU3')), findsNothing);
+      expect(find.byKey(const Key('grade-tendencia-MGLU3')), findsNothing);
+      expect(find.byKey(const Key('grade-alertas-MGLU3')), findsNothing);
+      expect(_em('MGLU3', find.text('+5,10%')), findsOneWidget);
+    });
+
+    testWidgets('relatório v2: nenhum card muda', (t) async {
+      await montarComponente(t, _vista(_fixture()), tamanho: _celularAlto);
+      for (final tk in _ordem(t)) {
+        expect(find.byKey(Key('grade-ifr-$tk')), findsNothing);
+        expect(find.byKey(Key('grade-tendencia-$tk')), findsNothing);
+        expect(find.byKey(Key('grade-alertas-$tk')), findsNothing);
+        expect(_em(tk, find.byType(SeloLeitura)), findsOneWidget);
+      }
+    });
+
+    testWidgets('Semantics do PETR4 traz IFR e alertas', (t) async {
+      final h = t.ensureSemantics();
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      final rotulo = t
+          .getSemantics(find.bySemanticsLabel(RegExp(r'^PETR4, .*IFR 27,8')))
+          .label;
+      expect(rotulo, contains('IFR 27,8'));
+      expect(rotulo, contains('2 alertas'));
+      expect(rotulo, contains('tendência alta'));
+      expect(rotulo, contains('fechamento R\$ 38,50'));
+      expect(rotulo, contains('variação +1,20%'));
+      h.dispose();
+    });
+
+    testWidgets('360 px com 7 cards: sem overflow; PC também', (t) async {
+      await montarComponente(t, _vista(v3()), tamanho: _celularAlto);
+      expect(_ordem(t), hasLength(7));
+      expect(t.takeException(), isNull);
+      await montarComponente(t, _vista(v3()), tamanho: _pcAlto);
+      expect(_ordem(t), hasLength(7));
+      expect(t.takeException(), isNull);
+      // PC: empresa e consenso continuam
+      expect(_em('PETR4', find.textContaining('Maioria')), findsWidgets);
     });
   });
 }

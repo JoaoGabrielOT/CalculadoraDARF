@@ -13,6 +13,7 @@ import '../../../nucleo/relatorios/filtros_relatorio.dart';
 import '../../../nucleo/relatorios/guia.dart';
 import '../../../nucleo/relatorios/relatorio.dart';
 import '../../../nucleo/relatorios/selecao.dart' as selecao show rotuloTipo;
+import '../../../nucleo/relatorios/trading.dart';
 import '../../componentes/cartao.dart';
 import '../../componentes/controles.dart' show BotaoIcone, Selo;
 import '../../tema/cores_app.dart';
@@ -22,8 +23,11 @@ import 'barra_filtros_relatorio.dart';
 import 'especialistas_ativo.dart';
 import 'fechamento_relatorio.dart';
 import 'grade_ativos.dart';
+import 'ordem_ativos.dart';
 import 'paineis_relatorio.dart';
 import 'paleta_relatorio.dart';
+import 'radar_trading.dart';
+import 'secao_recolhivel.dart';
 
 class VistaRelatorio extends StatefulWidget {
   const VistaRelatorio({
@@ -56,6 +60,10 @@ class _EstadoVista extends State<VistaRelatorio> {
   /// O filtro vive aqui: mudar não recarrega o relatório.
   FiltroAtivos _filtro = const FiltroAtivos();
 
+  /// Ordem dos cards (só com trading); também vive aqui.
+  OrdemAtivos _ordem = OrdemAtivos.radar;
+  bool _invertido = false;
+
   @override
   void didUpdateWidget(VistaRelatorio antigo) {
     super.didUpdateWidget(antigo);
@@ -68,6 +76,10 @@ class _EstadoVista extends State<VistaRelatorio> {
       if (tipos.length != _filtro.tipos.length) {
         _filtro = _filtro.copiar(tipos: tipos);
       }
+    }
+    // Sem trading, o chip "Com alertas" some: o filtro não pode ficar ligado.
+    if (!widget.relatorio.temTrading && _filtro.soComAlertas) {
+      _filtro = _filtro.copiar(soComAlertas: false);
     }
     if (antigo.carteira != null && widget.carteira == null) {
       _filtro = _filtro.copiar(soCarteira: false);
@@ -87,14 +99,126 @@ class _EstadoVista extends State<VistaRelatorio> {
       ),
     );
     final edu = r.educacaoRisco;
-    // Calculada uma vez: termômetro, destaques, tabela e cartões usam a mesma.
-    final ativos = ordenarParaExibicao(r.ativos);
+    // Calculada uma vez: termômetro, destaques e cartões usam a mesma.
+    final trading = r.temTrading;
+    final ativos = trading
+        ? ordenarAtivos(r.ativos, _ordem, invertido: _invertido)
+        : ordenarParaExibicao(r.ativos);
     final destaques = [
       for (final a in ativos)
         if (emDestaque(a)) a,
     ];
     final idDestaques = Set<AtivoRelatorio>.identity()..addAll(destaques);
     final fechamento = r.destaques;
+    // Os blocos que mudam de lugar no layout de trading.
+    void abrir(int i) => abrirAtivo(
+      context,
+      ativos: ativos,
+      indice: i,
+      aoAbrirLink: aoAbrirLink,
+      aoVerNoRadar: widget.aoVerNoRadar,
+      tipoRelatorio: r.tipo,
+    );
+    final radarW = [
+      if (RadarTradingWidget.temConteudo(r.radarTrading))
+        // A lista inteira, sem filtros, na ordem de exibição.
+        bloco(
+          RadarTradingWidget(
+            radar: r.radarTrading!,
+            ativos: ativos,
+            aoAbrir: abrir,
+          ),
+        ),
+    ];
+    final agendaW = [
+      if (r.agenda.isNotEmpty) bloco(AgendaRelatorio(r.agenda, tipo: r.tipo)),
+    ];
+    final fechamentoW = [
+      if (fechamento != null) ...[
+        if (fechamento.placarRadar.isNotEmpty)
+          bloco(PlacarRadar(fechamento.placarRadar)),
+        if (fechamento.maioresAltasIbovespa.isNotEmpty ||
+            fechamento.maioresBaixasIbovespa.isNotEmpty)
+          bloco(
+            IbovespaFechamento(
+              altas: fechamento.maioresAltasIbovespa,
+              baixas: fechamento.maioresBaixasIbovespa,
+            ),
+          ),
+        if (fechamento.aposFechamento.isNotEmpty)
+          bloco(AposFechamento(fechamento.aposFechamento)),
+      ],
+    ];
+    final paineisW = [
+      if (PaineisRelatorio.temConteudo(
+        r.painelEspecialistas,
+        r.painelPrevisoes,
+      ))
+        bloco(
+          PaineisRelatorio(
+            especialistas: r.painelEspecialistas,
+            previsoes: r.painelPrevisoes,
+            ativos: ativos,
+            aoAbrir: abrir,
+          ),
+        ),
+    ];
+    // Layout de trading: legenda, termômetro, painéis e glossário descem para
+    // seções recolhíveis depois dos ativos.
+    final recolhiveisW = [
+      bloco(
+        SecaoRecolhivel(
+          id: 'leitura',
+          titulo: 'Leitura das notícias',
+          resumo: textoTermometro(r.termometro),
+          construtor: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              const _Legenda(),
+              _Termometro(r.termometro, ativos),
+              if (destaques.isNotEmpty) _Destaques(destaques),
+            ],
+          ),
+        ),
+      ),
+      if (PaineisRelatorio.temConteudo(
+            r.painelEspecialistas,
+            r.painelPrevisoes,
+          ) ||
+          temGuia(r))
+        bloco(
+          SecaoRecolhivel(
+            id: 'paineis',
+            titulo: 'Especialistas e previsões das casas',
+            construtor: (_) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                if (temGuia(r)) const ExplicacaoPrecoAlvo(),
+                if (PaineisRelatorio.temConteudo(
+                  r.painelEspecialistas,
+                  r.painelPrevisoes,
+                ))
+                  PaineisRelatorio(
+                    especialistas: r.painelEspecialistas,
+                    previsoes: r.painelPrevisoes,
+                    ativos: ativos,
+                    aoAbrir: abrir,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      if (r.glossario.isNotEmpty)
+        bloco(
+          SecaoRecolhivel(
+            id: 'glossario',
+            titulo: 'Glossário',
+            construtor: (_) => ConteudoGlossario(r.glossario),
+          ),
+        ),
+    ];
     final filtrados = filtrarAtivos(
       ativos,
       _filtro,
@@ -105,9 +229,9 @@ class _EstadoVista extends State<VistaRelatorio> {
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
         for (final w in topo) bloco(w),
         bloco(_Cabecalho(r)),
-        if (temGuia(r)) bloco(const ExplicacaoPrecoAlvo()),
+        if (!trading && temGuia(r)) bloco(const ExplicacaoPrecoAlvo()),
         if (r.avisosTopo.isNotEmpty || r.alertas.isNotEmpty) bloco(_Avisos(r)),
-        bloco(const _Legenda()),
+        if (!trading) bloco(const _Legenda()),
         if (r.indicadores.isNotEmpty) bloco(_Indicadores(r.indicadores)),
         if (r.resumo case final s?)
           bloco(
@@ -122,66 +246,50 @@ class _EstadoVista extends State<VistaRelatorio> {
               ),
             ),
           ),
-        if (PaineisRelatorio.temConteudo(
-          r.painelEspecialistas,
-          r.painelPrevisoes,
-        ))
-          bloco(
-            PaineisRelatorio(
-              especialistas: r.painelEspecialistas,
-              previsoes: r.painelPrevisoes,
-              ativos: ativos,
-              // A lista inteira, sem filtros, na ordem de exibição.
-              aoAbrir: (i) => abrirAtivo(
-                context,
-                ativos: ativos,
-                indice: i,
-                aoAbrirLink: aoAbrirLink,
-                aoVerNoRadar: widget.aoVerNoRadar,
-              ),
-            ),
-          ),
-        if (fechamento != null) ...[
-          if (fechamento.placarRadar.isNotEmpty)
-            bloco(PlacarRadar(fechamento.placarRadar)),
-          if (fechamento.maioresAltasIbovespa.isNotEmpty ||
-              fechamento.maioresBaixasIbovespa.isNotEmpty)
-            bloco(
-              IbovespaFechamento(
-                altas: fechamento.maioresAltasIbovespa,
-                baixas: fechamento.maioresBaixasIbovespa,
-              ),
-            ),
-          if (fechamento.aposFechamento.isNotEmpty)
-            bloco(AposFechamento(fechamento.aposFechamento)),
+        if (trading) ...[
+          ...radarW,
+          ...agendaW,
+          ...fechamentoW,
+        ] else ...[
+          ...paineisW,
+          ...fechamentoW,
+          bloco(_Termometro(r.termometro, ativos)),
+          if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
+          ...agendaW,
         ],
-        bloco(_Termometro(r.termometro, ativos)),
-        if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
-        if (r.agenda.isNotEmpty) bloco(AgendaRelatorio(r.agenda, tipo: r.tipo)),
         if (r.ativos.isEmpty)
           bloco(
             Text(
               'Nenhum ativo neste relatório.',
-              key: const Key('secao-g'),
+              key: const Key('sem-ativos'),
               style: TextStyle(color: CoresApp.de(context).textoSuave),
             ),
           )
         else ...[
           // A barra fica fora do `if`: com o resultado vazio ela continua
-          // à vista. O filtro vale para a tabela, os especialistas e os
-          // cartões.
+          // à vista. O filtro vale para os cartões.
           bloco(
             BarraFiltrosRelatorio(
               filtro: _filtro,
               aoMudar: (f) => setState(() => _filtro = f),
               tipos: tiposPresentes(ativos),
               mostrarCarteira: widget.carteira != null,
+              mostrarAlertas: trading,
               exibidos: filtrados.length,
               total: ativos.length,
             ),
           ),
-          if (filtrados.isNotEmpty)
-            bloco(_TabelaResumo(filtrados, idDestaques)),
+          if (trading)
+            bloco(
+              SeletorOrdemAtivos(
+                ordem: _ordem,
+                invertido: _invertido,
+                aoMudar: (o, i) => setState(() {
+                  _ordem = o;
+                  _invertido = i;
+                }),
+              ),
+            ),
           // Cabeçalho de h; a grade (linhas preguiçosas) vem logo abaixo.
           bloco(
             KeyedSubtree(key: const Key('secao-h'), child: _titulo('Ativos')),
@@ -191,12 +299,14 @@ class _EstadoVista extends State<VistaRelatorio> {
             sliver: SliverGradeAtivos(
               ativos: filtrados,
               destaques: idDestaques,
+              trading: trading,
               aoAbrir: (i) => abrirAtivo(
                 context,
                 ativos: filtrados,
                 indice: i,
                 aoAbrirLink: aoAbrirLink,
                 aoVerNoRadar: widget.aoVerNoRadar,
+                tipoRelatorio: r.tipo,
               ),
             ),
           ),
@@ -204,6 +314,7 @@ class _EstadoVista extends State<VistaRelatorio> {
             child: SizedBox(height: 16 - SliverGradeAtivos.espaco(context)),
           ),
         ],
+        if (trading) ...recolhiveisW,
         if (edu != null &&
             [
               edu.titulo,
@@ -609,219 +720,6 @@ class _LinhaDestaque extends StatelessWidget {
       ],
     );
   }
-}
-
-// --- g) tabela-resumo
-
-class _TabelaResumo extends StatelessWidget {
-  const _TabelaResumo(this.ativos, this.destaques);
-
-  /// Soma das colunas fixas; abaixo dela a tabela rola na horizontal.
-  static const _larguraFixa = 632.0;
-
-  final List<AtivoRelatorio> ativos;
-
-  /// Os ativos em destaque (por identidade), calculados uma vez pelo build.
-  final Set<AtivoRelatorio> destaques;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = CoresApp.de(context);
-    Widget celula(Widget w) =>
-        Padding(padding: const EdgeInsets.fromLTRB(0, 8, 12, 8), child: w);
-    final cabecalho = TextStyle(
-      color: c.textoSuave,
-      fontSize: 12,
-      fontWeight: FontWeight.w700,
-    );
-    const texto = TextStyle(fontSize: 13);
-    Table tabela({required bool flex}) => Table(
-      columnWidths: flex
-          ? const {
-              0: FlexColumnWidth(1),
-              1: FlexColumnWidth(1.6),
-              2: FlexColumnWidth(1),
-              3: FlexColumnWidth(3),
-            }
-          : const {
-              0: FixedColumnWidth(92),
-              1: FixedColumnWidth(160),
-              2: FixedColumnWidth(100),
-              3: FixedColumnWidth(_larguraFixa - 92 - 160 - 100),
-            },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(
-          children: [
-            for (final s in [
-              'Ativo',
-              'Último preço',
-              'Leitura',
-              'Especialistas',
-            ])
-              celula(Text(s, style: cabecalho)),
-          ],
-        ),
-        for (final a in ativos)
-          TableRow(
-            decoration: BoxDecoration(
-              color: destaques.contains(a)
-                  ? PaletaRelatorio.fundoDestaque(context)
-                  : null,
-              border: Border(top: BorderSide(color: c.linha)),
-            ),
-            children: [
-              celula(
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (destaques.contains(a)) _EstrelaTabela(a.ticker),
-                    Flexible(
-                      child: Text(
-                        a.ticker,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              celula(Text(textoPreco(a.preco), style: texto)),
-              celula(
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SeloLeitura(a.leitura),
-                ),
-              ),
-              celula(Text(a.especialistas.resumo ?? '—', style: texto)),
-            ],
-          ),
-      ],
-    );
-    // Celular: linhas empilhadas, sem rolagem lateral.
-    if (!expandido(context)) {
-      return _Secao(
-        key: const Key('secao-g'),
-        titulo: 'Resumo por ativo',
-        child: Cartao(
-          padding: EdgeInsets.zero,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-              CoresApp.de(context).raioCartao,
-            ),
-            child: Column(
-              children: [
-                for (final (i, a) in ativos.indexed)
-                  _LinhaResumo(
-                    a,
-                    emDestaque: destaques.contains(a),
-                    primeira: i == 0,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return _Secao(
-      key: const Key('secao-g'),
-      titulo: 'Resumo por ativo',
-      child: Cartao(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-        // O modo vem do espaço da vista, não da janela: no PC, com a barra
-        // lateral e a coluna dos anteriores, ela pode ficar estreita.
-        child: LayoutBuilder(
-          builder: (context, caixa) => caixa.maxWidth >= _larguraFixa
-              ? tabela(flex: true)
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: tabela(flex: false),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Um ativo no celular: ★ e ticker com o selo, o preço e o resumo dos
-/// especialistas. A chave fica na coluna, dentro deste invólucro sem chave.
-class _LinhaResumo extends StatelessWidget {
-  const _LinhaResumo(
-    this.ativo, {
-    required this.emDestaque,
-    required this.primeira,
-  });
-
-  final AtivoRelatorio ativo;
-  final bool emDestaque;
-
-  /// A primeira linha não tem borda em cima.
-  final bool primeira;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = CoresApp.de(context);
-    final a = ativo;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: emDestaque ? PaletaRelatorio.fundoDestaque(context) : null,
-        border: primeira ? null : Border(top: BorderSide(color: c.linha)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          key: Key('linha-resumo-${a.ticker}'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            Row(
-              children: [
-                if (emDestaque) _EstrelaTabela(a.ticker),
-                Expanded(
-                  child: Text(
-                    a.ticker,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                SeloLeitura(a.leitura),
-              ],
-            ),
-            Text(textoPreco(a.preco), style: const TextStyle(fontSize: 13)),
-            Text(
-              a.especialistas.resumo ?? '—',
-              style: const TextStyle(fontSize: 13),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A chave fica na estrela, dentro deste invólucro sem chave.
-class _EstrelaTabela extends StatelessWidget {
-  const _EstrelaTabela(this.ticker);
-
-  final String ticker;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 4),
-    child: Text(
-      '★',
-      key: Key('estrela-tabela-$ticker'),
-      style: TextStyle(
-        color: PaletaRelatorio.verdeDestaque(context),
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
 }
 
 // --- i) educação de risco

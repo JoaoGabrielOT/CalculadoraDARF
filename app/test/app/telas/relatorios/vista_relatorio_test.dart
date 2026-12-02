@@ -47,6 +47,7 @@ Finder _vertical() => find.byWidgetPredicate(
 /// Os cards da grade dos ativos.
 final _cardsGrade = find.byWidgetPredicate(
   (w) =>
+      w is Cartao &&
       w.key is ValueKey<String> &&
       (w.key! as ValueKey<String>).value.startsWith('grade-'),
 );
@@ -177,7 +178,7 @@ void main() {
   testWidgets('seções na ordem a–k', (t) async {
     await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
     double y(String l) => t.getTopLeft(find.byKey(Key('secao-$l'))).dy;
-    final letras = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'];
+    final letras = ['a', 'b', 'c', 'd', 'e', 'f', 'h', 'i', 'j', 'k'];
     for (var i = 1; i < letras.length; i++) {
       expect(y(letras[i]), greaterThan(y(letras[i - 1])), reason: letras[i]);
     }
@@ -197,9 +198,6 @@ void main() {
       'A leitura resume as notícias e os dados do dia. Não é previsão de '
           'preço nem recomendação de compra ou venda.',
       'Termômetro',
-      'Ativo',
-      'Último preço',
-      'Leitura',
       'Fontes do cenário',
     ]) {
       expect(find.text(s), findsWidgets, reason: s);
@@ -288,23 +286,6 @@ void main() {
     await montarComponente(t, _vista(Relatorio.deJson(json)), tamanho: _pcAlto);
     expect(
       find.text('1 positiva · 0 mistas · 0 neutras · 0 negativas'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('tabela: preço com data e especialistas', (t) async {
-    await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
-    final tabela = find.byKey(const Key('secao-g'));
-    expect(
-      find.descendant(of: tabela, matching: find.text('R\$ 3,45 · 25/11/2026')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: tabela, matching: find.text('Não confirmado')),
-      findsWidgets,
-    );
-    expect(
-      find.descendant(of: tabela, matching: find.text('Especialistas')),
       findsOneWidget,
     );
   });
@@ -597,50 +578,27 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets(
-    'vista estreita no PC: tabela rola e indicadores ocupam a largura',
-    (t) async {
-      await montarComponente(
-        t,
-        SizedBox(width: 310, child: _vista(_fixture())),
-        tamanho: _pc,
-      );
-      final ibov = find.ancestor(
-        of: find.text('Ibovespa'),
-        matching: find.byType(Cartao),
-      );
-      expect(t.getSize(ibov).width, 310 - 2 * 24);
-      final g = find.byKey(const Key('secao-g'));
-      await t.scrollUntilVisible(g, 400, scrollable: _vertical());
-      expect(
-        find.descendant(
-          of: g,
-          matching: find.byWidgetPredicate(
-            (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(t.takeException(), isNull);
-    },
-  );
+  testWidgets('vista estreita no PC: indicadores ocupam a largura', (t) async {
+    await montarComponente(
+      t,
+      SizedBox(width: 310, child: _vista(_fixture())),
+      tamanho: _pc,
+    );
+    final ibov = find.ancestor(
+      of: find.text('Ibovespa'),
+      matching: find.byType(Cartao),
+    );
+    expect(t.getSize(ibov).width, 310 - 2 * 24);
+    expect(t.takeException(), isNull);
+  });
 
-  testWidgets('vista larga no PC: tabela sem rolagem e indicadores de 240', (
-    t,
-  ) async {
+  testWidgets('vista larga no PC: indicadores de 240', (t) async {
     await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
     final ibov = find.ancestor(
       of: find.text('Ibovespa'),
       matching: find.byType(Cartao),
     );
     expect(t.getSize(ibov).width, 240);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('secao-g')),
-        matching: find.byType(Scrollable),
-      ),
-      findsNothing,
-    );
   });
 
   testWidgets('títulos das seções, dentro de cada uma', (t) async {
@@ -649,7 +607,6 @@ void main() {
       ('d', 'Indicadores'),
       ('e', 'Resumo'),
       ('f', 'Termômetro'),
-      ('g', 'Resumo por ativo'),
       ('h', 'Ativos'),
       ('i', 'Como limitar o risco a 1% do capital'),
       ('k', 'Fontes do cenário'),
@@ -671,13 +628,7 @@ void main() {
       _vista(Relatorio.deJson({}, dataDoArquivo: '2026-11-26')),
       tamanho: _pcAlto,
     );
-    for (final s in [
-      'Indicadores',
-      'Resumo',
-      'Resumo por ativo',
-      'Ativos',
-      'Fontes do cenário',
-    ]) {
+    for (final s in ['Indicadores', 'Resumo', 'Ativos', 'Fontes do cenário']) {
       expect(find.text(s), findsNothing, reason: s);
     }
   });
@@ -713,7 +664,7 @@ void main() {
     Finder textoEm(String k, String s) =>
         find.descendant(of: find.byKey(Key(k)), matching: find.text(s));
 
-    testWidgets('seção de destaques entre o termômetro e a tabela', (t) async {
+    testWidgets('seção de destaques entre o termômetro e os ativos', (t) async {
       await montarComponente(t, _vista(r27()), tamanho: _pcAlto);
       final sec = find.byKey(const Key('secao-destaques'));
       expect(sec, findsOneWidget);
@@ -733,7 +684,7 @@ void main() {
       );
       expect(y(t, 'destaque-EMBJ3'), lessThan(y(t, 'destaque-PRIO3')));
       expect(y(t, 'secao-destaques'), greaterThan(y(t, 'secao-f')));
-      expect(y(t, 'secao-destaques'), lessThan(y(t, 'secao-g')));
+      expect(y(t, 'secao-destaques'), lessThan(y(t, 'secao-h')));
       expect(find.text('★ EMBJ3'), findsOneWidget);
     });
 
@@ -795,10 +746,10 @@ void main() {
       expect(borda('cartao-TAEE11'), findsNothing);
     });
 
-    testWidgets('estrela na tabela só nos destaques', (t) async {
+    testWidgets('estrela na grade só nos destaques', (t) async {
       await montarComponente(t, _vista(r27()), tamanho: _pcAlto);
-      expect(find.byKey(const Key('estrela-tabela-PRIO3')), findsOneWidget);
-      expect(find.byKey(const Key('estrela-tabela-RENT3')), findsNothing);
+      expect(find.byKey(const Key('estrela-grade-PRIO3')), findsOneWidget);
+      expect(find.byKey(const Key('estrela-grade-RENT3')), findsNothing);
     });
 
     testWidgets('placar e potencial no cartão', (t) async {
@@ -842,7 +793,7 @@ void main() {
 
     testWidgets('tema escuro: ★ e fundo do destaque mais claros', (t) async {
       Color? estrela(WidgetTester t) => t
-          .widget<Text>(find.byKey(const Key('estrela-tabela-PRIO3')))
+          .widget<Text>(find.byKey(const Key('estrela-grade-PRIO3')))
           .style
           ?.color;
       await montarComponente(
@@ -1055,12 +1006,7 @@ void main() {
     for (final tema in [TemaVisual.terminal, TemaVisual.moderno]) {
       testWidgets('${tema.name}: caixas azuis translúcidas com o texto do '
           'tema', (t) async {
-        await montarComponente(
-          t,
-          _vista(guia()),
-          tema: tema,
-          tamanho: _pcAlto,
-        );
+        await montarComponente(t, _vista(guia()), tema: tema, tamanho: _pcAlto);
         await _abrir(t, 'BPAC11');
         final c = CoresApp.de(t.element(find.byKey(const Key('guia-BPAC11'))));
         for (final k in [
@@ -1313,68 +1259,182 @@ void main() {
     });
   });
 
-  group('resumo por ativo no celular', () {
-    const celularAlto = Size(360, 20000);
-    Relatorio guia() => Relatorio.deJson(fixtureRelatorioGuia());
-    Finder em(String k, String s) =>
-        find.descendant(of: find.byKey(Key(k)), matching: find.text(s));
-    final rolagemHorizontal = find.byWidgetPredicate(
-      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
-    );
+  group('sem resumo por ativo', () {
+    final fixtures = {
+      'v1': () => fixtureRelatorio(),
+      'v2 sintética': () => fixtureAberturaV2(),
+      'real v2': () => fixtureRealAberturaV2(),
+      'v3': () => fixtureAberturaV3(),
+    };
 
-    testWidgets('celular: linhas empilhadas, sem rolagem horizontal', (
-      t,
-    ) async {
-      final r = guia();
-      await montarComponente(t, _vista(r), tamanho: celularAlto);
-      final g = find.byKey(const Key('secao-g'));
-      expect(find.descendant(of: g, matching: rolagemHorizontal), findsNothing);
-      expect(
-        find.descendant(of: g, matching: find.byType(Table)),
-        findsNothing,
-      );
-      final a = r.ativos.firstWhere((a) => a.ticker == 'BPAC11');
-      expect(em('linha-resumo-BPAC11', 'BPAC11'), findsOneWidget);
-      expect(em('linha-resumo-BPAC11', textoPreco(a.preco)), findsOneWidget);
-      expect(
-        em('linha-resumo-BPAC11', a.especialistas.resumo!),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('linha-resumo-BPAC11')),
-          matching: find.byType(SeloLeitura),
-        ),
-        findsOneWidget,
-      );
-      for (final x in r.ativos) {
-        expect(
-          find.byKey(Key('linha-resumo-${x.ticker}')),
-          findsOneWidget,
-          reason: x.ticker,
-        );
+    for (final MapEntry(key: nome, value: f) in fixtures.entries) {
+      for (final tam in [_pcAlto, const Size(360, 20000)]) {
+        testWidgets('$nome em ${tam.width.toInt()} px: sem tabela nem título', (
+          t,
+        ) async {
+          await montarComponente(
+            t,
+            _vista(Relatorio.deJson(f())),
+            tamanho: tam,
+          );
+          expect(find.text('Resumo por ativo'), findsNothing);
+          expect(find.byKey(const Key('secao-g')), findsNothing);
+          expect(find.byType(Table), findsNothing);
+          expect(find.byKey(const Key('secao-h')), findsOneWidget);
+          expect(_cardsGrade, findsWidgets);
+          expect(t.takeException(), isNull);
+        });
       }
-      expect(t.takeException(), isNull);
+    }
+
+    testWidgets('a barra de filtros vem antes dos ativos', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureRelatorioGuia())),
+        tamanho: _pcAlto,
+      );
+      double y(String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+      expect(y('filtros-ativos'), lessThan(y('secao-h')));
     });
 
-    testWidgets('celular: destaque ganha estrela na linha', (t) async {
+    testWidgets('relatório sem ativos mostra sem-ativos', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson({}, dataDoArquivo: '2026-11-26')),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('sem-ativos')), findsOneWidget);
+      expect(find.text('Nenhum ativo neste relatório.'), findsOneWidget);
+    });
+
+    testWidgets('celular: destaque ganha estrela no card', (t) async {
       await montarComponente(
         t,
         _vista(Relatorio.deJson(fixtureRelatorio27())),
-        tamanho: celularAlto,
+        tamanho: const Size(360, 20000),
       );
-      expect(find.byKey(const Key('estrela-tabela-PRIO3')), findsOneWidget);
-      expect(find.byKey(const Key('estrela-tabela-RENT3')), findsNothing);
+      expect(find.byKey(const Key('estrela-grade-PRIO3')), findsOneWidget);
+      expect(find.byKey(const Key('estrela-grade-RENT3')), findsNothing);
+    });
+  });
+
+  group('ordem dos cards', () {
+    Relatorio v3() => Relatorio.deJson(fixtureAberturaV3());
+
+    /// Tickers dos cards na ordem de leitura (linha, depois coluna).
+    List<String> ordem(WidgetTester t) {
+      final pos =
+          [
+            for (final e in _cardsGrade.evaluate())
+              (
+                (e.widget.key! as ValueKey<String>).value.substring(6),
+                t.getTopLeft(find.byWidget(e.widget)),
+              ),
+          ]..sort((a, b) {
+            final dy = a.$2.dy.compareTo(b.$2.dy);
+            return dy != 0 ? dy : a.$2.dx.compareTo(b.$2.dx);
+          });
+      return [for (final p in pos) p.$1];
+    }
+
+    Future<void> toque(WidgetTester t, String chave) async {
+      final f = find.byKey(Key(chave));
+      await t.ensureVisible(f);
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('ordem inicial, variação, inverter, IFR e volume', (t) async {
+      await montarComponente(t, _vista(v3()), tamanho: _pcAlto);
+      expect(find.byKey(const Key('ordem-ativos')), findsOneWidget);
+      expect(ordem(t), [
+        'PETR4', 'VALE3', 'ITUB4', 'WEGE3', 'T1TW34', 'RURA11', 'MGLU3', //
+      ]);
+      await toque(t, 'ordem-variacao');
+      expect(ordem(t), [
+        'MGLU3', 'T1TW34', 'PETR4', 'ITUB4', 'WEGE3', 'RURA11', 'VALE3', //
+      ]);
+      await toque(t, 'ordem-inverter');
+      expect(ordem(t), [
+        'VALE3', 'RURA11', 'WEGE3', 'ITUB4', 'PETR4', 'T1TW34', 'MGLU3', //
+      ]);
+      await toque(t, 'ordem-ifr');
+      expect(ordem(t), [
+        'PETR4', 'RURA11', 'WEGE3', 'ITUB4', 'T1TW34', 'VALE3', 'MGLU3', //
+      ]);
+      await toque(t, 'ordem-volume');
+      expect(ordem(t), [
+        'PETR4', 'T1TW34', 'WEGE3', 'VALE3', 'RURA11', 'ITUB4', 'MGLU3', //
+      ]);
+      await toque(t, 'ordem-radar');
+      expect(ordem(t), [
+        'PETR4', 'VALE3', 'ITUB4', 'WEGE3', 'T1TW34', 'RURA11', 'MGLU3', //
+      ]);
     });
 
-    testWidgets('PC: a tabela continua', (t) async {
-      await montarComponente(t, _vista(guia()), tamanho: _pcAlto);
-      final g = find.byKey(const Key('secao-g'));
+    testWidgets('v1, v2 sintética e real v2: sem seletor nem chip', (t) async {
+      for (final f in [
+        fixtureRelatorio(),
+        fixtureAberturaV2(),
+        fixtureRealAberturaV2(),
+      ]) {
+        await montarComponente(
+          t,
+          _vista(Relatorio.deJson(f)),
+          tamanho: _pcAlto,
+        );
+        expect(find.byKey(const Key('ordem-ativos')), findsNothing);
+        expect(find.byKey(const Key('filtro-com-alertas')), findsNothing);
+      }
+    });
+
+    testWidgets('Com alertas (PC): só PETR4, VALE3 e T1TW34; com a ordem', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(v3()), tamanho: _pcAlto);
+      await toque(t, 'filtro-com-alertas');
+      expect(ordem(t), ['PETR4', 'VALE3', 'T1TW34']);
+      expect(find.text('3 de 7 ativos'), findsOneWidget);
+      await toque(t, 'ordem-variacao');
+      expect(ordem(t), ['T1TW34', 'PETR4', 'VALE3']);
+      await toque(t, 'filtro-com-alertas');
+      expect(ordem(t), hasLength(7));
+    });
+
+    testWidgets('Com alertas no celular: dentro de Filtros (N)', (t) async {
+      await montarComponente(t, _vista(v3()), tamanho: const Size(360, 20000));
+      expect(find.byKey(const Key('filtro-com-alertas')), findsNothing);
+      await t.tap(find.byKey(const Key('filtros-alternar')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('filtro-com-alertas')));
+      await t.pumpAndSettle();
+      expect(ordem(t), ['PETR4', 'VALE3', 'T1TW34']);
+      expect(find.text('Filtros (1)'), findsOneWidget);
+    });
+
+    testWidgets('o ‹ › do ativo aberto segue a ordem escolhida', (t) async {
+      await montarComponente(t, _vista(v3()), tamanho: _pcAlto);
+      await toque(t, 'ordem-variacao');
+      // ordem: MGLU3, T1TW34, PETR4, ...
+      await _abrir(t, 'MGLU3');
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      Finder titulo(String tk) =>
+          find.descendant(of: aberto, matching: find.text(tk));
+      expect(titulo('MGLU3'), findsOneWidget);
       expect(
-        find.descendant(of: g, matching: find.byType(Table)),
-        findsOneWidget,
+        t
+            .widget<IconButton>(
+              find.descendant(
+                of: find.byTooltip('Ativo anterior'),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed,
+        isNull,
       );
-      expect(find.byKey(const Key('linha-resumo-BPAC11')), findsNothing);
+      await t.tap(find.byTooltip('Próximo ativo'));
+      await t.pumpAndSettle();
+      expect(titulo('T1TW34'), findsOneWidget);
     });
   });
 
@@ -1383,7 +1443,6 @@ void main() {
     Relatorio guia() => Relatorio.deJson(fixtureRelatorioGuia());
     final campo = find.byKey(const Key('filtro-busca'));
     Finder cartao(String tk) => find.byKey(Key('grade-$tk'));
-    Finder linha(String tk) => find.byKey(Key('linha-resumo-$tk'));
 
     /// No celular os chips começam recolhidos atrás do botão "Filtros (N)".
     Future<void> abrir(WidgetTester t) async {
@@ -1391,15 +1450,13 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('digitar filtra tabela e cartões', (t) async {
+    testWidgets('digitar filtra os cartões', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: celularAlto);
       expect(find.text('23 de 23 ativos'), findsOneWidget);
       await t.enterText(campo, 'itau');
       await t.pumpAndSettle();
-      for (final f in [linha, cartao]) {
-        expect(f('RURA11'), findsOneWidget);
-        expect(f('PETR4'), findsNothing);
-      }
+      expect(cartao('RURA11'), findsOneWidget);
+      expect(cartao('PETR4'), findsNothing);
       // o termômetro continua com todos
       expect(find.byKey(const Key('selo-termometro-PETR4')), findsOneWidget);
       expect(find.text('1 de 23 ativos'), findsOneWidget);
@@ -1446,22 +1503,21 @@ void main() {
       expect(find.byKey(const Key('chip-destaque')), findsOneWidget);
     });
 
-    testWidgets('nada passa: mensagem, sem tabela nem cartões', (t) async {
+    testWidgets('nada passa: mensagem e sem cartões', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: celularAlto);
       await t.enterText(campo, 'zzzz');
       await t.pumpAndSettle();
       expect(find.text('Nenhum ativo com esses filtros'), findsOneWidget);
-      expect(find.byKey(const Key('secao-g')), findsNothing);
       expect(_cardsGrade, findsNothing);
       expect(find.text('0 de 23 ativos'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('barra entre os destaques e o resumo por ativo', (t) async {
+    testWidgets('barra entre os destaques e os ativos', (t) async {
       await montarComponente(t, _vista(guia()), tamanho: celularAlto);
       double y(String k) => t.getTopLeft(find.byKey(Key(k))).dy;
       expect(y('secao-destaques'), lessThan(y('filtros-ativos')));
-      expect(y('filtros-ativos'), lessThan(y('secao-g')));
+      expect(y('filtros-ativos'), lessThan(y('secao-h')));
       expect(
         find.descendant(
           of: find.byKey(const Key('secao-h')),
@@ -1893,5 +1949,409 @@ void main() {
         });
       }
     }
+  });
+
+  group('radar de trading na vista', () {
+    double y(WidgetTester t, String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+
+    testWidgets('abertura v3: depois do resumo, antes da agenda e dos ativos', (
+      t,
+    ) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+      expect(y(t, 'secao-radar-trading'), greaterThan(y(t, 'secao-e')));
+      expect(y(t, 'secao-radar-trading'), lessThan(y(t, 'secao-agenda')));
+      expect(y(t, 'secao-radar-trading'), lessThan(y(t, 'secao-h')));
+    });
+
+    testWidgets('fechamento v3: radar, agenda, placar, ativos', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureFechamentoV3())),
+        tamanho: _pcAlto,
+      );
+      final ordem = [
+        'secao-radar-trading',
+        'secao-agenda',
+        'secao-placar-radar',
+        'secao-h',
+      ];
+      for (final k in ordem) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+      for (var i = 1; i < ordem.length; i++) {
+        expect(
+          y(t, ordem[i]),
+          greaterThan(y(t, ordem[i - 1])),
+          reason: ordem[i],
+        );
+      }
+    });
+
+    testWidgets('v1, v2 sintética e reais v2: sem radar', (t) async {
+      for (final f in [
+        fixtureRelatorio(),
+        fixtureAberturaV2(),
+        fixtureFechamentoV2(),
+        fixtureRealAberturaV2(),
+        fixtureRealFechamentoV2(),
+      ]) {
+        await montarComponente(
+          t,
+          _vista(Relatorio.deJson(f)),
+          tamanho: _pcAlto,
+        );
+        expect(find.byKey(const Key('secao-radar-trading')), findsNothing);
+        expect(t.takeException(), isNull);
+      }
+    });
+
+    testWidgets('tocar num ticker do Radar abre o ativo certo', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      await t.tap(find.byKey(const Key('radar-item-altas-ITUB4')));
+      await t.pumpAndSettle();
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      expect(aberto, findsOneWidget);
+      expect(
+        find.descendant(of: aberto, matching: find.text('ITUB4')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o Radar abre pela ordem escolhida, sem filtros', (t) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV3())),
+        tamanho: _pcAlto,
+      );
+      await t.tap(find.byKey(const Key('ordem-variacao')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('filtro-com-alertas')));
+      await t.pumpAndSettle();
+      // WEGE3 não passa no filtro, mas o Radar abre pela lista inteira
+      await t.tap(find.byKey(const Key('radar-aba-semanas52')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('radar-item-semanas52-WEGE3')));
+      await t.pumpAndSettle();
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      expect(
+        find.descendant(of: aberto, matching: find.text('WEGE3')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('360 px sem overflow (abertura e fechamento v3)', (t) async {
+      for (final f in [fixtureAberturaV3(), fixtureFechamentoV3()]) {
+        await montarComponente(
+          t,
+          _vista(Relatorio.deJson(f)),
+          tamanho: const Size(360, 8000),
+        );
+        expect(t.takeException(), isNull);
+        expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+      }
+    });
+  });
+
+  group('layout de trading', () {
+    Relatorio abertura() => Relatorio.deJson(fixtureAberturaV3());
+    Relatorio fechamento() => Relatorio.deJson(fixtureFechamentoV3());
+    double y(WidgetTester t, String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+    Finder em(String k, Finder f) =>
+        find.descendant(of: find.byKey(Key(k)), matching: f);
+    Future<void> abrirRecolhivel(WidgetTester t, String id) async {
+      final f = find.byKey(Key('recolhivel-$id-cabecalho'));
+      await t.ensureVisible(f);
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    void ordenadas(WidgetTester t, List<String> chaves) {
+      for (final k in chaves) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+      for (var i = 1; i < chaves.length; i++) {
+        expect(
+          y(t, chaves[i]),
+          greaterThan(y(t, chaves[i - 1])),
+          reason: '${chaves[i]} depois de ${chaves[i - 1]}',
+        );
+      }
+    }
+
+    testWidgets('ordem da abertura v3', (t) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      ordenadas(t, [
+        'secao-a',
+        'secao-e',
+        'secao-radar-trading',
+        'secao-agenda',
+        'filtros-ativos',
+        'ordem-ativos',
+        'secao-h',
+        'recolhivel-leitura',
+        'recolhivel-paineis',
+        'recolhivel-glossario',
+        'secao-i',
+        'secao-j',
+      ]);
+      // a legenda, o termômetro e os painéis não ficam soltos
+      for (final k in ['secao-c', 'secao-f', 'secao-paineis']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+      expect(y(t, 'secao-d'), lessThan(y(t, 'secao-e')));
+    });
+
+    testWidgets('ordem do fechamento v3', (t) async {
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      ordenadas(t, [
+        'secao-radar-trading',
+        'secao-agenda',
+        'secao-placar-radar',
+        'secao-ibovespa',
+        'secao-apos-fechamento',
+        'secao-h',
+        'recolhivel-leitura',
+      ]);
+    });
+
+    testWidgets('recolhíveis nascem fechados, com o resumo do termômetro', (
+      t,
+    ) async {
+      final r = abertura();
+      await montarComponente(t, _vista(r), tamanho: _pcAlto);
+      for (final id in ['leitura', 'paineis', 'glossario']) {
+        expect(
+          find.byKey(Key('recolhivel-$id-conteudo')),
+          findsNothing,
+          reason: id,
+        );
+      }
+      expect(find.text('Leitura das notícias'), findsOneWidget);
+      expect(find.text('Especialistas e previsões das casas'), findsOneWidget);
+      expect(find.text('Glossário'), findsWidgets);
+      expect(find.text(textoTermometro(r.termometro)), findsOneWidget);
+      expect(find.byKey(const Key('secao-f')), findsNothing);
+    });
+
+    testWidgets('abrir Leitura das notícias mostra legenda e termômetro', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await abrirRecolhivel(t, 'leitura');
+      expect(
+        find.byKey(const Key('recolhivel-leitura-conteudo')),
+        findsOneWidget,
+      );
+      expect(
+        em('recolhivel-leitura', find.byKey(const Key('secao-c'))),
+        findsOneWidget,
+      );
+      expect(
+        em('recolhivel-leitura', find.byKey(const Key('secao-f'))),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('abrir os painéis mostra o consenso e o chip abre o ativo', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await abrirRecolhivel(t, 'paineis');
+      expect(find.text('Consenso das casas'), findsOneWidget);
+      await t.tap(find.byKey(const Key('painel-compra-PETR4')));
+      await t.pumpAndSettle();
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      expect(
+        find.descendant(of: aberto, matching: find.text('PETR4')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('fechamento v3: o painel de previsões não existe', (t) async {
+      await montarComponente(t, _vista(fechamento()), tamanho: _pcAlto);
+      await abrirRecolhivel(t, 'paineis');
+      expect(find.text('Consenso das casas'), findsOneWidget);
+      expect(find.text('Previsões das casas'), findsNothing);
+    });
+
+    testWidgets('o glossário recolhível mostra os termos', (t) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await abrirRecolhivel(t, 'glossario');
+      expect(em('recolhivel-glossario', find.text('IFR')), findsOneWidget);
+      expect(find.byKey(const Key('glossario-abrir')), findsOneWidget);
+    });
+
+    for (final (nome, json) in <(String, Map<String, Object?> Function())>[
+      ('v1', fixtureRelatorio),
+      ('v2 sintética', fixtureAberturaV2),
+      ('v2 fechamento sintética', fixtureFechamentoV2),
+      ('real v2 abertura', fixtureRealAberturaV2),
+      ('real v2 fechamento', fixtureRealFechamentoV2),
+    ]) {
+      for (final tam in [_pcAlto, const Size(360, 20000)]) {
+        testWidgets('compatibilidade: $nome em ${tam.width.toInt()} px', (
+          t,
+        ) async {
+          await montarComponente(
+            t,
+            _vista(Relatorio.deJson(json())),
+            tamanho: tam,
+          );
+          expect(t.takeException(), isNull);
+          for (final k in [
+            'secao-radar-trading',
+            'ordem-ativos',
+            'filtro-com-alertas',
+            'recolhivel-leitura',
+            'recolhivel-paineis',
+            'recolhivel-glossario',
+          ]) {
+            expect(find.byKey(Key(k)), findsNothing, reason: k);
+          }
+          // a legenda e o termômetro ficam onde sempre estiveram
+          expect(find.byKey(const Key('secao-c')), findsOneWidget);
+          expect(find.byKey(const Key('secao-f')), findsOneWidget);
+          expect(y(t, 'secao-f'), lessThan(y(t, 'secao-h')));
+          if (nome.startsWith('real v2')) {
+            expect(_cardsGrade, findsNWidgets(23));
+          }
+        });
+      }
+    }
+
+    testWidgets('v2 com painéis: legenda, painéis e termômetro como antes', (
+      t,
+    ) async {
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(fixtureAberturaV2())),
+        tamanho: _pcAlto,
+      );
+      ordenadas(t, [
+        'secao-c',
+        'secao-e',
+        'secao-paineis',
+        'secao-f',
+        'secao-agenda',
+        'filtros-ativos',
+        'secao-h',
+      ]);
+    });
+
+    testWidgets('v3 sem radarTrading mas com trading nos ativos', (t) async {
+      final json = fixtureAberturaV3()..remove('radarTrading');
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(json)),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('secao-radar-trading')), findsNothing);
+      expect(find.byKey(const Key('ordem-ativos')), findsOneWidget);
+      expect(find.byKey(const Key('recolhivel-leitura')), findsOneWidget);
+      expect(find.byKey(const Key('grade-ifr-PETR4')), findsOneWidget);
+    });
+
+    testWidgets('v3 com radarTrading e sem trading nos ativos', (t) async {
+      final json = fixtureAberturaV3();
+      for (final a in json['ativos']! as List) {
+        (a as Map<String, Object?>).remove('trading');
+      }
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(json)),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+      expect(find.byKey(const Key('ordem-ativos')), findsOneWidget);
+      expect(find.byKey(const Key('grade-ifr-PETR4')), findsNothing);
+      // sem trading, a ordem por variação cai para o preço
+      await t.tap(find.byKey(const Key('ordem-variacao')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('schemaVersion 3 sem aviso; 4 com aviso e com o Radar', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      expect(find.byKey(const Key('versao-nova')), findsNothing);
+      final json = fixtureAberturaV3()..['schemaVersion'] = 4;
+      await montarComponente(
+        t,
+        _vista(Relatorio.deJson(json)),
+        tamanho: _pcAlto,
+      );
+      expect(find.byKey(const Key('versao-nova')), findsOneWidget);
+      expect(find.byKey(const Key('secao-radar-trading')), findsOneWidget);
+    });
+
+    testWidgets('navegação pela lista filtrada: só entre os filtrados', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await t.tap(find.byKey(const Key('filtro-com-alertas')));
+      await t.pumpAndSettle();
+      await _abrir(t, 'PETR4');
+      final aberto = find.byKey(const Key('relatorio-ativo'));
+      Finder titulo(String tk) =>
+          find.descendant(of: aberto, matching: find.text(tk));
+      IconButton seta(String dica) => t.widget<IconButton>(
+        find.descendant(
+          of: find.byTooltip(dica),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(titulo('PETR4'), findsOneWidget);
+      await t.tap(find.byTooltip('Próximo ativo'));
+      await t.pumpAndSettle();
+      expect(titulo('VALE3'), findsOneWidget);
+      await t.tap(find.byTooltip('Próximo ativo'));
+      await t.pumpAndSettle();
+      expect(titulo('T1TW34'), findsOneWidget);
+      expect(seta('Próximo ativo').onPressed, isNull);
+    });
+
+    testWidgets('relatório trocado por um sem trading liga o layout v2', (
+      t,
+    ) async {
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await t.tap(find.byKey(const Key('filtro-com-alertas')));
+      await t.pumpAndSettle();
+      expect(find.text('3 de 7 ativos'), findsOneWidget);
+      await montarComponente(t, _vista(_fixture()), tamanho: _pcAlto);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('filtro-com-alertas')), findsNothing);
+      expect(find.byKey(const Key('ordem-ativos')), findsNothing);
+      expect(find.text('22 de 22 ativos'), findsOneWidget);
+      // e o filtro não volta ligado quando um relatório com trading chega
+      await montarComponente(t, _vista(abertura()), tamanho: _pcAlto);
+      await t.pumpAndSettle();
+      expect(find.text('7 de 7 ativos'), findsOneWidget);
+    });
+
+    testWidgets('360 px sem overflow, nos quatro temas', (t) async {
+      for (final tema in TemaVisual.values) {
+        for (final r in [abertura(), fechamento()]) {
+          await montarComponente(
+            t,
+            _vista(r),
+            tamanho: const Size(360, 8000),
+            tema: tema,
+          );
+          await abrirRecolhivel(t, 'leitura');
+          expect(t.takeException(), isNull, reason: tema.chave);
+        }
+      }
+    });
   });
 }
