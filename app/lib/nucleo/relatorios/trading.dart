@@ -51,8 +51,9 @@ String textoRanking(RankingTrading r, ParRanking p) {
   final n = p.numero;
   if (n == null) return '—';
   return switch (r) {
-    RankingTrading.altas ||
-    RankingTrading.baixas => Medida.percentual(n)!.texto!,
+    RankingTrading.altas => Medida.percentual(n)!.texto!,
+    // A aba de baixas é sempre queda: número positivo aparece com sinal -.
+    RankingTrading.baixas => Medida.percentual(n > 0 ? -n : n)!.texto!,
     RankingTrading.amplitude => Medida.amplitude(n)!.texto!,
     RankingTrading.volume => '${_umaCasa(n)}×',
     RankingTrading.ifr => _umaCasa(n),
@@ -63,8 +64,9 @@ String textoRanking(RankingTrading r, ParRanking p) {
 enum FaixaIfr { sobrevendido, neutro, sobrecomprado }
 
 /// Abaixo de 30 sobrevendido, acima de 70 sobrecomprado (30 e 70 são neutro).
+/// Fora de 0 a 100 não classifica.
 FaixaIfr? faixaIfr(double? ifr) {
-  if (ifr == null) return null;
+  if (ifr == null || ifr < 0 || ifr > 100) return null;
   if (ifr < 30) return FaixaIfr.sobrevendido;
   if (ifr > 70) return FaixaIfr.sobrecomprado;
   return FaixaIfr.neutro;
@@ -176,12 +178,15 @@ Medida? _variacaoDia(AtivoRelatorio a) {
 
 double? variacaoDiaDe(AtivoRelatorio a) => _variacaoDia(a)?.valor;
 
-/// Razão contra a média de 20 dias: `volume.relacao`, senão dia ÷ média.
+/// Razão contra a média de 20 dias: `volume.relacao`, senão dia ÷ média (só
+/// quando os dois vieram como número JSON, não como texto).
 double? volumeRelativoDe(AtivoRelatorio a) {
   final v = a.trading?.volume;
   final r = v?.relacao?.valor;
   if (r != null) return r;
-  final dia = v?.dia?.valor, media = v?.media20?.valor;
+  final d = v?.dia, m = v?.media20;
+  if (d == null || m == null || d.deTexto || m.deTexto) return null;
+  final dia = d.valor, media = m.valor;
   return dia != null && media != null && dia > 0 && media > 0
       ? dia / media
       : null;
