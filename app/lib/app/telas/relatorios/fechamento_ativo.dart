@@ -11,15 +11,34 @@ import 'paleta_relatorio.dart';
 import 'selos_relatorio.dart';
 
 class PregaoAtivo extends StatelessWidget {
-  const PregaoAtivo(this.ticker, this.pregao, {super.key});
+  const PregaoAtivo(
+    this.ticker,
+    this.pregao, {
+    super.key,
+    this.soMotivo = false,
+  });
 
   final String ticker;
   final Pregao pregao;
+
+  /// Só o motivo (o resto já está no "Último pregão" do trading); sem motivo,
+  /// nada.
+  final bool soMotivo;
 
   @override
   Widget build(BuildContext context) {
     final p = pregao;
     if (p.vazio) return const SizedBox.shrink();
+    if (soMotivo) {
+      return switch (p.motivo) {
+        final m? => Text(
+          m,
+          key: Key('pregao-$ticker'),
+          style: const TextStyle(fontSize: 13, height: 1.35),
+        ),
+        null => const SizedBox.shrink(),
+      };
+    }
     final c = CoresApp.de(context);
     const valor = TextStyle(fontSize: 15, fontWeight: FontWeight.bold);
     final suave = TextStyle(color: c.textoSuave, fontSize: 12);
@@ -117,6 +136,12 @@ class ComparacaoManhaAtivo extends StatelessWidget {
         if (m.explicacao case final e?)
           Text(e, style: const TextStyle(fontSize: 13, height: 1.35)),
         if (manha.isNotEmpty) Text('De manhã: $manha', style: suave),
+        if (m.pivosManha case final p?)
+          Text(
+            'Pivôs da manhã: $p',
+            key: Key('pivos-manha-$ticker'),
+            style: const TextStyle(fontSize: 13, height: 1.35),
+          ),
       ],
     );
   }
