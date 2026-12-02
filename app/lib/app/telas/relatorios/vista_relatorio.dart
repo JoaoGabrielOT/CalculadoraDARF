@@ -27,6 +27,7 @@ import 'ordem_ativos.dart';
 import 'paineis_relatorio.dart';
 import 'paleta_relatorio.dart';
 import 'radar_trading.dart';
+import 'secao_recolhivel.dart';
 
 class VistaRelatorio extends StatefulWidget {
   const VistaRelatorio({
@@ -162,6 +163,62 @@ class _EstadoVista extends State<VistaRelatorio> {
           ),
         ),
     ];
+    // Layout de trading: legenda, termômetro, painéis e glossário descem para
+    // seções recolhíveis depois dos ativos.
+    final recolhiveisW = [
+      bloco(
+        SecaoRecolhivel(
+          id: 'leitura',
+          titulo: 'Leitura das notícias',
+          resumo: textoTermometro(r.termometro),
+          construtor: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              const _Legenda(),
+              _Termometro(r.termometro, ativos),
+              if (destaques.isNotEmpty) _Destaques(destaques),
+            ],
+          ),
+        ),
+      ),
+      if (PaineisRelatorio.temConteudo(
+            r.painelEspecialistas,
+            r.painelPrevisoes,
+          ) ||
+          temGuia(r))
+        bloco(
+          SecaoRecolhivel(
+            id: 'paineis',
+            titulo: 'Especialistas e previsões das casas',
+            construtor: (_) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                if (temGuia(r)) const ExplicacaoPrecoAlvo(),
+                if (PaineisRelatorio.temConteudo(
+                  r.painelEspecialistas,
+                  r.painelPrevisoes,
+                ))
+                  PaineisRelatorio(
+                    especialistas: r.painelEspecialistas,
+                    previsoes: r.painelPrevisoes,
+                    ativos: ativos,
+                    aoAbrir: abrir,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      if (r.glossario.isNotEmpty)
+        bloco(
+          SecaoRecolhivel(
+            id: 'glossario',
+            titulo: 'Glossário',
+            construtor: (_) => ConteudoGlossario(r.glossario),
+          ),
+        ),
+    ];
     final filtrados = filtrarAtivos(
       ativos,
       _filtro,
@@ -172,9 +229,9 @@ class _EstadoVista extends State<VistaRelatorio> {
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
         for (final w in topo) bloco(w),
         bloco(_Cabecalho(r)),
-        if (temGuia(r)) bloco(const ExplicacaoPrecoAlvo()),
+        if (!trading && temGuia(r)) bloco(const ExplicacaoPrecoAlvo()),
         if (r.avisosTopo.isNotEmpty || r.alertas.isNotEmpty) bloco(_Avisos(r)),
-        bloco(const _Legenda()),
+        if (!trading) bloco(const _Legenda()),
         if (r.indicadores.isNotEmpty) bloco(_Indicadores(r.indicadores)),
         if (r.resumo case final s?)
           bloco(
@@ -189,12 +246,17 @@ class _EstadoVista extends State<VistaRelatorio> {
               ),
             ),
           ),
-        if (trading) ...[...radarW, ...agendaW, ...fechamentoW],
-        ...paineisW,
-        if (!trading) ...fechamentoW,
-        bloco(_Termometro(r.termometro, ativos)),
-        if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
-        if (!trading) ...agendaW,
+        if (trading) ...[
+          ...radarW,
+          ...agendaW,
+          ...fechamentoW,
+        ] else ...[
+          ...paineisW,
+          ...fechamentoW,
+          bloco(_Termometro(r.termometro, ativos)),
+          if (destaques.isNotEmpty) bloco(_Destaques(destaques)),
+          ...agendaW,
+        ],
         if (r.ativos.isEmpty)
           bloco(
             Text(
@@ -252,6 +314,7 @@ class _EstadoVista extends State<VistaRelatorio> {
             child: SizedBox(height: 16 - SliverGradeAtivos.espaco(context)),
           ),
         ],
+        if (trading) ...recolhiveisW,
         if (edu != null &&
             [
               edu.titulo,
