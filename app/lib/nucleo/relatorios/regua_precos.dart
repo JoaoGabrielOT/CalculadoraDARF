@@ -2,6 +2,7 @@
 // pontas de 52 semanas numa barra de 0 a 1. Só geometria; a tela desenha.
 
 import '../compat/numeros.dart';
+import '../compat/ordenacao.dart';
 import '../formatacao.dart';
 import 'relatorio.dart';
 import 'trading.dart' show textoPrecoMedida;
@@ -223,17 +224,14 @@ ReguaPrecos? montarRegua({
     ...doAnalista,
     _Ponto('Preço', TipoMarca.preco, LadoMarca.preco, pv, _texto(preco), null),
   ];
-  final ordenados =
-      [for (final (i, p) in pontos.indexed) (i, p, posicao(p.valor))]
-        ..sort((a, b) {
-          final c = a.$3.compareTo(b.$3);
-          return c != 0 ? c : a.$1.compareTo(b.$1);
-        });
+  final ordenados = ordenadoCom([
+    for (final p in pontos) (p, posicao(p.valor)),
+  ], (a, b) => a.$2.compareTo(b.$2));
 
   // Linhas: em cada lado, a primeira cuja última posição deixa o espaço.
   final ultimas = {LadoMarca.abaixo: <double>[], LadoMarca.acima: <double>[]};
   final marcas = <MarcaRegua>[];
-  for (final (_, p, pos) in ordenados) {
+  for (final (p, pos) in ordenados) {
     var linha = 0;
     final l = ultimas[p.lado];
     if (l != null) {
