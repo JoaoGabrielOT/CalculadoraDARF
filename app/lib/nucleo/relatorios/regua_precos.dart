@@ -71,6 +71,7 @@ class ReguaPrecos {
     this.distanciaMax52,
     this.linhasAbaixo = 0,
     this.linhasAcima = 0,
+    this.foraDaEscala = const [],
   });
 
   final double dominioMin;
@@ -90,6 +91,11 @@ class ReguaPrecos {
   final Medida? distanciaMax52;
   final int linhasAbaixo;
   final int linhasAcima;
+
+  /// Níveis de analistas muito distantes do preço (fora de 0,5x a 2x), que
+  /// não entram na escala; sem posição na barra (`posicao` encostada na
+  /// ponta, `linha` 0). A tela pode listá-los à parte.
+  final List<MarcaRegua> foraDaEscala;
 
   /// Texto de apoio e rótulo de acessibilidade da régua.
   String get descricao {
@@ -130,8 +136,9 @@ String _texto(Medida m) => textoPrecoMedida(
 };
 
 /// Monta a régua; null quando não há preço válido ou nada para comparar com
-/// ele. A escala usa os pivôs e os níveis de analistas; sem nenhum dos dois,
-/// as duas pontas de 52 semanas; os extremos de 52 semanas que caem dentro da
+/// ele. A escala usa os pivôs e os níveis de analistas (os de fora de 0,5x a
+/// 2x o preço vão para `foraDaEscala`); sem nenhum dos dois, as pontas de 52
+/// semanas (uma só já serve); os extremos de 52 semanas que caem dentro da
 /// escala viram marcadores também. [espacoMinimo] é a distância mínima (em
 /// fração da largura) entre dois marcadores na mesma linha.
 ReguaPrecos? montarRegua({
@@ -158,7 +165,10 @@ ReguaPrecos? montarRegua({
       if (m != null && _valido(m.valor))
         _Ponto(r, t, LadoMarca.abaixo, m.valor!, _texto(m), null),
   ];
-  final doAnalista = <_Ponto>[
+  // Nível de analista longe demais do preço esticaria a escala e achataria o
+  // resto: fica de fora (de 0,5x a 2x o preço entra).
+  bool perto(double v) => v >= pv! * 0.5 && v <= pv * 2;
+  final doAnalistaTodos = <_Ponto>[
     for (final n in niveis)
       if (n.valor != null && _valido(n.valor!.valor))
         _Ponto(
@@ -169,6 +179,10 @@ ReguaPrecos? montarRegua({
           _texto(n.valor!),
           n.fonte,
         ),
+  ];
+  final doAnalista = [
+    for (final p in doAnalistaTodos)
+      if (perto(p.valor)) p,
   ];
   final extremos = <_Ponto>[
     if (minimo52 != null && _valido(minimo52.valor))
@@ -198,7 +212,7 @@ ReguaPrecos? montarRegua({
     ];
   } else if (doAnalista.isNotEmpty) {
     escala = [for (final p in doAnalista) p.valor];
-  } else if (extremos.length == 2) {
+  } else if (extremos.isNotEmpty) {
     escala = [for (final p in extremos) p.valor];
   } else {
     return null;
@@ -281,6 +295,20 @@ ReguaPrecos? montarRegua({
     distanciaMax52: distanciaMax52,
     linhasAbaixo: ultimas[LadoMarca.abaixo]!.length,
     linhasAcima: ultimas[LadoMarca.acima]!.length,
+    foraDaEscala: [
+      for (final p in doAnalistaTodos)
+        if (!perto(p.valor))
+          MarcaRegua(
+            rotulo: p.rotulo,
+            tipo: p.tipo,
+            lado: p.lado,
+            valor: p.valor,
+            posicao: p.valor > pv ? 1.0 : 0.0,
+            linha: 0,
+            texto: p.texto,
+            fonte: p.fonte,
+          ),
+    ],
   );
 }
 

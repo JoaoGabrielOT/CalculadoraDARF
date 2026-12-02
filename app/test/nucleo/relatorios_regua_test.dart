@@ -114,7 +114,8 @@ void main() {
 
     test('D: sem escala ou sem preço válido', () {
       expect(montarRegua(preco: _p(10.0)), isNull);
-      expect(montarRegua(preco: _p(10.0), minimo52: _p(8.0)), isNull);
+      // Uma ponta de 52 semanas já monta a escala com o preço.
+      expect(montarRegua(preco: _p(10.0), minimo52: _p(8.0)), isNotNull);
       expect(montarRegua(pivos: PivosTrading(pivo: _p(10.0))), isNull);
       expect(
         montarRegua(
