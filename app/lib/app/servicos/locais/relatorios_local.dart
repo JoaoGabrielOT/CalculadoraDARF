@@ -44,6 +44,8 @@ const _camposRelatorio = {
   'painelEspecialistas',
   'painelPrevisoes',
   'destaques',
+  'foco',
+  'radarTrading',
 };
 
 String _caminho(String nome) => 'relatorios/$nome';
