@@ -23,6 +23,7 @@ class CartaoAtivo extends StatefulWidget {
     super.key,
     required this.aoAbrirLink,
     this.mostrarTicker = true,
+    this.tipoRelatorio = TipoRelatorio.abertura,
   });
 
   final AtivoRelatorio ativo;
@@ -31,6 +32,9 @@ class CartaoAtivo extends StatefulWidget {
   /// false quando quem abre já mostra o ticker no título (ativo_aberto.dart);
   /// os selos e a descrição continuam.
   final bool mostrarTicker;
+
+  /// Do relatório de origem (rótulo do pré-mercado ou do after-hours).
+  final TipoRelatorio tipoRelatorio;
 
   @override
   State<CartaoAtivo> createState() => _CartaoAtivoState();

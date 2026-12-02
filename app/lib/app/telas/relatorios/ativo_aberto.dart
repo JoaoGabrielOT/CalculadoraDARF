@@ -21,6 +21,7 @@ Future<void> abrirAtivo(
   required int indice,
   required void Function(Uri) aoAbrirLink,
   void Function(AtivoRelatorio)? aoVerNoRadar,
+  TipoRelatorio tipoRelatorio = TipoRelatorio.abertura,
 }) {
   final pc = expandido(context);
   Widget pagina(BuildContext _) => AtivoAberto(
@@ -29,6 +30,7 @@ Future<void> abrirAtivo(
     aoAbrirLink: aoAbrirLink,
     aoVerNoRadar: aoVerNoRadar,
     janela: pc,
+    tipoRelatorio: tipoRelatorio,
   );
   if (pc) return showDialog<void>(context: context, builder: pagina);
   return Navigator.of(context).push(MaterialPageRoute<void>(builder: pagina));
@@ -42,6 +44,7 @@ class AtivoAberto extends StatefulWidget {
     required this.aoAbrirLink,
     required this.janela,
     this.aoVerNoRadar,
+    this.tipoRelatorio = TipoRelatorio.abertura,
   });
 
   final List<AtivoRelatorio> ativos;
@@ -54,6 +57,9 @@ class AtivoAberto extends StatefulWidget {
 
   /// PC: janela sobre a tela; senão, tela cheia com a barra e o "voltar".
   final bool janela;
+
+  /// Do relatório de origem (rótulo do pré-mercado ou do after-hours).
+  final TipoRelatorio tipoRelatorio;
 
   @override
   State<AtivoAberto> createState() => _EstadoAtivoAberto();
@@ -152,6 +158,7 @@ class _EstadoAtivoAberto extends State<AtivoAberto> {
           widget.ativos[i],
           aoAbrirLink: widget.aoAbrirLink,
           mostrarTicker: false,
+          tipoRelatorio: widget.tipoRelatorio,
         ),
       ),
     );

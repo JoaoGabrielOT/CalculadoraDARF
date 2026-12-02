@@ -174,6 +174,7 @@ VisaoCaixa _caixa() {
 ServicosFalsos _servicos({
   bool guia = false,
   bool v2 = false,
+  bool v3 = false,
   bool fechamento = false,
 }) {
   final s = _ServicosGolden()
@@ -204,6 +205,7 @@ ServicosFalsos _servicos({
     ..visaoRelatorios = _visaoRelatorios(
       guia: guia,
       v2: v2,
+      v3: v3,
       fechamento: fechamento,
     )
     ..estadoConta = const EstadoConta(
@@ -299,12 +301,43 @@ ServicosFalsos _servicos({
 /// A fixture como o relatório de hoje e três itens na lista (24 a 26/11).
 /// Com [v2], as fixtures do schema 2: hoje 01/12 com a abertura e o
 /// fechamento (o aberto é o fechamento, ou a abertura sem [fechamento]),
-/// 30/11 só com a abertura e 27/11 com os dois.
+/// 30/11 só com a abertura e 27/11 com os dois. Com [v3], as fixtures do
+/// schema 3 (trading): hoje 03/12, o fechamento ou a abertura sem
+/// [fechamento], e o histórico como o da v2.
 VisaoRelatorios _visaoRelatorios({
   bool guia = false,
   bool v2 = false,
+  bool v3 = false,
   bool fechamento = false,
 }) {
+  if (v3) {
+    final atual = Relatorio.deJson(
+      fechamento ? fixtureFechamentoV3() : fixtureAberturaV3(),
+    );
+    const outro = Termometro(positiva: 9, mista: 6, neutra: 4, negativa: 3);
+    return VisaoRelatorios(
+      itens: [
+        for (final (d, tipo) in [
+          ('2026-12-03', TipoRelatorio.fechamento),
+          ('2026-12-03', TipoRelatorio.abertura),
+          ('2026-12-02', TipoRelatorio.abertura),
+          ('2026-12-01', TipoRelatorio.fechamento),
+          ('2026-12-01', TipoRelatorio.abertura),
+        ])
+          ResumoRelatorio(
+            nome: nomeRelatorio(d, tipo),
+            data: d,
+            termometro: d == atual.data && tipo == atual.tipo
+                ? atual.termometro
+                : outro,
+          ),
+      ],
+      hoje: '2026-12-03',
+      atual: atual,
+      nomeAtual: nomeRelatorio(atual.data, atual.tipo),
+      ehHoje: true,
+    );
+  }
   if (v2) {
     final atual = Relatorio.deJson(
       fechamento ? fixtureFechamentoV2() : fixtureAberturaV2(),
@@ -632,7 +665,11 @@ void main() {
     // ativos; `cartao` e `guia` abrem pela grade o relatório de um ativo em
     // destaque. Schema 2: `fechamento` rola até o placar do Radar,
     // `cartao_fechamento` e `cartao_v2` abrem o PETR4 do fechamento e da
-    // abertura de 01/12.
+    // abertura de 01/12. Schema 3 (código das variantes; as chaves
+    // `secao-radar-trading` e `regua-PETR4` vêm com as telas de trading, e os
+    // PNG são gerados depois delas): `trading` e `trading_fechamento` rolam
+    // até o Radar de trading, `trading_lista` até os ativos, `cartao_trading`
+    // abre o PETR4 e `cartao_trading_regua` rola esse cartão até a régua.
     for (final (variante, chave) in [
       ('destaques', 'secao-destaques'),
       ('grade', 'secao-h'),
@@ -641,9 +678,18 @@ void main() {
       ('fechamento', 'secao-placar-radar'),
       ('cartao_fechamento', 'grade-PETR4'),
       ('cartao_v2', 'grade-PETR4'),
+      ('trading', 'secao-radar-trading'),
+      ('trading_lista', 'secao-h'),
+      ('trading_fechamento', 'secao-radar-trading'),
+      ('cartao_trading', 'grade-PETR4'),
+      ('cartao_trading_regua', 'grade-PETR4'),
     ]) {
       for (final tema in _temas.entries) {
-        if (tema.key == 'moderno' && variante != 'grade') continue;
+        if (tema.key == 'moderno' &&
+            variante != 'grade' &&
+            variante != 'trading_lista') {
+          continue;
+        }
         for (final tamanho in _tamanhos.entries) {
           final nome = 'relatorios_${variante}_${tema.key}_${tamanho.key}';
           testWidgets(nome, (t) async {
@@ -658,7 +704,10 @@ void main() {
                     'cartao_fechamento',
                     'cartao_v2',
                   }.contains(variante),
-                  fechamento: variante != 'cartao_v2',
+                  v3: variante.contains('trading'),
+                  fechamento: variante.contains('trading')
+                      ? variante == 'trading_fechamento'
+                      : variante != 'cartao_v2',
                 ),
                 tema: tema.value,
                 tamanho: tamanho.value,
@@ -681,6 +730,13 @@ void main() {
               await t.pumpAndSettle();
               if (chave.startsWith('grade-')) {
                 await t.tap(alvo);
+                await t.pumpAndSettle();
+              }
+              if (variante == 'cartao_trading_regua') {
+                await Scrollable.ensureVisible(
+                  t.element(find.byKey(const Key('regua-PETR4'))),
+                  alignment: 0.3,
+                );
                 await t.pumpAndSettle();
               }
               await _decodificarImagens(t);
