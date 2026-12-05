@@ -52,12 +52,6 @@ abstract final class PaletaRelatorio {
       ? const Color(0xFF81C995)
       : positivaTexto;
 
-  /// Fundo da linha em destaque: um pouco mais forte no tema escuro.
-  static Color fundoDestaque(BuildContext context) => verdeDestaque(context)
-      .withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? 0.2 : 0.12,
-      );
-
   static (Color texto, Color fundo) coresLeitura(Leitura l) => switch (l) {
     Leitura.positiva => (positivaTexto, positivaFundo),
     Leitura.mista => (mistaTexto, mistaFundo),
