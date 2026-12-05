@@ -166,6 +166,14 @@ extension on List<AtivoRelatorio> {
       indexWhere((a) => a.ticker.toUpperCase() == tickerMaiusculo);
 }
 
+/// `codigo` no primeiro chip de cada código; `codigo-2`, `codigo-3`... nos
+/// repetidos (mesmo código com textos diferentes), para a chave não duplicar.
+String _sufixo(List<AlertaRadar> alertas, int n) {
+  final codigo = alertas[n].codigo;
+  final ordem = alertas.take(n).where((a) => a.codigo == codigo).length + 1;
+  return ordem == 1 ? '$codigo' : '$codigo-$ordem';
+}
+
 /// Um ticker e os chips dos seus alertas; o bloco inteiro abre o ativo.
 class _BlocoAlertas extends StatelessWidget {
   const _BlocoAlertas(this.item, this.indice, this.aoAbrir);
@@ -194,9 +202,11 @@ class _BlocoAlertas extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final a in item.alertas)
+                for (final (n, a) in item.alertas.indexed)
                   ChipAlerta(
-                    key: Key('radar-chip-${item.ticker}-${a.codigo}'),
+                    key: Key(
+                      'radar-chip-${item.ticker}-${_sufixo(item.alertas, n)}',
+                    ),
                     codigo: a.codigo,
                     texto: a.texto,
                     aoTocar: abrir,

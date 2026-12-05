@@ -267,5 +267,17 @@ void main() {
         expect(r.right, lessThanOrEqualTo(caixa.right), reason: 'chip $c');
       }
     });
+
+    testWidgets('mesmo código repetido: chaves com sufixo -2', (t) async {
+      await _montar(
+        t,
+        radar: radarCom([(7, 'A'), (7, 'B'), (0, 'C'), (0, 'D')]),
+        tamanho: _celular,
+      );
+      expect(t.takeException(), isNull);
+      for (final k in ['7', '7-2', '0', '0-2']) {
+        expect(find.byKey(Key('radar-chip-PETR4-$k')), findsOneWidget);
+      }
+    });
   });
 }
