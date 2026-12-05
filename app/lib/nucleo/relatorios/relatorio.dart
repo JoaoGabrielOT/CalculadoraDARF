@@ -758,10 +758,12 @@ class Medida {
   static Medida? razao(Object? v) {
     // Texto que é só o número vale como o número.
     final x = v is String && _soNumero.hasMatch(v.trim()) ? valorDe(v) : v;
-    final n = x is num ? _numero(x) : null;
-    final double? valor = x is num
-        ? (n != null && n > 0 && n < 20 ? n : null)
+    // Texto com `%` não dá razão; o primeiro número de um texto passa pela
+    // mesma faixa do número (`média de 20 dias: 1,8x` não vira 20).
+    final n = x is num
+        ? _numero(x)
         : (x is String && !x.contains('%') ? valorDe(x) : null);
+    final double? valor = n != null && n > 0 && n < 20 ? n : null;
     return _de(_volumeVsMedia(x), valor, v);
   }
 }

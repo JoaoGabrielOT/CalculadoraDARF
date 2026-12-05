@@ -107,6 +107,12 @@ void main() {
       expect(a.valor, isNull);
       expect(Medida.razao('2,1')!.valor, 2.1);
     });
+
+    test('texto com número no meio não vira a razão (20 em "20 dias")', () {
+      final m = Medida.razao('média de 20 dias: 1,8x');
+      expect(m?.valor, isNull);
+      expect(m?.texto, 'média de 20 dias: 1,8x');
+    });
   });
 
   group('volumeRelativoDe', () {
