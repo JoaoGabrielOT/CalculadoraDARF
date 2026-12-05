@@ -223,9 +223,9 @@ class _Desenho extends StatelessWidget {
           Positioned(
             key: Key('regua-ponto-$ticker-${_semEspacos(p.rotulo)}'),
             left: xPreco - 1,
-            top: yPreco + 4,
+            top: yPreco + _alturaPreco - 4,
             width: 2,
-            height: _alturaPreco + _alturaBarra + 4,
+            height: _alturaBarra + 8,
             child: ColoredBox(color: c.texto),
           ),
           Positioned(

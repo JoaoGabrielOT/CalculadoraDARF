@@ -71,6 +71,7 @@ class MedidorIfr extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             faixaBarra(30, Leitura.positiva),
                             faixaBarra(40, Leitura.neutra),
