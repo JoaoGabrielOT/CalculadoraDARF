@@ -235,4 +235,37 @@ void main() {
     await _aba(t, 'semanas52');
     expect(t.takeException(), isNull);
   });
+
+  group('alertas: chips de um mesmo ticker', () {
+    RadarTrading radarCom(List<(int, String)> l) => RadarTrading(
+      alertas: [
+        for (final (c, tx) in l)
+          AlertaRadar(ticker: 'PETR4', codigo: c, texto: tx),
+      ],
+    );
+
+    testWidgets('360 px, 5 códigos: o Wrap quebra linha, sem overflow', (
+      t,
+    ) async {
+      await _montar(
+        t,
+        radar: radarCom([
+          (1, 'IFR abaixo de 30'),
+          (2, 'Volume acima da média'),
+          (3, 'Variação forte no dia'),
+          (4, 'Perto da máxima'),
+          (5, 'Perto do suporte'),
+        ]),
+        tamanho: _celular,
+      );
+      expect(t.takeException(), isNull);
+      final caixa = t.getRect(find.byKey(const Key('radar-alertas-PETR4')));
+      for (var c = 1; c <= 5; c++) {
+        final f = find.byKey(Key('radar-chip-PETR4-$c'));
+        expect(f, findsOneWidget);
+        final r = t.getRect(f);
+        expect(r.right, lessThanOrEqualTo(caixa.right), reason: 'chip $c');
+      }
+    });
+  });
 }

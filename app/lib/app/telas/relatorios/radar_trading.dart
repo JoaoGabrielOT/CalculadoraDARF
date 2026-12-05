@@ -189,18 +189,20 @@ class _BlocoAlertas extends StatelessWidget {
             item.ticker,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final a in item.alertas)
-                ChipAlerta(
-                  key: Key('radar-chip-${item.ticker}-${a.codigo}'),
-                  codigo: a.codigo,
-                  texto: a.texto,
-                  aoTocar: abrir,
-                ),
-            ],
+          Flexible(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final a in item.alertas)
+                  ChipAlerta(
+                    key: Key('radar-chip-${item.ticker}-${a.codigo}'),
+                    codigo: a.codigo,
+                    texto: a.texto,
+                    aoTocar: abrir,
+                  ),
+              ],
+            ),
           ),
         ],
       ),
