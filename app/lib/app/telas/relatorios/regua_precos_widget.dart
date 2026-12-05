@@ -40,6 +40,15 @@ Color _corMarca(BuildContext context, CoresApp c, MarcaRegua m) =>
       TipoMarca.outro => corDoTom(context, TomAlerta.cinza),
     };
 
+/// `Fora da escala: Alvo técnico R$ 25,00 (XP) · ...`.
+String _textoForaDaEscala(List<MarcaRegua> marcas) {
+  final itens = [
+    for (final m in marcas)
+      '${m.rotulo} ${m.texto}${m.fonte == null ? '' : ' (${m.fonte})'}',
+  ];
+  return 'Fora da escala: ${itens.join(' · ')}';
+}
+
 /// Esquerda do rótulo de [largura] centrado em [x], preso à barra.
 double _esquerda(double x, double largura, double barra) =>
     (x - largura / 2).clamp(0.0, (barra - largura).clamp(0.0, barra));
@@ -115,6 +124,12 @@ class ReguaPrecosWidget extends StatelessWidget {
             ],
           ),
         ),
+        if (r.foraDaEscala.isNotEmpty)
+          Text(
+            _textoForaDaEscala(r.foraDaEscala),
+            key: Key('regua-fora-$ticker'),
+            style: TextStyle(color: c.textoSuave, fontSize: 11),
+          ),
         Text(
           legendaRegua,
           key: Key('regua-legenda-$ticker'),

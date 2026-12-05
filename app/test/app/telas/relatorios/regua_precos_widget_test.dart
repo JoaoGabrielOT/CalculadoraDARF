@@ -211,4 +211,48 @@ void main() {
     expect(find.byKey(const Key('regua-marca-PETR4-Máx.52s')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  for (final (nome, tam) in [('celular', _celular), ('PC', _pc)]) {
+    testWidgets('níveis fora da escala em $nome: linha discreta sem overflow', (
+      t,
+    ) async {
+      final r = montarRegua(
+        preco: const Medida(texto: '10,00', valor: 10),
+        niveis: const [
+          NivelAnalista(
+            fonte: 'XP',
+            tipo: TipoNivel.alvoTecnico,
+            valor: Medida(texto: '25,00', valor: 25),
+          ),
+          NivelAnalista(
+            fonte: 'BTG Pactual',
+            tipo: TipoNivel.suporte,
+            valor: Medida(texto: '2,00', valor: 2),
+          ),
+          NivelAnalista(
+            tipo: TipoNivel.resistencia,
+            valor: Medida(texto: '10,50', valor: 10.5),
+          ),
+        ],
+      )!;
+      expect(r.foraDaEscala, hasLength(2));
+      await _montar(t, r, tamanho: tam);
+      final fora = find.byKey(const Key('regua-fora-PETR4'));
+      expect(fora, findsOneWidget);
+      final s = t.widget<Text>(fora).data!;
+      expect(s, startsWith('Fora da escala: '));
+      expect(s, contains('R\$ 25,00 (XP)'));
+      expect(s, contains('R\$ 2,00 (BTG Pactual)'));
+      expect(s, contains(' · '));
+      expect(t.getRect(fora).right, lessThanOrEqualTo(tam.width));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('sem níveis fora da escala não mostra a linha', (t) async {
+    final r = _reguaDe(_ativo('PETR4'))!;
+    expect(r.foraDaEscala, isEmpty);
+    await _montar(t, r);
+    expect(find.byKey(const Key('regua-fora-PETR4')), findsNothing);
+  });
 }
