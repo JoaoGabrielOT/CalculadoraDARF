@@ -27,6 +27,15 @@ const double _alturaBarra = 8;
 /// Rótulo do marcador (`Pivô`) sem espaços, para a chave.
 String _semEspacos(String s) => s.replaceAll(' ', '');
 
+/// Nome da marca para as chaves: o rótulo sem espaços; nas repetidas (dois
+/// níveis do mesmo tipo) ganha `-2`, `-3`... e a chave não duplica.
+String _nomeUnico(List<MarcaRegua> marcas, int n) {
+  final nome = _semEspacos(marcas[n].rotulo);
+  final ordem =
+      marcas.take(n).where((m) => _semEspacos(m.rotulo) == nome).length + 1;
+  return ordem == 1 ? nome : '$nome-$ordem';
+}
+
 Color _corMarca(BuildContext context, CoresApp c, MarcaRegua m) =>
     switch (m.tipo) {
       TipoMarca.s1 || TipoMarca.s2 => corLeitura(context, Leitura.positiva),
@@ -216,9 +225,17 @@ class _Desenho extends StatelessWidget {
                 ),
               ),
             ),
-          for (final m in regua.marcas)
+          for (final (n, m) in regua.marcas.indexed)
             if (m.lado != LadoMarca.preco)
-              ..._marcador(context, c, m, yBarra, yAbaixo, acimaH),
+              ..._marcador(
+                context,
+                c,
+                m,
+                _nomeUnico(regua.marcas, n),
+                yBarra,
+                yAbaixo,
+                acimaH,
+              ),
           // O preço: linha de 2 px e o rótulo acima da barra.
           Positioned(
             key: Key('regua-ponto-$ticker-${_semEspacos(p.rotulo)}'),
@@ -255,6 +272,7 @@ class _Desenho extends StatelessWidget {
     BuildContext context,
     CoresApp c,
     MarcaRegua m,
+    String nome,
     double yBarra,
     double yAbaixo,
     double acimaH,
@@ -271,7 +289,6 @@ class _Desenho extends StatelessWidget {
     // Ligação fina do ponto da barra até o rótulo.
     final yLigaIni = acima ? yRotulo + alturaLinha : yBarra + _alturaBarra;
     final yLigaFim = acima ? yBarra : yRotulo;
-    final nome = _semEspacos(m.rotulo);
     return [
       if (yLigaFim > yLigaIni)
         Positioned(

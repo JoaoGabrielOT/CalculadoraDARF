@@ -255,4 +255,30 @@ void main() {
     await _montar(t, r);
     expect(find.byKey(const Key('regua-fora-PETR4')), findsNothing);
   });
+
+  testWidgets('níveis de analista do mesmo tipo: chaves com sufixo -2', (
+    t,
+  ) async {
+    final r = montarRegua(
+      preco: const Medida(texto: '38,50', valor: 38.5),
+      niveis: const [
+        NivelAnalista(
+          fonte: 'XP',
+          tipo: TipoNivel.suporte,
+          valor: Medida(texto: '37,00', valor: 37),
+        ),
+        NivelAnalista(
+          fonte: 'BTG',
+          tipo: TipoNivel.suporte,
+          valor: Medida(texto: '35,00', valor: 35),
+        ),
+      ],
+    )!;
+    await _montar(t, r);
+    expect(t.takeException(), isNull);
+    for (final p in ['ponto', 'marca']) {
+      expect(find.byKey(Key('regua-$p-PETR4-Suporte')), findsOneWidget);
+      expect(find.byKey(Key('regua-$p-PETR4-Suporte-2')), findsOneWidget);
+    }
+  });
 }
