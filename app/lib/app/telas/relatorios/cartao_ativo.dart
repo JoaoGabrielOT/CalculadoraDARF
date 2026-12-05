@@ -368,6 +368,7 @@ class _CartaoAtivoState extends State<CartaoAtivo> {
       child: SecaoRecolhivel(
         id: 'especialistas-${a.ticker}',
         titulo: 'Especialistas e previsões',
+        embutida: true,
         construtor: (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,

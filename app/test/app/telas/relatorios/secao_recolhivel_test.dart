@@ -1,3 +1,4 @@
+import 'package:calculadoradarf/app/componentes/cartao.dart';
 import 'package:calculadoradarf/app/telas/relatorios/secao_recolhivel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,11 +9,13 @@ Widget _secao({
   bool aberta = false,
   String? resumo,
   void Function()? aoConstruir,
+  bool embutida = false,
 }) => SecaoRecolhivel(
   id: 'x',
   titulo: 'Título',
   resumo: resumo,
   aberta: aberta,
+  embutida: embutida,
   construtor: (_) {
     aoConstruir?.call();
     return const Text('conteúdo');
@@ -91,5 +94,23 @@ void main() {
     await t.pump();
     expect(find.text('pai 1'), findsOneWidget);
     expect(_conteudo, findsOneWidget);
+  });
+
+  testWidgets('embutida não cria Cartao e continua abrindo e fechando', (
+    t,
+  ) async {
+    await montarComponente(t, _secao(embutida: true));
+    expect(find.byKey(const Key('recolhivel-x')), findsOneWidget);
+    expect(find.byType(Cartao), findsNothing);
+    expect(_conteudo, findsNothing);
+    await t.tap(_cabecalho);
+    await t.pump();
+    expect(find.text('conteúdo'), findsOneWidget);
+    expect(find.byType(Cartao), findsNothing);
+  });
+
+  testWidgets('padrão (não embutida) continua sendo um Cartao', (t) async {
+    await montarComponente(t, _secao());
+    expect(find.byType(Cartao), findsOneWidget);
   });
 }
